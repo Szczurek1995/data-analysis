@@ -18,11 +18,14 @@
                     </Select>
                 </div>
             </Teleport>
-            <table class="min-w-full bg-white border border-gray-300" :key="tableIndex">
+            <table class="min-w-full bg-white border border-gray-300">
                 <thead class="bg-gray-100">
                     <tr>
                         <th class="px-2 py-2 text-left border-b" width="20">Week</th>
                         <th class="px-2 py-2 text-left border-b" width="20">Week Distance</th>
+                        <th class="px-2 py-2 text-left border-b" width="90"
+                            v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining'">Progress
+                        </th>
                         <th class="px-2 py-2 text-left border-b" width="20">Lp</th>
                         <th class="px-4 py-2 text-left border-b" width="170">Data</th>
                         <th class="px-4 py-2 text-left border-b">Nazwa</th>
@@ -43,15 +46,41 @@
                                 </td>
                                 <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
                                     v-if="indexInner === 0" :class="{ 'bg-gray-200': index % 2 === 0 }">
-                                    <template v-if="items.summarySoccer && items.summarySoccer > 0">
-                                        Soccer: <b>{{ distanceComputed(items.summarySoccer) + `&nbsp;km` }}</b><br>
-                                    </template>
-                                    <template v-if="items.summaryRun && items.summaryRun > 0">
-                                        Run: <b>{{ distanceComputed(items.summaryRun) + `&nbsp;km` }}</b><br>
+                                    <template v-for="(distance, type) in items.summary" :key="type">
+                                        <template v-if="selectedType == 'all' || !selectedType">
+                                            {{ type }}:
+                                        </template>
+                                        <b>{{ distanceComputed(distance) + `&nbsp;km` }}</b><br>
                                     </template>
                                     <template
-                                        v-if="items.summaryRun !== items.summary || items.summarySoccer !== items.summary">
-                                        Summary: <b>{{ distanceComputed(items.summary) + `&nbsp;km` }}</b>
+                                        v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
+                                        Summary: <b>{{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km`
+                                        }}</b>
+                                    </template>
+                                </td>
+                                <td class="px-2 py-2 border-b border-r text-center"
+                                    v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining' && indexInner === 0"
+                                    :rowspan="items.length" :class="{ 'bg-gray-200': index % 2 === 0 }">
+                                    <template v-for="(distance, type) in items.summary" :key="type">
+                                        <span class="flex items-center gap-1 justify-center"
+                                            v-if="type === act.sport_type && selectedType == act.sport_type && getProgress(distance, weekKey, type)">
+                                            {{ getProgress(distance, weekKey, type)?.percentageLabel }}
+                                            <template v-if="getProgress(distance, weekKey, type)?.percentage">
+                                                <svg v-if="getProgress(distance, weekKey, type)?.isIncrease"
+                                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                                    stroke-width="1.5" stroke="currentColor"
+                                                    class="size-3 text-green-700">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                                                </svg>
+                                                <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+                                                    class="size-3 text-red-700">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
+                                                </svg>
+                                            </template>
+                                        </span>
                                     </template>
                                 </td>
                                 <td class="px-2 py-2 border-b">
@@ -89,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ActivityModel, ActivityTypeWithCount } from '../utils/types/types';
+import type { ActivityModel, ActivityTypeWithCount, WeekBucket } from '../utils/types/types';
 import { useAppStore } from '~/utils/stores/app';
 import {
     Select,
@@ -101,7 +130,6 @@ import {
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
-const tableIndex = ref(0);
 const selectedType = ref<string | undefined>(undefined);
 
 const activities = computed(() => {
@@ -117,48 +145,57 @@ const activities = computed(() => {
 const grouped = computed(() => groupByWeek(activities.value));
 const activityTypes = computed(() => getActivityTypes());
 
-function getISOWeekNumber(date: Date) {
+function getISOWeekAndYear(date: Date) {
     const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+
     const dayNum = tmp.getUTCDay() || 7;
     tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-    return Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+
+    const isoYear = tmp.getUTCFullYear();
+
+    const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+    const week = Math.ceil((((tmp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+
+    return { week, isoYear };
 }
 
 function groupByWeek(activities: ActivityModel[]) {
-    return activities.reduce((acc: Record<string, ActivityModel[] & { summaryRun?: number } & { summarySoccer?: number } & { summary?: number }>, activity: ActivityModel) => {
+    const grouped = activities.reduce<Record<string, WeekBucket>>((acc, activity) => {
         const d = new Date(activity.start_date);
-        const week = getISOWeekNumber(d);
-        const year = d.getFullYear();
-        const key = `W${week}-${year}`;
+
+        const { week, isoYear } = getISOWeekAndYear(d);
+        const key = `W${week}-${isoYear}`;
 
         if (!acc[key]) {
-            acc[key] = [] as ActivityModel[] & { summaryRun?: number } & { summarySoccer?: number } & { summary?: number };
-            acc[key].summarySoccer = 0;
-            acc[key].summaryRun = 0;
-            acc[key].summary = 0;
+            const bucket = [] as unknown as WeekBucket;
+            bucket.summary = {};
+            acc[key] = bucket;
         }
 
-        if (activity.sport_type === "Soccer") {
-            acc[key].summarySoccer = (acc[key].summarySoccer || 0) + activity.distance;
-        }
-
-        if (activity.sport_type === "Run") {
-            acc[key].summaryRun = (acc[key].summaryRun || 0) + activity.distance;
-        }
-
-        if (activity.sport_type === "Run" || activity.sport_type === "Soccer") {
-            acc[key].summary = (acc[key].summary || 0) + activity.distance;
+        const type = activity.type || activity.sport_type;
+        if (type) {
+            acc[key].summary[type] = (acc[key].summary[type] ?? 0) + (activity.distance ?? 0);
         }
 
         acc[key].push(activity);
-
         return acc;
-    }, {} as Record<string, ActivityModel[] & { summaryRun?: number } & { summarySoccer?: number } & { summary?: number }>);
+    }, {});
+
+    Object.values(grouped).forEach((bucket) => {
+        Object.keys(bucket.summary).forEach((type) => {
+            if (bucket.summary[type] === 0) delete bucket.summary[type];
+        });
+    });
+
+    return grouped;
 }
 
 function distanceComputed(activity: number | undefined) {
     return `${((activity || 0) / 1000).toFixed(2)}`;
+}
+
+function getTotalSummary(summary: Record<string, number>): number {
+    return Object.values(summary).reduce((total, distance) => total + (distance || 0), 0);
 }
 
 function getActivityTypes(): ActivityTypeWithCount[] {
@@ -179,6 +216,25 @@ function getActivityTypes(): ActivityTypeWithCount[] {
 
 function filterByType(value: unknown) {
     selectedType.value = (value as string | null | undefined) || undefined;
-    tableIndex.value = tableIndex.value + 1;
+}
+
+function getProgress(currentDistance: number, currentWeekKey: string, type: string): { percentage: number; percentageLabel: string; isIncrease: boolean } | null {
+    let isIncrease = false;
+    let changePercent = 0;
+
+    const keys = Object.keys(grouped.value);
+    const index = keys.indexOf(currentWeekKey);
+    const previouseDistance = grouped?.value[`${keys[index + 1]}`]?.summary[type];
+
+    if (previouseDistance) {
+        changePercent = ((currentDistance - previouseDistance) / previouseDistance) * 100;
+        isIncrease = changePercent > 0;
+    }
+
+    return {
+        percentage: changePercent,
+        percentageLabel: `${isIncrease ? '+' : ''}${changePercent.toFixed(1)}%`,
+        isIncrease
+    };
 }
 </script>

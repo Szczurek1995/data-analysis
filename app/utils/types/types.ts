@@ -25,3 +25,7 @@ export interface ActivityTypeWithCount {
   type: string;
   count: number;
 }
+
+export type WeekBucket = ActivityModel[] & {
+  summary: Record<string, number>;
+};

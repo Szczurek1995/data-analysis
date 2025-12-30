@@ -1,7 +1,7 @@
 <template>
     <header class="header pt-3 pb-3">
         <div class="container flex items-center">
-            <ul class="flex gap-5 m-0 p-0">
+            <ul class="flex gap-5 m-0 p-0" v-if="appStore.isAuth">
                 <li class="m-0">
                     <NuxtLink to="/" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                         Home
@@ -13,12 +13,12 @@
                         Analizy
                     </NuxtLink>
                 </li>
-                <li class="m-0">
+                <!-- <li class="m-0">
                     <NuxtLink to="/table"
                         class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                         Tabela z ostatniej analizy
                     </NuxtLink>
-                </li>
+                </li> -->
             </ul>
 
             <button @click="logoutHandler()" v-if="appStore.isAuth" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded ml-auto">
