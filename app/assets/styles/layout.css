@@ -1,0 +1,39 @@
+@layer layout {
+    .header {
+        background-color: #000;
+        color: #fff;
+
+        a {
+            color: #fff;
+        }
+
+        .header-menu {
+            margin: 0 impr !important;
+            padding: 5px 0 !important;
+            display: flex;
+            gap: 30px;
+
+            li {
+                margin: 0;
+                list-style: none;
+
+                a {
+                    font-size: 22px;
+                    color: #fff !important;
+                }
+            }
+        }
+    }
+
+    .footer {
+        background-color: #000;
+        color: #fff;
+        padding: 20px 0;
+
+        p {
+            text-align: center;
+            font-size: 16px;
+            margin: 0 !important;
+        }
+    }
+}
