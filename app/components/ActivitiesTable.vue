@@ -60,7 +60,7 @@
                                 </td>
                                 <td class="px-2 py-2 border-b border-r text-center"
                                     v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining' && indexInner === 0"
-                                    :rowspan="items.length" :class="{ 'bg-gray-200': index % 2 === 0 }">
+                                    :rowspan="items.length">
                                     <template v-for="(distance, type) in items.summary" :key="type">
                                         <span class="flex items-center gap-1 justify-center"
                                             v-if="type === act.sport_type && selectedType == act.sport_type && getProgress(distance, weekKey, type)">

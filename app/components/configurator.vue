@@ -2,11 +2,11 @@
     <h3 class="p-0">Pobieranie aktywności</h3>
     <div class="flex gap-3 items-end mb-8">
         <div>
-            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="quantity">
+            <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="quantity">
                 Ilość aktywności
             </label>
             <input
-                class="appearance-none block w-full bg-gray-200 text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
+                class="appearance-none block w-full text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none "
                 id="quantity" type="text" placeholder="50" v-model="formConfigurator.quantity" :disabled="loading">
         </div>
         <button @click="loadActivities()" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
@@ -24,21 +24,21 @@
         <h3 class="p-0">Analiza</h3>
         <div class="flex gap-10 mb-8 items-start">
             <div class="w-full">
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="description">
+                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="description">
                     Opis / Instrukcje dla analizy
                 </label>
                 <textarea
-                    class="appearance-none block w-full bg-gray-200 text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
+                    class="appearance-none block w-full border text-gray-700 rounded py-3 px-4 leading-tight focus:outline-none "
                     id="description" rows="4" placeholder="Wpisz instrukcje dla analizy aktywności..."
                     v-model="formConfigurator.description" :disabled="loading"></textarea>
             </div>
 
             <div class="">
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="distance">
+                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="distance">
                     Dystans biegu
                 </label>
                 <input
-                    class="appearance-none block w-full bg-gray-200 text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
+                    class="appearance-none block w-full  text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none "
                     id="distance" type="text" placeholder="10 km" v-model="formConfigurator.distance"
                     :disabled="loading">
 
@@ -50,11 +50,11 @@
             </div>
 
             <div class="">
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="date">
+                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="date">
                     Data zawodów
                 </label>
                 <input
-                    class="appearance-none block w-full bg-gray-200 text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
+                    class="appearance-none block w-full  text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
                     id="date" type="date" v-model="formConfigurator.date" :disabled="loading">
             </div>
         </div>

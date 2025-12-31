@@ -17,8 +17,8 @@
 
         <div class="rounded-md border p-5 shadow-lg w-full">
             <div v-if="filteredActivities.length">
-                <table class="min-w-full bg-white border border-gray-300">
-                    <thead class="bg-gray-100">
+                <table class="min-w-full">
+                    <thead>
                         <tr>
                             <th class="px-4 py-2 text-left border-b">Data</th>
                             <th class="px-4 py-2 text-left border-b">Nazwa</th>
