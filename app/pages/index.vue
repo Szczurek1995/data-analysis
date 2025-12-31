@@ -1,14 +1,5 @@
 <template>
-    <div class="container pt-20 pb-24" v-if="!isAuth">
-        <h2 class="mb-4 text-center w-full">Logowanie</h2>
-        <div class="flex gap-3 items-end">
-            <button @click="login"
-                class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-10 rounded ml-auto mr-auto">
-                Zaloguj przez Strava
-            </button>
-        </div>
-    </div>
-    <div class="container pb-10" v-else>
+    <div class="container pb-10">
         <Accordion type="multiple" collapsible>
             <AccordionItem value="configurator">
                 <AccordionTrigger>
@@ -43,7 +34,6 @@
 
 <script setup lang="ts">
 import { useAppStore } from '~/utils/stores/app';
-import { useStrava } from '~/composables/useStrava';
 
 import {
     Accordion,
@@ -52,17 +42,36 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion'
 
-const { auth } = useStrava()
 const appStore = useAppStore()
+const { setActivities } = useAppStore();
 const { isAuth, activities } = storeToRefs(appStore);
 
 const analysis = ref('')
 
-const login = () => auth();
-
 definePageMeta({
     layout: 'default'
 })
+
+onMounted(async () => {
+    if (isAuth.value) {
+        loadStoredActivities();
+    } else {
+        setActivities([]);
+    }
+})
+
+const loadStoredActivities = () => {
+    const storedActivities = localStorage.getItem('strava_activities');
+
+    if (storedActivities) {
+        try {
+            setActivities(JSON.parse(storedActivities));
+
+        } catch (e) {
+            console.error('Error parsing activities from localStorage:', e)
+        }
+    }
+}
 </script>
 
 <style scoped>

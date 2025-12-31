@@ -120,7 +120,7 @@ npm run generate
 data-analysis/
 ├── app/
 │   ├── components/        # Komponenty Vue
-│   │   ├── activities-*   # Komponenty aktywności
+│   │   ├── Activities*    # Komponenty aktywności
 │   │   └── ui/            # Komponenty UI (shadcn-vue)
 │   ├── composables/       # Composables Vue
 │   ├── layouts/           # Layouty

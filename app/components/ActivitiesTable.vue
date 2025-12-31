@@ -18,8 +18,8 @@
                     </Select>
                 </div>
             </Teleport>
-            <table class="min-w-full bg-white border border-gray-300">
-                <thead class="bg-gray-100">
+            <table class="min-w-full border">
+                <thead>
                     <tr>
                         <th class="px-2 py-2 text-left border-b" width="20">Week</th>
                         <th class="px-2 py-2 text-left border-b" width="20">Week Distance</th>
@@ -39,13 +39,13 @@
                 <tbody>
                     <template v-for="(items, weekKey, index) in grouped" :key=" weekKey">
                         <template v-for="(act, indexInner) in items" :key="act.id">
-                            <tr class="hover:bg-gray-50" :class="{ 'bg-gray-100': index % 2 === 0 }">
+                            <tr>
                                 <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0" :class="{ 'bg-gray-200': index % 2 === 0 }">
+                                    v-if="indexInner === 0">
                                     <b>{{ weekKey }}</b>
                                 </td>
                                 <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0" :class="{ 'bg-gray-200': index % 2 === 0 }">
+                                    v-if="indexInner === 0">
                                     <template v-for="(distance, type) in items.summary" :key="type">
                                         <template v-if="selectedType == 'all' || !selectedType">
                                             {{ type }}:

@@ -36,5 +36,11 @@ export default defineEventHandler(async (event) => {
     path: "/",
   });
 
+  setCookie(event, "strava_expires_at", expiresAt, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+  });
+
   return sendRedirect(event, "/");
 });
