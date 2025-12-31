@@ -1,10 +1,9 @@
 <template>
     <div class="container">
-        <h2 class="mb-4">Configuration</h2>
+        <h2 class="mb-4">Get Activities</h2>
         <Configurator v-model:analysis="analysis" />
 
         <template v-if="analysis">
-            <h2 class="mb-4">Analysis</h2>
             <div v-html="analysis" class="analysis-content mt-5"></div>
         </template>
     </div>

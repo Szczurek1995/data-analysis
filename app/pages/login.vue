@@ -36,8 +36,9 @@
                     <!-- OAuth entry point -->
                     <a href="/api/strava/auth"
                         class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
-                        <span class="text-lg" aria-hidden="true">🚴</span>
+                        <span class="text-lg" aria-hidden="true">🏃‍♂️</span>
                         Continue with Strava
+                        <span class="text-lg" aria-hidden="true">🚴</span>                        
                     </a>
 
                     <!-- <a href="/privacy"

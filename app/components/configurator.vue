@@ -10,19 +10,19 @@
                 id="quantity" type="number" min="1" max="100" placeholder="50" v-model="formConfigurator.quantity"
                 :disabled="loading">
         </div>
-        <button @click="loadActivities()" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+        <button @click="loadActivities()" class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded"
             :disabled="loading">
             Get activities
         </button>
 
         <button @click="restartLastSyncDate()" v-if="lastSync"
-            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 roundedc" :disabled="loading">
+            class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded" :disabled="loading">
             Restart the last sync date
         </button>
     </div>
 
     <template v-if="activities.length > 0">
-        <h3 class="p-0">Analysis</h3>
+        <h2 class="mb-4">Generate Analysis</h2>
         <div class="flex gap-10 mb-8 items-start">
             <div class="w-full">
                 <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="description">
@@ -44,7 +44,7 @@
                     :disabled="loading">
 
                 <button @click="runAnalyze()" v-if="activities.length > 0"
-                    class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mt-5"
+                    class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded mt-5"
                     :disabled="loading">
                     Analyze
                 </button>
