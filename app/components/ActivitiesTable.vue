@@ -20,18 +20,19 @@
             </Teleport>
             <table class="min-w-full border">
                 <thead>
-                    <tr>
+                    <tr class="bg-gray-300 dark:bg-gray-950">
                         <th class="px-2 py-2 text-left border-b" width="20">Week</th>
                         <th class="px-2 py-2 text-left border-b" width="20">Week Distance</th>
                         <th class="px-2 py-2 text-left border-b" width="90"
                             v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining'">Progress
                         </th>
                         <th class="px-2 py-2 text-left border-b" width="20">Lp</th>
-                        <th class="px-4 py-2 text-left border-b" width="170">Data</th>
-                        <th class="px-4 py-2 text-left border-b">Nazwa</th>
-                        <th class="px-4 py-2 text-left border-b">Typ</th>
-                        <th class="px-4 py-2 text-left border-b" width="90">Dystans</th>
-                        <th class="px-4 py-2 text-left border-b">Czas trwania</th>
+                        <th class="px-4 py-2 text-left border-b" width="170">Date</th>
+                        <th class="px-4 py-2 text-left border-b">Name</th>
+                        <th class="px-4 py-2 text-left border-b">Type</th>
+                        <th class="px-4 py-2 text-left border-b" width="90">Distance</th>
+                        <th class="px-4 py-2 text-left border-b">Time</th>
+                        <th class="px-4 py-2 text-left border-b">Pace</th>
                         <th class="px-4 py-2 text-left border-b">AVG/MAXHR</th>
                         <th class="px-4 py-2 text-left border-b">ElevGain</th>
                     </tr>
@@ -41,11 +42,11 @@
                         <template v-for="(act, indexInner) in items" :key="act.id">
                             <tr>
                                 <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0">
+                                    v-if="indexInner === 0" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     <b>{{ weekKey }}</b>
                                 </td>
                                 <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0">
+                                    v-if="indexInner === 0" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     <template v-for="(distance, type) in items.summary" :key="type">
                                         <template v-if="selectedType == 'all' || !selectedType">
                                             {{ type }}:
@@ -60,7 +61,7 @@
                                 </td>
                                 <td class="px-2 py-2 border-b border-r text-center"
                                     v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining' && indexInner === 0"
-                                    :rowspan="items.length">
+                                    :rowspan="items.length" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     <template v-for="(distance, type) in items.summary" :key="type">
                                         <span class="flex items-center gap-1 justify-center"
                                             v-if="type === act.sport_type && selectedType == act.sport_type && getProgress(distance, weekKey, type)">
@@ -83,29 +84,42 @@
                                         </span>
                                     </template>
                                 </td>
-                                <td class="px-2 py-2 border-b">
+                                <td class="px-2 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ items.length - indexInner }}
                                 </td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ new Date(act.start_date).toLocaleString() }}
                                 </td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     <strong>{{ act.name }}</strong>
                                 </td>
-                                <td class="px-4 py-2 border-b">{{ act.type || act.sport_type }}</td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">{{ act.type ||
+                                        act.sport_type }}</td>
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ act.type !== 'WeightTraining' && act.distance ? distanceComputed(act.distance) +
                                         `&nbsp;km` : '-' }}
                                 </td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ act.moving_time || act.elapsed_time ?
                                         new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11, 19)
                                         : '-' }}
                                 </td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
+                                    {{ calculatePace(act) }}
+                                </td>
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
                                 </td>
-                                <td class="px-4 py-2 border-b">
+                                <td class="px-4 py-2 border-b"
+                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
                                     {{ act.type !== 'WeightTraining' ? act.total_elevation_gain : '-' }}
                                 </td>
                             </tr>
@@ -236,5 +250,17 @@ function getProgress(currentDistance: number, currentWeekKey: string, type: stri
         percentageLabel: `${isIncrease ? '+' : ''}${changePercent.toFixed(1)}%`,
         isIncrease
     };
+}
+
+function calculatePace(activity: ActivityModel) {
+    if(!activity.distance || !activity.moving_time) return '-';
+
+    const distanceInKm = activity.distance / 1000;
+    const paceInSeconds = activity.moving_time / distanceInKm;
+
+    const minutes = Math.floor(paceInSeconds / 60);
+    const seconds = Math.round(paceInSeconds % 60);
+
+    return `${minutes}:${seconds.toString().padStart(2, '0')}/km`;
 }
 </script>

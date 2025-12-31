@@ -1,60 +1,61 @@
 <template>
-    <h3 class="p-0">Pobieranie aktywności</h3>
+    <h3 class="p-0">Getting activity</h3>
     <div class="flex gap-3 items-end mb-8">
         <div>
             <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="quantity">
-                Ilość aktywności
+                Number of activities
             </label>
             <input
-                class="appearance-none block w-full text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none "
-                id="quantity" type="text" placeholder="50" v-model="formConfigurator.quantity" :disabled="loading">
+                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                id="quantity" type="number" min="1" max="100" placeholder="50" v-model="formConfigurator.quantity"
+                :disabled="loading">
         </div>
         <button @click="loadActivities()" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
             :disabled="loading">
-            Pobierz aktywności
+            Get activities
         </button>
 
         <button @click="restartLastSyncDate()" v-if="lastSync"
             class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 roundedc" :disabled="loading">
-            Restartuj datę ostatniej synchronizacji
+            Restart the last sync date
         </button>
     </div>
 
     <template v-if="activities.length > 0">
-        <h3 class="p-0">Analiza</h3>
+        <h3 class="p-0">Analysis</h3>
         <div class="flex gap-10 mb-8 items-start">
             <div class="w-full">
                 <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="description">
-                    Opis / Instrukcje dla analizy
+                    Description / Instructions for analysis
                 </label>
                 <textarea
-                    class="appearance-none block w-full border text-gray-700 rounded py-3 px-4 leading-tight focus:outline-none "
-                    id="description" rows="4" placeholder="Wpisz instrukcje dla analizy aktywności..."
+                    class="appearance-none block w-full border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                    id="description" rows="4" placeholder="Enter instructions for activity analysis..."
                     v-model="formConfigurator.description" :disabled="loading"></textarea>
             </div>
 
             <div class="">
                 <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="distance">
-                    Dystans biegu
+                    Distance
                 </label>
                 <input
-                    class="appearance-none block w-full  text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none "
+                    class="appearance-none block w-full  text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
                     id="distance" type="text" placeholder="10 km" v-model="formConfigurator.distance"
                     :disabled="loading">
 
                 <button @click="runAnalyze()" v-if="activities.length > 0"
                     class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mt-5"
                     :disabled="loading">
-                    Analizuj
+                    Analyze
                 </button>
             </div>
 
             <div class="">
                 <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="date">
-                    Data zawodów
+                    Competition date
                 </label>
                 <input
-                    class="appearance-none block w-full  text-gray-700 border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"
+                    class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white dark:bg-black dark:text-white"
                     id="date" type="date" v-model="formConfigurator.date" :disabled="loading">
             </div>
         </div>
@@ -87,6 +88,7 @@ const restartLastSyncDate = () => {
 }
 
 const loadActivities = async () => {
+    loading.value = true
     const res = await fetchActivities({ page: 1, per_page: formConfigurator.value.quantity || 50 })
 
     if (res.data && res.data.length > 0) {
@@ -95,8 +97,13 @@ const loadActivities = async () => {
 
             localStorage.setItem('strava_activities', JSON.stringify(res.data))
             setNewData(true);
+
+            loading.value = false
+            return navigateTo('/', { redirectCode: 302 })
         } catch (e) {
             console.error('Error saving activities to localStorage:', e)
+
+            loading.value = false
         }
     }
 }
@@ -146,5 +153,7 @@ const runAnalyze = async () => {
     }
 
     loading.value = false
+
+    return navigateTo('/analysis', { redirectCode: 302 })
 }
 </script>

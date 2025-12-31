@@ -12,7 +12,12 @@
         --color-marker-list: #000;
     }
 
-    /* html[data-contrast="on"] {
+    html.dark {
+        --color-danger: #e31c1c;
+        --color-black: #fff;
+        --color-white: #fff;
 
-    } */
+        --color-link: #fff;
+        --color-marker-list: #fff;
+    }
 }

@@ -20,11 +20,11 @@
                 <table class="min-w-full">
                     <thead>
                         <tr>
-                            <th class="px-4 py-2 text-left border-b">Data</th>
-                            <th class="px-4 py-2 text-left border-b">Nazwa</th>
-                            <th class="px-4 py-2 text-left border-b">Typ</th>
-                            <th class="px-4 py-2 text-left border-b">Dystans</th>
-                            <th class="px-4 py-2 text-left border-b">Czas trwania</th>
+                            <th class="px-4 py-2 text-left border-b">Date</th>
+                            <th class="px-4 py-2 text-left border-b">Name</th>
+                            <th class="px-4 py-2 text-left border-b">Type</th>
+                            <th class="px-4 py-2 text-left border-b">Distance</th>
+                            <th class="px-4 py-2 text-left border-b">Time</th>
                             <th class="px-4 py-2 text-left border-b">AVG/MAXHR</th>
                             <th class="px-4 py-2 text-left border-b">ElevGain</th>
                         </tr>
@@ -61,7 +61,7 @@
             </div>
 
             <div v-else>
-                Brak aktywności w wybranym dniu.
+                No activity on the selected day.
             </div>
         </div>
     </div>
