@@ -19,23 +19,6 @@ export function useStrava() {
     window.location.href = "/api/strava/auth";
   };
 
-  const analyze = async (
-    activities: ActivityModel[],
-    description?: string,
-    date?: Date,
-    distance?: number
-  ) => {
-    try {
-      const data = await $fetch("/api/analyze", {
-        method: "POST",
-        body: { activities, description, date, distance },
-      });
-      return { data, error: null };
-    } catch (error) {
-      return { data: null, error };
-    }
-  };
-
   const logout = async () => {
     try {
       await $fetch("/api/strava/logout", { method: "POST" });
@@ -45,5 +28,5 @@ export function useStrava() {
     }
   };
 
-  return { fetchActivities, auth, analyze, logout };
+  return { fetchActivities, auth, logout };
 }

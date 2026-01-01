@@ -19,6 +19,7 @@ export interface AnalysisEntry {
   targetDate?: string;
   targetDistance?: number;
   quantity?: number;
+  days?: number;
 }
 
 export interface ActivityTypeWithCount {

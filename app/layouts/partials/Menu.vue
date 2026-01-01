@@ -34,12 +34,6 @@
                     </NuxtLink>
                 </li>
                 <li>
-                    <NuxtLink to="/configuration" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white">
-                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
-                        <span class="ms-3">Get<br><small>Activities/Analysis</small></span>
-                    </NuxtLink>
-                </li>
-                <li>
                     <NuxtLink to="/settings" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white">
                         <Icon icon="radix-icons:mixer-horizontal" class="size-6 cursor-pointer"></Icon>
                         <span class="ms-3">Settings</span>

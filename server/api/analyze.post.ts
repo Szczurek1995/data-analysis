@@ -7,6 +7,7 @@ export default defineEventHandler(async (event) => {
   const description = body.description || "";
   const date = body.date || null;
   const distance = body.distance || 0;
+  const days = body.days;
 
   if (!activities) {
     return sendError(
@@ -50,8 +51,8 @@ export default defineEventHandler(async (event) => {
   Dodatkowy kontekst użytkownika:
   ${description ? "- Opis: " + description : ""}
   - Data zawodów: ${date || "brak"}
-  - Ilość dni biegania w tygodniu: 3
-  - Dystans docelowy: ${distance + "km" || "brak"}
+  - Ilość dni biegania w tygodniu: ${days || "zaproponuj odpowiednią zgodnie z moimi aktywnościami"}
+  - Dystans zawodów: ${distance + "km" || "brak"}
   - Aktualna data: ${new Date().toLocaleString()}
   `;
 

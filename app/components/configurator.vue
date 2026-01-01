@@ -1,77 +1,49 @@
 <template>
-    <h3 class="p-0">Getting activity</h3>
-    <div class="flex gap-3 items-end mb-8">
-        <div>
-            <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="quantity">
-                Number of activities
+    <h2 class="mb-4">Generate Analysis</h2>
+    <div class="flex gap-10 mb-8 items-start">
+        <div class="w-full">
+            <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="description">
+                Description / Instructions for analysis
+            </label>
+            <textarea
+                class="appearance-none block w-full border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                id="description" rows="4" placeholder="Enter instructions for activity analysis..."
+                v-model="formConfigurator.description" :disabled="loading"></textarea>
+        </div>
+
+        <div class="">
+            <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="distance">
+                Distance
             </label>
             <input
-                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
-                id="quantity" type="number" min="1" max="100" placeholder="50" v-model="formConfigurator.quantity"
-                :disabled="loading">
-        </div>
-        <button @click="loadActivities()" class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded"
-            :disabled="loading">
-            Get activities
-        </button>
+                class="appearance-none block w-full  text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                id="distance" type="text" placeholder="10 km" v-model="formConfigurator.distance" :disabled="loading">
 
-        <button @click="restartLastSyncDate()" v-if="lastSync"
-            class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded" :disabled="loading">
-            Restart the last sync date
-        </button>
+            <button @click="runAnalyze()" v-if="activities.length > 0"
+                class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded mt-5" :disabled="loading">
+                Analyze
+            </button>
+        </div>
+
+        <div class="">
+            <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="date">
+                Competition date
+            </label>
+            <input
+                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white dark:bg-black dark:text-white"
+                id="date" type="date" v-model="formConfigurator.date" :disabled="loading">
+        </div>
     </div>
-
-    <template v-if="activities.length > 0">
-        <h2 class="mb-4">Generate Analysis</h2>
-        <div class="flex gap-10 mb-8 items-start">
-            <div class="w-full">
-                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="description">
-                    Description / Instructions for analysis
-                </label>
-                <textarea
-                    class="appearance-none block w-full border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
-                    id="description" rows="4" placeholder="Enter instructions for activity analysis..."
-                    v-model="formConfigurator.description" :disabled="loading"></textarea>
-            </div>
-
-            <div class="">
-                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="distance">
-                    Distance
-                </label>
-                <input
-                    class="appearance-none block w-full  text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
-                    id="distance" type="text" placeholder="10 km" v-model="formConfigurator.distance"
-                    :disabled="loading">
-
-                <button @click="runAnalyze()" v-if="activities.length > 0"
-                    class="bg-black hover:bg-gray-900 text-white font-bold py-2 px-4 rounded mt-5"
-                    :disabled="loading">
-                    Analyze
-                </button>
-            </div>
-
-            <div class="">
-                <label class="block uppercase tracking-wide text-xs font-bold mb-2" for="date">
-                    Competition date
-                </label>
-                <input
-                    class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white dark:bg-black dark:text-white"
-                    id="date" type="date" v-model="formConfigurator.date" :disabled="loading">
-            </div>
-        </div>
-    </template>
 </template>
 
 <script setup lang="ts">
 import { useAppStore } from '~/utils/stores/app';
 import type { AnalysisEntry } from "../utils/types/types";
 
-const { fetchActivities, analyze } = useStrava();
+const { analyze } = useAnalyze();
 const appStore = useAppStore();
 const loading = ref(false);
 
-const lastSync = useCookie("strava_last_sync");
-const { setNewData } = appStore;
 const { activities } = storeToRefs(appStore);
 
 const analysis = defineModel<string>('analysis', { default: '' });
@@ -82,31 +54,6 @@ const formConfigurator = ref({
     date: undefined,
     description: ''
 });
-
-const restartLastSyncDate = () => {
-    lastSync.value = null
-}
-
-const loadActivities = async () => {
-    loading.value = true
-    const res = await fetchActivities({ page: 1, per_page: formConfigurator.value.quantity || 50 })
-
-    if (res.data && res.data.length > 0) {
-        try {
-            appStore.setActivities(res.data);
-
-            localStorage.setItem('strava_activities', JSON.stringify(res.data))
-            setNewData(true);
-
-            loading.value = false
-            return navigateTo('/', { redirectCode: 302 })
-        } catch (e) {
-            console.error('Error saving activities to localStorage:', e)
-
-            loading.value = false
-        }
-    }
-}
 
 function saveAnalysis(entry: AnalysisEntry) {
     const history = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
