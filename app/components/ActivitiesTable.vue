@@ -24,15 +24,19 @@
                         <th class="px-2 py-2 text-left border-b" width="20">Week</th>
                         <th class="px-2 py-2 text-left border-b" width="20">Week Distance</th>
                         <th class="px-2 py-2 text-left border-b" width="90"
-                            v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining'">Progress
+                            v-if="selectedType && selectedType !== 'all' && selectedType !== 'WeightTraining'">
+                            Progress
                         </th>
                         <th class="px-2 py-2 text-left border-b" width="20">Lp</th>
-                        <th class="px-4 py-2 text-left border-b" width="170">Date</th>
+                        <th class="px-4 py-2 text-left border-b" width="110">Date</th>
                         <th class="px-4 py-2 text-left border-b">Name</th>
                         <th class="px-4 py-2 text-left border-b">Type</th>
                         <th class="px-4 py-2 text-left border-b" width="90">Distance</th>
                         <th class="px-4 py-2 text-left border-b">Time</th>
-                        <th class="px-4 py-2 text-left border-b">Pace</th>
+                        <th class="px-4 py-2 text-left border-b"
+                            v-if="!selectedType || selectedType === 'all' || selectedType === 'Run'">
+                            Pace
+                        </th>
                         <th class="px-4 py-2 text-left border-b">AVG/MAXHR</th>
                         <th class="px-4 py-2 text-left border-b">ElevGain</th>
                     </tr>
@@ -90,7 +94,11 @@
                                 </td>
                                 <td class="px-4 py-2 border-b"
                                     :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
-                                    {{ new Date(act.start_date).toLocaleString() }}
+                                    {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
+                                        year: 'numeric',
+                                        month: '2-digit',
+                                        day: '2-digit'
+                                    }) }}
                                 </td>
                                 <td class="px-4 py-2 border-b"
                                     :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
@@ -110,9 +118,9 @@
                                         new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11, 19)
                                         : '-' }}
                                 </td>
-                                <td class="px-4 py-2 border-b"
-                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
-                                    {{ calculatePace(act) }}
+                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
+                                    v-if="!selectedType || selectedType === 'all' || selectedType === 'Run'">
+                                    {{ act.type == 'Run' ? calculatePace(act) : '-' }}
                                 </td>
                                 <td class="px-4 py-2 border-b"
                                     :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
@@ -253,7 +261,7 @@ function getProgress(currentDistance: number, currentWeekKey: string, type: stri
 }
 
 function calculatePace(activity: ActivityModel) {
-    if(!activity.distance || !activity.moving_time) return '-';
+    if (!activity.distance || !activity.moving_time) return '-';
 
     const distanceInKm = activity.distance / 1000;
     const paceInSeconds = activity.moving_time / distanceInKm;
