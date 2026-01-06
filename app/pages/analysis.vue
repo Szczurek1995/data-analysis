@@ -1,7 +1,7 @@
 <template>
-    <div class="container pb-10">
+    <div class="container">
         <div class="flex items-center justify-between gap-4">
-            <h2 class="mb-4">Analysis</h2>
+            <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
             <Dialog v-model:open="dialogOpen">
                 <DialogTrigger as-child>
                     <Button variant="outline" v-if="appStore.activities.length">
@@ -72,36 +72,41 @@
                 </DialogContent>
             </Dialog>
         </div>
-        <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
-            <template v-for="(element, index) in analysis" :key="element.date">
-                <AccordionItem :value="`item-${index}`">
-                    <AccordionTrigger>
-                        <h2 class="m-0 p-0">{{ new Date(element.date).toLocaleString() }}</h2>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                        <template v-if="element.targetDate">
-                            Competition date: {{ element.targetDate }}<br>
-                        </template>
 
-                        <template v-if="element.targetDistance">
-                            Distance: {{ element.targetDistance }} km<br>
-                        </template>
+        <div class="rounded-2xl border border-white/10 bg-white/5 pl-4 pr-4 shadow-md backdrop-blur mb-5">
+            <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
+                <template v-for="(element, index) in analysis" :key="element.date">
+                    <AccordionItem :value="`item-${index}`">
+                        <AccordionTrigger>
+                            <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
+                                {{ new Date(element.date).toLocaleString() }}
+                            </p>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                            <template v-if="element.targetDate">
+                                Competition date: {{ element.targetDate }}<br>
+                            </template>
 
-                        <template v-if="element.description">
-                            Description: {{ element.description }}
-                        </template>
+                            <template v-if="element.targetDistance">
+                                Distance: {{ element.targetDistance }} km<br>
+                            </template>
 
-                        <template v-if="element.analysis">
-                            <div v-html="element.analysis" class="border-t mt-5"></div>
-                        </template>
-                    </AccordionContent>
-                </AccordionItem>
-            </template>
-        </Accordion>
-        <div v-else>
-            <p>
-                No analysis
-            </p>
+                            <template v-if="element.description">
+                                Description: {{ element.description }}
+                            </template>
+
+                            <template v-if="element.analysis">
+                                <div v-html="element.analysis" class="border-t mt-5"></div>
+                            </template>
+                        </AccordionContent>
+                    </AccordionItem>
+                </template>
+            </Accordion>
+            <div v-else>
+                <p>
+                    No analysis
+                </p>
+            </div>
         </div>
     </div>
 </template>
@@ -143,7 +148,7 @@ definePageMeta({
 })
 
 const loading = ref(false);
-const analysis = ref([]);
+const analysis = ref<AnalysisEntry[]>([]);
 const dialogOpen = ref(false);
 
 const form = ref({

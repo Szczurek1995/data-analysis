@@ -2,8 +2,11 @@
     body {
         font-family: var(--font-primary);
         color: var(--color-text-primary);
-        background-color: var(--color-background);
         overflow: hidden scroll;
+    }
+
+    .dark body {
+        background-color: rgb(2 6 23 / 1);
     }
 
     .full-wrapper {

@@ -19,7 +19,7 @@
             <div v-if="filteredActivities.length">
                 <table class="min-w-full">
                     <thead>
-                        <tr class="bg-gray-300 dark:bg-gray-950">
+                        <tr class="bg-gray-300 dark:bg-slate-950/40">
                             <template v-for="column in columnsHr" :key="column.name">
                                 <th :width="column.width" class="px-2 py-2 text-left border-b" v-if="column.show">
                                     {{ column.label }}

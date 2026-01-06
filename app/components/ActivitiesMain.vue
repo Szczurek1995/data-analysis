@@ -1,5 +1,5 @@
 <template>
-    <div class="w-full flex mb-5 items-center justify-between">
+    <div class="w-full flex mb-5 items-center justify-between flex-wrap gap-5">
         <div id="filterByType"></div>
         <div class="flex gap-3 items-center">
             <Icon icon="radix-icons:table" class="size-6 cursor-pointer" @click="changeView('table')" :class="{ 'text-green-800': viewActive == 'table' }"></Icon>

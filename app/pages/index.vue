@@ -1,7 +1,7 @@
 <template>
     <div class="container">
         <div class="flex items-center justify-between gap-4">
-            <h2 class="mb-4">Activities</h2>
+            <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
             <Button @click="restartLastSyncDate()" variant="outline" v-if="lastSync" :disabled="loading"
                 class="ml-auto">
                 <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"></Icon>

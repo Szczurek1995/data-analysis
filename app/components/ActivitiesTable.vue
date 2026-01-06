@@ -1,156 +1,193 @@
 <template>
-    <div class="flex gap-5 items-start">
-        <div class="overflow-x-auto min-w-full">
-            <Teleport defer to="#filterByType">
-                <div class="flex gap-5 items-center">
-                    <div class="w-80">
-                        <Select v-model="selectedType" @update:modelValue="filterByType">
-                            <SelectTrigger>
-                                <SelectValue :placeholder="`Select a type - all (${activitiesStore.length})`" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all" v-if="selectedType">
-                                    All ({{ activitiesStore.length }})
-                                </SelectItem>
-                                <SelectItem v-for="typeItem in activityTypes" :key="typeItem.type"
-                                    :value="typeItem.type">
-                                    {{ typeItem.type }} ({{ typeItem.count }})
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div>
-                        <Select v-model="selectedColumnsHr" multiple>
-                            <SelectTrigger class="w-[240px]">
-                                <SelectValue placeholder="Select columns" />
-                            </SelectTrigger>
-
-                            <SelectContent>
-                                <SelectItem value="__all__" @select.prevent="toggleAllEditable">
-                                    {{ allEditableSelected ? 'Unselect all' : 'Select all' }}
-                                </SelectItem>
-                                <template v-for="column in columnsHr">
-                                    <SelectItem v-if="column.edit" :value="column.name">
-                                        {{ column.label }}
-                                    </SelectItem>
-                                </template>
-                            </SelectContent>
-                        </Select>
-                    </div>
+    <div>
+        <Teleport defer to="#filterByType">
+            <div class="flex gap-5 items-center flex-wrap">
+                <div class="w-80">
+                    <Select v-model="selectedType" @update:modelValue="filterByType">
+                        <SelectTrigger>
+                            <SelectValue :placeholder="`Select a type - all (${activitiesStore.length})`"
+                                class="text-black dark:text-white" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all" v-if="selectedType">
+                                All ({{ activitiesStore.length }})
+                            </SelectItem>
+                            <SelectItem v-for="typeItem in activityTypes" :key="typeItem.type" :value="typeItem.type">
+                                {{ typeItem.type }} ({{ typeItem.count }})
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
-            </Teleport>
-            <table class="min-w-full border">
-                <thead>
-                    <tr class="bg-gray-300 dark:bg-gray-950">
-                        <template v-for="column in columnsHr" :key="column.name">
-                            <th :width="column.width" class="px-2 py-2 text-left border-b" v-if="column.show">
-                                {{ column.label }}
-                            </th>
-                        </template>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template v-for="(items, weekKey, index) in grouped" :key=" weekKey">
-                        <template v-for="(act, indexInner) in items" :key="act.id">
-                            <tr>
-                                <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
-                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
-                                    <b>{{ weekKey }}</b>
-                                </td>
-                                <td class="px-2 py-2 border-b border-r text-center" :rowspan="items.length"
-                                    v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
-                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
-                                    <template v-for="(distance, type) in items.summary" :key="type">
-                                        <template v-if="selectedType == 'all' || !selectedType">
-                                            {{ type }}:
-                                        </template>
-                                        <b>{{ distanceComputed(distance) + `&nbsp;km` }}</b><br>
-                                    </template>
-                                    <template
-                                        v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
-                                        Summary: <b>{{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km`
-                                            }}</b>
-                                    </template>
-                                </td>
-                                <td class="px-2 py-2 border-b border-r text-center"
-                                    v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)" :rowspan="items.length"
-                                    :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }">
-                                    <template v-for="(distance, type) in items.summary" :key="type">
-                                        <span class="flex items-center justify-center flex-col">
+                <div>
+                    <Select v-model="selectedColumnsHr" multiple>
+                        <SelectTrigger class="w-[240px]">
+                            <SelectValue placeholder="Select columns" class="text-black dark:text-white" />
+                        </SelectTrigger>
+
+                        <SelectContent>
+                            <SelectItem value="__all__" @select.prevent="toggleAllEditable">
+                                {{ allEditableSelected ? 'Unselect all' : 'Select all' }}
+                            </SelectItem>
+                            <template v-for="column in columnsHr">
+                                <SelectItem v-if="column.edit" :value="column.name">
+                                    {{ column.label }}
+                                </SelectItem>
+                            </template>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+        </Teleport>
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-md backdrop-blur mb-5">
+            <div class="grid grid-cols-3 gap-3">
+                <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
+                    <div class="text-xs dark:text-white/60">Distance</div>
+                    <div class="mt-1 text-lg font-semibold dark:text-white">32.4 km</div>
+                    <div class="mt-1 text-xs dark:text-white/50">+8% vs last week</div>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
+                    <div class="text-xs dark:text-white/60">Time</div>
+                    <div class="mt-1 text-lg font-semibold dark:text-white">3h 12m</div>
+                    <div class="mt-1 text-xs dark:text-white/50">steady volume</div>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
+                    <div class="text-xs dark:text-white/60">Effort</div>
+                    <div class="mt-1 text-lg font-semibold dark:text-white">Moderate</div>
+                    <div class="mt-1 text-xs dark:text-white/50">balanced load</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl backdrop-blur">
+            <div class="overflow-x-auto min-w-full">
+                <table class="min-w-full border border-white/10">
+                    <thead>
+                        <tr class="bg-gray-300 dark:bg-slate-950/40">
+                            <template v-for="column in columnsHr" :key="column.name">
+                                <th :width="column.width" class="px-2 py-2 text-left border-b border-white/10"
+                                    v-if="column.show">
+                                    {{ column.label }}
+                                </th>
+                            </template>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="(items, weekKey, index) in grouped" :key=" weekKey">
+                            <template v-for="(act, indexInner) in items" :key="act.id">
+                                <tr>
+                                    <td class="px-2 py-2 border-b border-r text-center border-white/10"
+                                        :rowspan="items.length" v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
+                                        <b>{{ weekKey }}</b>
+                                    </td>
+                                    <td class="px-2 py-2 border-b border-r text-center border-white/10"
+                                        :rowspan="items.length"
+                                        v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
+                                        <template v-for="(distance, type) in items.summary" :key="type">
                                             <template v-if="selectedType == 'all' || !selectedType">
-                                                {{ type }}: <br>
+                                                {{ type }}:
                                             </template>
-                                            <div class="flex items-center gap-1 justify-center">
-                                                <b>
-                                                    {{ getProgress(distance, weekKey, act.sport_type)?.percentageLabel
-                                                    }}
-                                                </b>
-                                                <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
-                                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                                    stroke-width="1.5" stroke="currentColor"
-                                                    class="size-3 text-green-700">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
-                                                </svg>
-                                                <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                                                    class="size-3 text-red-700">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
-                                                </svg>
-                                            </div>
-                                        </span>
-                                    </template>
-                                </td>
-                                <td class="px-2 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.LP)">
-                                    {{ items.length - indexInner }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.DATE)">
-                                    {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
-                                        year: 'numeric',
-                                        month: '2-digit',
-                                        day: '2-digit'
-                                    }) }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.NAME)">
-                                    <strong>{{ act.name }}</strong>
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.TYPE)">
-                                    {{ act.type || act.sport_type }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.DISTANCE)">
-                                    {{ act.type !== 'WeightTraining' && act.distance ? distanceComputed(act.distance) +
-                                        `&nbsp;km` : '-' }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.TIME)">
-                                    {{ act.moving_time || act.elapsed_time ?
-                                        new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11, 19)
-                                        : '-' }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.PACE)">
-                                    {{ act.type == 'Run' ? calculatePace(act) : '-' }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)">
-                                    {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
-                                </td>
-                                <td class="px-4 py-2 border-b" :class="{ 'bg-gray-100 dark:bg-black': index % 2 === 0 }"
-                                    v-if="showColumnHr(ColumnsHr.ELEV_GAIN)">
-                                    {{ act.total_elevation_gain }}
-                                </td>
-                            </tr>
+                                            <b>{{ distanceComputed(distance) + `&nbsp;km` }}</b><br>
+                                        </template>
+                                        <template
+                                            v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
+                                            Summary: <b>{{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km`
+                                            }}</b>
+                                        </template>
+                                    </td>
+                                    <td class="px-2 py-2 border-b border-r text-center border-white/10"
+                                        v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
+                                        :rowspan="items.length"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
+                                        <template v-for="(distance, type) in items.summary" :key="type">
+                                            <span class="flex items-center justify-center flex-col">
+                                                <template v-if="selectedType == 'all' || !selectedType">
+                                                    {{ type }}: <br>
+                                                </template>
+                                                <div class="flex items-center gap-1 justify-center">
+                                                    <b>
+                                                        {{ getProgress(distance, weekKey,
+                                                            act.sport_type)?.percentageLabel
+                                                        }}
+                                                    </b>
+                                                    <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+                                                        class="size-3 text-green-700">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                                                    </svg>
+                                                    <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+                                                        class="size-3 text-red-700">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
+                                                    </svg>
+                                                </div>
+                                            </span>
+                                        </template>
+                                    </td>
+                                    <td class="px-2 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.LP)">
+                                        {{ items.length - indexInner }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.DATE)">
+                                        {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
+                                            year: 'numeric',
+                                            month: '2-digit',
+                                            day: '2-digit'
+                                        }) }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.NAME)">
+                                        <strong>{{ act.name }}</strong>
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.TYPE)">
+                                        {{ act.type || act.sport_type }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.DISTANCE)">
+                                        {{ act.type !== 'WeightTraining' && act.distance ?
+                                            distanceComputed(act.distance) +
+                                            `&nbsp;km` : '-' }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.TIME)">
+                                        {{ act.moving_time || act.elapsed_time ?
+                                            new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11,
+                                                19)
+                                            : '-' }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.PACE)">
+                                        {{ act.type == 'Run' ? calculatePace(act) : '-' }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)">
+                                        {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
+                                    </td>
+                                    <td class="px-4 py-2 border-b border-white/10"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }"
+                                        v-if="showColumnHr(ColumnsHr.ELEV_GAIN)">
+                                        {{ act.total_elevation_gain }}
+                                    </td>
+                                </tr>
+                            </template>
                         </template>
-                    </template>
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </template>
