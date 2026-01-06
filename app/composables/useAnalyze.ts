@@ -4,9 +4,17 @@ export function useAnalyze() {
   const analyze = async (
     activities: ActivityModel[],
     description?: string,
-    date?: Date,
+    date?: {
+      calendar: {
+        identifier: string;
+      };
+      day: number;
+      era: string;
+      month: number;
+      year: number;
+    },
     days?: number,
-    distance?: number
+    distance?: string
   ) => {
     try {
       const data = await $fetch("/api/analyze", {

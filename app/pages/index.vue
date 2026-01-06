@@ -74,7 +74,7 @@ import { Icon } from '@iconify/vue'
 const appStore = useAppStore()
 const { setActivities } = useAppStore();
 const { fetchActivities } = useStrava();
-const { isAuth, activities } = storeToRefs(appStore);
+const { activities } = storeToRefs(appStore);
 const { setNewData } = appStore;
 
 const loading = ref(false);
@@ -87,27 +87,6 @@ const form = ref({
 definePageMeta({
     layout: 'default'
 })
-
-onMounted(async () => {
-    if (isAuth.value) {
-        loadStoredActivities();
-    } else {
-        setActivities([]);
-    }
-})
-
-const loadStoredActivities = () => {
-    const storedActivities = localStorage.getItem('strava_activities');
-
-    if (storedActivities) {
-        try {
-            setActivities(JSON.parse(storedActivities));
-
-        } catch (e) {
-            console.error('Error parsing activities from localStorage:', e)
-        }
-    }
-}
 
 const restartLastSyncDate = () => {
     lastSync.value = null

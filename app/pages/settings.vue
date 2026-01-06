@@ -1,31 +1,35 @@
 <template>
     <div class="container">
         <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Settings</h2>
-        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-md backdrop-blur mb-5">
+        <div class="bg-white rounded-2xl border border-white/10 dark:bg-white/5 p-4 shadow-md backdrop-blur mb-5">
             <div class="grid gap-4">
                 <div class="grid gap-3">
                     <Label for="stravaclientid">
                         STRAVA CLIENT ID
                     </Label>
-                    <Input id="stravaclientid" type="text" v-model="form.stravaclientid" />
+                    <Input id="stravaclientid" type="text" v-model="form.stravaclientid"
+                        class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="stravaclientsecret">
                         STRAVA CLIENT SECRET
                     </Label>
-                    <Input id="stravaclientsecret" type="text" v-model="form.stravaclientsecret" />
+                    <Input id="stravaclientsecret" type="text" v-model="form.stravaclientsecret"
+                        class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="openaiapikey">
                         OPENAI API KEY
                     </Label>
-                    <Input id="openaiapikey" type="text" v-model="form.openaiapikey" />
+                    <Input id="openaiapikey" type="text" v-model="form.openaiapikey"
+                        class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="geminiapikey">
                         GEMINI API KEY
                     </Label>
-                    <Input id="geminiapikey" type="text" v-model="form.geminiapikey" />
+                    <Input id="geminiapikey" type="text" v-model="form.geminiapikey"
+                        class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
 
                 <div>

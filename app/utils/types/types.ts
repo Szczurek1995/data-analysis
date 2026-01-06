@@ -16,8 +16,16 @@ export interface AnalysisEntry {
   date: string;
   analysis: string;
   description?: string;
-  targetDate?: string;
-  targetDistance?: number;
+  targetDate?:  {
+    calendar: {
+      identifier: string;
+    };
+    day: number;
+    era: string;
+    month: number;
+    year: number;
+  };
+  targetDistance?: string;
   quantity?: number;
   days?: number;
 }

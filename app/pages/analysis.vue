@@ -12,6 +12,9 @@
                 <DialogContent class="sm:max-w-[425px]">
                     <DialogHeader>
                         <DialogTitle>Generate analysis</DialogTitle>
+                        <DialogDescription class="m-0 p-0" v-if="analysis.length > 0">
+                            Data was loaded from the last analysis.
+                        </DialogDescription>
                     </DialogHeader>
                     <div class="grid gap-4">
                         <div class="grid gap-3">
@@ -40,9 +43,22 @@
                             <Label for="date">
                                 Competition date
                             </Label>
-                            <input
-                                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white dark:bg-black dark:text-white"
-                                id="date" type="date" v-model="form.date" :disabled="loading">
+                            <Popover>
+                                <PopoverTrigger as-child>
+                                    <Button variant="outline"
+                                        :class="cn('w-[240px] justify-start text-left font-normal', !form.date && 'text-muted-foreground')"
+                                        :disabled="loading">
+                                        <CalendarIcon />
+                                        {{ form.date ? df.format(form.date.toDate(getLocalTimeZone())) : "Pick a date"
+                                        }}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent class="w-auto p-0" align="start">
+                                    <Calendar v-model="form.date" :default-placeholder="defaultPlaceholder"
+                                        layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
+                                        :weekStartsOn="1" />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                         <div class="grid gap-3">
                             <Label for="description">
@@ -62,8 +78,7 @@
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button type="submit" :disabled="loading || form.distance <= 0 || !form.date"
-                            @click="runAnalyze">
+                        <Button type="submit" :disabled="loading || !form.distance || !form.date" @click="runAnalyze">
                             <Spinner v-if="loading" />
                             <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
                             Generate
@@ -73,22 +88,29 @@
             </Dialog>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-white/5 pl-4 pr-4 shadow-md backdrop-blur mb-5">
+        <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur overflow-hidden">
             <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
                 <template v-for="(element, index) in analysis" :key="element.date">
-                    <AccordionItem :value="`item-${index}`">
+                    <AccordionItem :value="`item-${index}`"
+                        class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
+                        :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
                             <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
                                 {{ new Date(element.date).toLocaleString() }}
                             </p>
                         </AccordionTrigger>
                         <AccordionContent>
-                            <template v-if="element.targetDate">
-                                Competition date: {{ element.targetDate }}<br>
+                            <template v-if="element.targetDate && element.targetDate.day">
+                                Competition date: {{ `${element.targetDate.day + '/' + element.targetDate.month + '/' +
+                                    element.targetDate.year}` }}<br>
                             </template>
 
                             <template v-if="element.targetDistance">
                                 Distance: {{ element.targetDistance }} km<br>
+                            </template>
+
+                            <template v-if="element.days">
+                                Days a week: {{ element.days }}
                             </template>
 
                             <template v-if="element.description">
@@ -96,7 +118,8 @@
                             </template>
 
                             <template v-if="element.analysis">
-                                <div v-html="element.analysis" class="border-t mt-5"></div>
+                                <div v-html="element.analysis" class="border-t dark:border-white/10 mt-5 analysis">
+                                </div>
                             </template>
                         </AccordionContent>
                     </AccordionItem>
@@ -125,6 +148,7 @@ import {
     DialogContent,
     DialogFooter,
     DialogHeader,
+    DialogDescription,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog'
@@ -137,6 +161,15 @@ import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
 import type { AnalysisEntry } from "../utils/types/types";
 import { useAppStore } from '~/utils/stores/app';
+import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
+import { CalendarIcon } from 'lucide-vue-next'
+import { cn } from '@/lib/utils'
+import { Calendar } from '@/components/ui/calendar'
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover'
 
 const appStore = useAppStore();
 const { analyze } = useAnalyze();
@@ -146,22 +179,46 @@ const newAnalysis = defineModel<string>('newAnalysis', { default: '' });
 definePageMeta({
     layout: 'default'
 })
-
+const defaultPlaceholder = today(getLocalTimeZone())
+const df = new DateFormatter('en-US', {
+    dateStyle: 'full',
+})
 const loading = ref(false);
 const analysis = ref<AnalysisEntry[]>([]);
 const dialogOpen = ref(false);
 
-const form = ref({
+const form = ref<{
+    days: number;
+    daysAISuggestion: boolean;
+    distance: string;
+    date: CalendarDate | null;
+    description: string;
+}>({
     days: 3,
     daysAISuggestion: false,
-    distance: 0,
-    date: undefined,
-    description: ''
+    distance: "",
+    date: defaultPlaceholder,
+    description: "",
 });
 
 onMounted(() => {
     getAnalysisHistory();
-})
+
+    const firstAnalysis = analysis.value?.[0];
+    if (!firstAnalysis) return;
+
+    const {
+        days,
+        targetDistance,
+        targetDate,
+        description
+    } = firstAnalysis;
+
+    if (days) form.value.days = days;
+    if (targetDistance) form.value.distance = targetDistance;
+    if (targetDate) form.value.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
+    if (description) form.value.description = description;
+});
 
 function getAnalysisHistory() {
     analysis.value = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]")
@@ -223,3 +280,14 @@ const runAnalyze = async () => {
     loading.value = false;
 }
 </script>
+
+<style scoped>
+h3 {
+    margin: 0;
+}
+</style>
+<style>
+.dark .analysis .bg-white {
+    background-color: transparent;
+}
+</style>

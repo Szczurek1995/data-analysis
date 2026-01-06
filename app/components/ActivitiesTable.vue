@@ -38,7 +38,7 @@
                 </div>
             </div>
         </Teleport>
-        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-md backdrop-blur mb-5">
+        <div class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-md backdrop-blur mb-5">
             <div class="grid grid-cols-3 gap-3">
                 <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
                     <div class="text-xs dark:text-white/60">Distance</div>
@@ -58,7 +58,7 @@
             </div>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl backdrop-blur">
+        <div class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-2xl backdrop-blur">
             <div class="overflow-x-auto min-w-full">
                 <table class="min-w-full border border-white/10">
                     <thead>
