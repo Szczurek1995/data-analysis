@@ -81,7 +81,7 @@ const loading = ref(false);
 const lastSync = useCookie("strava_last_sync");
 const dialogOpen = ref(false);
 const form = ref({
-    quantity: 0
+    quantity: 100
 });
 
 definePageMeta({

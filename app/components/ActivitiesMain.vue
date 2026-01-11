@@ -11,9 +11,9 @@
                 ? 'text-black dark:text-white'
                 : 'text-gray-500 dark:text-gray-800'" />
 
-            <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer" @click="changeView('chart')" :class="viewActive === 'chart'
+            <!-- <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer" @click="changeView('chart')" :class="viewActive === 'chart'
                 ? 'text-black dark:text-white'
-                : 'text-gray-500 dark:text-gray-800'" />
+                : 'text-gray-500 dark:text-gray-800'" /> -->
         </div>
     </div>
     <ActivitiesTable v-if="viewActive == 'table'" />
