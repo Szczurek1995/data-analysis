@@ -1,44 +1,45 @@
 <template>
     <div class="container">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
-            <Button @click="restartLastSyncDate()" variant="outline" v-if="lastSync" :disabled="loading"
-                class="ml-auto">
-                <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"></Icon>
-                Restart the last sync date
-            </Button>
-            <Dialog v-model:open="dialogOpen">
-                <DialogTrigger as-child v-if="activities.length > 0">
-                    <Button variant="outline">
-                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
-                        Download activities
-                    </Button>
-                </DialogTrigger>
-                <DialogContent class="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>Download activities</DialogTitle>
-                    </DialogHeader>
-                    <div class="grid gap-4">
-                        <div class="grid gap-3">
-                            <Label for="quantity">Number of activities</Label>
-                            <Input id="quantity" type="number" name="quantity" default-value="1"
-                                v-model="form.quantity" />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <DialogClose as-child>
-                            <Button variant="outline" :disabled="loading">
-                                Cancel
-                            </Button>
-                        </DialogClose>
-                        <Button type="submit" :disabled="loading || form.quantity <= 0" @click="downloadActivities">
-                            <Spinner v-if="loading" />
-                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
-                            Download
+            <div class="flex flex-wrap gap-4 justify-start mb-4 mt-3">
+                <Button @click="restartLastSyncDate()" variant="outline" v-if="lastSync" :disabled="loading">
+                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"></Icon>
+                    Restart the last sync date
+                </Button>
+                <Dialog v-model:open="dialogOpen">
+                    <DialogTrigger as-child v-if="activities.length > 0">
+                        <Button variant="outline">
+                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                            Download activities
                         </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                    </DialogTrigger>
+                    <DialogContent class="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle>Download activities</DialogTitle>
+                        </DialogHeader>
+                        <div class="grid gap-4">
+                            <div class="grid gap-3">
+                                <Label for="quantity">Number of activities</Label>
+                                <Input id="quantity" type="number" name="quantity" default-value="1"
+                                    v-model="form.quantity" />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <DialogClose as-child>
+                                <Button variant="outline" :disabled="loading">
+                                    Cancel
+                                </Button>
+                            </DialogClose>
+                            <Button type="submit" :disabled="loading || form.quantity <= 0" @click="downloadActivities">
+                                <Spinner v-if="loading" />
+                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                                Download
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </div>
         <ActivitiesMain v-if="activities.length > 0" />
         <div v-else>
