@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     : filterActivity(activities);
 
   const instructionPrompt = `
-  Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia, czyli nagłówki, paragrafy, listy, tabelki, itp. Jesteś ekspertem od biegania i analiz treningowych. Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki przygotowanej z wykorzystaniem klas tailwind css.
+  Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki. Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia z klasami tailwindcss v4.1 (weź pod uwagę dark mode).
 
   Dodatkowy kontekst użytkownika:
   ${description ? "- Opis: " + description : ""}

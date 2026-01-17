@@ -20,17 +20,17 @@
                         <div class="grid gap-3">
                             <Label for="distance">Distance</Label>
                             <Input id="distance" type="text" name="distance" default-value="1"
-                                v-model="form.distance" />
+                                v-model="form.distance" :disabled="loading"/>
                         </div>
                         <div class="grid gap-3">
                             <Label for="days">Days a week</Label>
                             <Input id="days" type="number" name="days" default-value="1" v-model="form.days" :max="7"
-                                :min="1" :disabled="form.daysAISuggestion" />
+                                :min="1" :disabled="form.daysAISuggestion || loading" />
                         </div>
                         <div class="grid gap-3">
                             <div class="flex items-start gap-3">
                                 <Checkbox id="daysAISuggestion" :default-value="false"
-                                    v-model="form.daysAISuggestion" />
+                                    v-model="form.daysAISuggestion" :disabled="loading"/>
                                 <div class="grid">
                                     <Label for="daysAISuggestion">Days a week - AI Suggestion</Label>
                                     <p class="text-muted-foreground text-sm mt-1">
@@ -56,7 +56,7 @@
                                 <PopoverContent class="w-auto p-0" align="start">
                                     <Calendar v-model="form.date" :default-placeholder="defaultPlaceholder"
                                         layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                        :weekStartsOn="1" />
+                                        :weekStartsOn="1"/>
                                 </PopoverContent>
                             </Popover>
                         </div>
@@ -289,7 +289,19 @@ h3 {
 }
 </style>
 <style>
-.dark .analysis .bg-white {
-    background-color: transparent;
+.dark .analysis {
+
+    .bg-white,
+    .bg-gray-100 {
+        background-color: #141414;
+    }
+
+    ul {
+        margin-bottom: 15px;
+
+        li {
+            margin-bottom: 5px;
+        }
+    }
 }
 </style>
