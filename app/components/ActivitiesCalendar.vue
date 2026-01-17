@@ -1,5 +1,5 @@
 <template>
-    <div class="flex gap-5">
+    <div class="flex gap-5 flex-wrap lg:flex-nowrap">
         <div class="shadow-md rounded-md border border-white/10 bg-white/5">
             <Calendar v-model="selectedDate">
                 <template #day="{ date }">
@@ -16,7 +16,7 @@
         </div>
 
         <div class="p-5 shadow-md w-full rounded-md border border-white/10 bg-white/5">
-            <div v-if="filteredActivities.length">
+            <div v-if="filteredActivities.length" class="overflow-x-auto min-w-full">                
                 <table class="min-w-full">
                     <thead>
                         <tr class="bg-gray-300 dark:bg-slate-950/40">

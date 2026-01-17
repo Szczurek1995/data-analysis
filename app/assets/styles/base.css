@@ -128,4 +128,8 @@
     figure {
         display: table;
     }
+
+    button {
+        cursor: pointer;
+    }
 }

@@ -1,17 +1,17 @@
 <template>
 
     <aside
-        class="overflow-hidden fixed top-0 left-0 z-40 w-64 h-full transition-transform -translate-x-full sm:translate-x-0 border-r-1 border-white/10 bg-white/5 shadow-2xl backdrop-blur"
+        class="overflow-hidden fixed top-0 left-0 z-40 w-64 h-full transition-transform -translate-x-full sm:translate-x-0 border-r border-white/10 bg-white/5 shadow-2xl backdrop-blur-sm"
         aria-label="Sidebar">
         <!-- Background glow -->
         <div class="pointer-events-none absolute inset-0">
             <div
-                class="absolute -bottom-24 left-1/3 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
+                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
             </div>
-            <div class="absolute inset-0 bg-gradient-to-b from-white/0 via-white/0 to-slate-950"></div>
+            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"></div>
         </div>
         <div class="relative h-full px-3 py-4 overflow-y-auto border-e border-default">
-            <ul class="h-full flex flex-col p-0 font-medium list-none">
+            <ul class="h-full flex flex-col p-0 font-medium list-none gap-3">
                 <li>
                     <NuxtLink to="/" class="flex items-center px-2 py-1.5" activeClass="active">
                         <img src="/assets/images/logo.png" alt="Data Analysis Application"
@@ -42,7 +42,7 @@
                 <li class="pt-5">
                     <ModeToggle />
                 </li>
-                <li>
+                <li class="pt-5">
                     <button @click="logoutHandler()"
                         class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">
                         Logout

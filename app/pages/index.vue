@@ -1,5 +1,5 @@
 <template>
-    <div class="container">
+    <div class="container w-full max-w-none">
         <div class="flex items-center justify-between gap-4 flex-wrap">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
             <div class="flex flex-wrap gap-4 justify-start mb-4 mt-3">

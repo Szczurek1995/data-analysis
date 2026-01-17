@@ -6,7 +6,7 @@
                 Description / Instructions for analysis
             </label>
             <textarea
-                class="appearance-none block w-full border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                class="appearance-none block w-full border rounded py-3 px-4 leading-tight focus:outline-hidden dark:bg-black dark:text-white"
                 id="description" rows="4" placeholder="Enter instructions for activity analysis..."
                 v-model="formConfigurator.description" :disabled="loading"></textarea>
         </div>
@@ -16,7 +16,7 @@
                 Distance
             </label>
             <input
-                class="appearance-none block w-full  text-black border rounded py-3 px-4 leading-tight focus:outline-none dark:bg-black dark:text-white"
+                class="appearance-none block w-full  text-black border rounded py-3 px-4 leading-tight focus:outline-hidden dark:bg-black dark:text-white"
                 id="distance" type="text" placeholder="10 km" v-model="formConfigurator.distance" :disabled="loading">
 
             <button @click="runAnalyze()" v-if="activities.length > 0"
@@ -30,7 +30,7 @@
                 Competition date
             </label>
             <input
-                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white dark:bg-black dark:text-white"
+                class="appearance-none block w-full text-black border rounded py-3 px-4 leading-tight focus:outline-hidden focus:bg-white dark:bg-black dark:text-white"
                 id="date" type="date" v-model="formConfigurator.date" :disabled="loading">
         </div>
     </div>

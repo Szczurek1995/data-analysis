@@ -1,3 +1,5 @@
+import tailwindcss from '@tailwindcss/vite'
+
 export default defineNuxtConfig({
   future: {
     compatibilityVersion: 4,
@@ -7,11 +9,14 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
 
   modules: [
-    "@nuxtjs/tailwindcss",
     "@pinia/nuxt",
     "@nuxtjs/color-mode",
     "@vueuse/motion/nuxt",
   ],
+
+  vite: {
+    plugins: [tailwindcss()],
+  },
 
   app: {
     head: {

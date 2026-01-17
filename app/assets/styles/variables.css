@@ -1,23 +1,5 @@
 @layer variables {
     :root {
         --font-primary: "Karla", sans-serif;
-        --container-width: 1440px;
-        --container-small-width: 1160px;
-
-        --color-danger: #e31c1c;
-        --color-black: #000;
-        --color-white: #fff;
-
-        --color-link: #000;
-        --color-marker-list: #000;
-    }
-
-    html.dark {
-        --color-danger: #e31c1c;
-        --color-black: #fff;
-        --color-white: #fff;
-
-        --color-link: #fff;
-        --color-marker-list: #fff;
     }
 }

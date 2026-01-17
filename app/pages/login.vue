@@ -3,12 +3,12 @@
         <!-- Background glow -->
         <div class="pointer-events-none absolute inset-0" v-motion-fade-visible-once :delay="150">
             <div
-                class="absolute -top-24 left-1/2 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl">
+                class="absolute -top-24 left-1/2 h-72 w-160 -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl">
             </div>
             <div
-                class="absolute -bottom-24 left-1/3 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
+                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
             </div>
-            <div class="absolute inset-0 bg-gradient-to-b from-white/0 via-white/0 to-slate-950"></div>
+            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"></div>
         </div>
 
         <div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-6 py-14 md:grid-cols-2 md:items-center md:py-20"
@@ -46,7 +46,7 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <!-- OAuth entry point -->
                     <a href="/api/strava/auth"
-                        class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                        class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                         v-motion :initial="{
                             scale: 1,
                         }" :visible="{
@@ -60,7 +60,7 @@
                     </a>
 
                     <!-- <a href="/privacy"
-                        class="inline-flex w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:w-auto">
+                        class="inline-flex w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:w-auto">
                         Learn about privacy
                     </a> -->
                 </div>
@@ -144,7 +144,7 @@
                 </div>
 
                 <!-- Mock dashboard -->
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl backdrop-blur">
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-2xl backdrop-blur-sm">
                     <div class="flex items-center justify-between">
                         <div class="text-sm font-semibold text-white/90">This week</div>
                         <div class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">

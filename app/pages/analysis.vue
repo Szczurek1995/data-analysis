@@ -1,5 +1,5 @@
 <template>
-    <div class="container">
+    <div class="container w-full max-w-none">
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
             <Dialog v-model:open="dialogOpen">
@@ -88,7 +88,7 @@
             </Dialog>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur overflow-hidden">
+        <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
             <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
                 <template v-for="(element, index) in analysis" :key="element.date">
                     <AccordionItem :value="`item-${index}`"
@@ -100,27 +100,29 @@
                             </p>
                         </AccordionTrigger>
                         <AccordionContent>
-                            <template v-if="element.targetDate && element.targetDate.day">
-                                Competition date: {{ `${element.targetDate.day + '/' + element.targetDate.month + '/' +
-                                    element.targetDate.year}` }}<br>
-                            </template>
+                            <div>
+                                <template v-if="element.targetDate && element.targetDate.day">
+                                    Competition date: {{ `${element.targetDate.day + '/' + element.targetDate.month +
+                                        '/' +
+                                        element.targetDate.year}` }}<br>
+                                </template>
 
-                            <template v-if="element.targetDistance">
-                                Distance: {{ element.targetDistance }} km<br>
-                            </template>
+                                <template v-if="element.targetDistance">
+                                    Distance: {{ element.targetDistance }} km<br>
+                                </template>
 
-                            <template v-if="element.days">
-                                Days a week: {{ element.days }}
-                            </template>
+                                <template v-if="element.days">
+                                    Days a week: {{ element.days }}
+                                </template>
 
-                            <template v-if="element.description">
-                                Description: {{ element.description }}
-                            </template>
+                                <template v-if="element.description">
+                                    Description: {{ element.description }}
+                                </template>
+                            </div>
 
-                            <template v-if="element.analysis">
-                                <div v-html="element.analysis" class="border-t dark:border-white/10 mt-5 analysis">
-                                </div>
-                            </template>
+                            <div v-html="element.analysis" v-if="element.analysis"
+                                class="border-t dark:border-white/10 mt-5 analysis pt-5">
+                            </div>
                         </AccordionContent>
                     </AccordionItem>
                 </template>

@@ -1,7 +1,7 @@
 <template>
     <div class="container">
         <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Settings</h2>
-        <div class="bg-white rounded-2xl border border-white/10 dark:bg-white/5 p-4 shadow-md backdrop-blur mb-5">
+        <div class="bg-white rounded-2xl border border-white/10 dark:bg-white/5 p-4 shadow-md backdrop-blur-sm mb-5">
             <div class="grid gap-4">
                 <div class="grid gap-3">
                     <Label for="stravaclientid">

@@ -2,7 +2,7 @@
     <div>
         <Teleport defer to="#filterByType">
             <div class="flex gap-5 items-center flex-wrap">
-                <div class="w-80">
+                <div class="w-55">
                     <Select v-model="selectedType" @update:modelValue="filterByType">
                         <SelectTrigger>
                             <SelectValue :placeholder="`Select a type - all (${activitiesStore.length})`"
@@ -38,27 +38,54 @@
                 </div>
             </div>
         </Teleport>
-        <div class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-md backdrop-blur mb-5">
-            <div class="grid grid-cols-3 gap-3">
+        <div
+            class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-sm backdrop-blur-sm mb-5 flex flex-col gap-3">
+            <div class="grid">
                 <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
-                    <div class="text-xs dark:text-white/60">Distance</div>
-                    <div class="mt-1 text-lg font-semibold dark:text-white">32.4 km</div>
-                    <div class="mt-1 text-xs dark:text-white/50">+8% vs last week</div>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
-                    <div class="text-xs dark:text-white/60">Time</div>
-                    <div class="mt-1 text-lg font-semibold dark:text-white">3h 12m</div>
-                    <div class="mt-1 text-xs dark:text-white/50">steady volume</div>
-                </div>
-                <div class="rounded-xl border border-white/10 bg-gray-300 dark:bg-slate-950/40 p-3">
-                    <div class="text-xs dark:text-white/60">Effort</div>
-                    <div class="mt-1 text-lg font-semibold dark:text-white">Moderate</div>
-                    <div class="mt-1 text-xs dark:text-white/50">balanced load</div>
+                    <div class="dark:text-white">
+                        <b>Summary week distance</b>
+                    </div>
                 </div>
             </div>
+            <Dragscrollrow>
+                <template v-for="(items, weekKey, index) in grouped" :key="weekKey">
+                    <div class="rounded-xl border border-white/10 bg-gray-100 dark:bg-slate-950/40 p-3 text-center">
+                        <div class="mt-1 dark:text-white">
+                            <b>{{ weekKey }}</b>
+                        </div>
+                        <template v-for="(act, indexInner) in items" :key="act.id">
+                            <template v-if="indexInner === 0">
+                                <div class="mt-1 w-24">                                    
+                                    {{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km` }}
+                                </div>
+                                <div v-if="selectedType && selectedType !== 'all'">
+                                    <template v-for="(distance, type) in items.summary" :key="type">
+                                        <div class="flex items-center gap-1 justify-center">
+                                            {{ getProgress(distance, weekKey, act.sport_type)?.percentageLabel
+                                            }}
+                                            <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                                stroke-width="1.5" stroke="currentColor" class="size-3 text-green-700">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
+                                            </svg>
+                                            <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
+                                                class="size-3 text-red-700">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
+                                            </svg>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </template>
+            </Dragscrollrow>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-2xl backdrop-blur">
+        <div class="rounded-2xl border border-white/10 bg-white dark:bg-white/5 p-4 shadow-sm backdrop-blur-sm">
             <div class="overflow-x-auto min-w-full">
                 <table class="min-w-full border border-white/10">
                     <thead>
@@ -93,7 +120,7 @@
                                         <template
                                             v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
                                             Summary: <b>{{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km`
-                                            }}</b>
+                                                }}</b>
                                         </template>
                                     </td>
                                     <td class="px-2 py-2 border-b border-r text-center border-white/10"
@@ -203,6 +230,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+
+import { Dragscrollrow } from '@/components/ui/dragscrollrow';
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
