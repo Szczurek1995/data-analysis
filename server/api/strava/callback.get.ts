@@ -1,46 +1,85 @@
-import { readBody, setCookie } from "h3";
+import { validateString, collectErrors } from "~/server/utils/validation";
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const query = getQuery(event);
+
+  // --- Validate query parameters ---
   const code = query.code as string | undefined;
-  if (!code) {
+  const errors = collectErrors([
+    validateString(code, "code", { required: true, maxLength: 200 }),
+  ]);
+
+  if (errors.length > 0) {
     return sendError(
       event,
-      createError({ statusCode: 400, statusMessage: "No code" })
+      createError({
+        statusCode: 400,
+        statusMessage: "Invalid callback parameters",
+        data: { errors },
+      })
     );
   }
 
-  const tokenResp = await $fetch("https://www.strava.com/oauth/token", {
-    method: "POST",
-    body: {
-      client_id: config.stravaClientId,
-      client_secret: config.stravaClientSecret,
-      code,
-    },
-  });
+  // Check for error response from Strava (user denied access)
+  const error = query.error as string | undefined;
+  if (error) {
+    return sendRedirect(event, "/?auth_error=access_denied", 302);
+  }
 
-  const accessToken = (tokenResp as any).access_token;
-  const refreshToken = (tokenResp as any).refresh_token;
-  const expiresAt = (tokenResp as any).expires_at;
+  try {
+    const tokenResp = await $fetch<{
+      access_token: string;
+      refresh_token: string;
+      expires_at: number;
+    }>("https://www.strava.com/oauth/token", {
+      method: "POST",
+      body: {
+        client_id: config.stravaClientId,
+        client_secret: config.stravaClientSecret,
+        code,
+        grant_type: "authorization_code",
+      },
+    });
 
-  setCookie(event, "strava_access_token", accessToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+    if (!tokenResp?.access_token || !tokenResp?.refresh_token) {
+      return sendError(
+        event,
+        createError({
+          statusCode: 502,
+          statusMessage: "Invalid response from Strava OAuth",
+        })
+      );
+    }
 
-  setCookie(event, "strava_refresh_token", refreshToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+    setCookie(event, "strava_access_token", tokenResp.access_token, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
 
-  setCookie(event, "strava_expires_at", expiresAt, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+    setCookie(event, "strava_refresh_token", tokenResp.refresh_token, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
 
-  return sendRedirect(event, "/");
+    setCookie(event, "strava_expires_at", String(tokenResp.expires_at), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return sendRedirect(event, "/", 302);
+  } catch (e: any) {
+    console.error("Strava OAuth token exchange error:", e?.message || e);
+
+    return sendError(
+      event,
+      createError({
+        statusCode: 502,
+        statusMessage: "Failed to exchange authorization code",
+      })
+    );
+  }
 });

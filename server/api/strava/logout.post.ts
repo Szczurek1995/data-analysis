@@ -1,23 +1,24 @@
+import { ensureValidStravaToken } from "~/server/utils/strava-token";
+
 export default defineEventHandler(async (event) => {
-  const accessToken = getCookie(event, "strava_access_token");
-
-  if (!accessToken) {
-    return { success: true };
-  }
-
   try {
+    // Ensure valid token before deauthorizing
+    const { accessToken } = await ensureValidStravaToken(event);
+
     await $fetch("https://www.strava.com/oauth/deauthorize", {
       method: "POST",
       body: { access_token: accessToken },
     });
   } catch (e) {
-    console.error("Strava logout error:", e);
+    // If token refresh fails, we still want to clear local cookies
+    console.error("Strava deauthorize error:", e);
   }
 
-  deleteCookie(event, "strava_access_token");
-  deleteCookie(event, "strava_refresh_token");
-  deleteCookie(event, "strava_expires_at");
-  deleteCookie(event, "strava_last_sync");
+  // Always clear cookies regardless of deauthorize success
+  deleteCookie(event, "strava_access_token", { path: "/" });
+  deleteCookie(event, "strava_refresh_token", { path: "/" });
+  deleteCookie(event, "strava_expires_at", { path: "/" });
+  deleteCookie(event, "strava_last_sync", { path: "/" });
 
   return { success: true };
 });

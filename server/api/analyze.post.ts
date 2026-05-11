@@ -1,21 +1,71 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { log } from "console";
+import {
+  validateArray,
+  validateString,
+  validateNumber,
+  validateDateObject,
+  validateActivity,
+  collectErrors,
+  estimatePayloadSize,
+  MAX_PAYLOAD_SIZE,
+} from "~/server/utils/validation";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const activities = body.activities;
-  const description = body.description || "";
-  const date = body.date || null;
-  const distance = body.distance || 0;
-  const days = body.days;
 
-  if (!activities) {
+  // --- Payload size check ---
+  const payloadSize = estimatePayloadSize(body);
+  if (payloadSize > MAX_PAYLOAD_SIZE) {
     return sendError(
       event,
-      createError({ statusCode: 400, statusMessage: "No activities" })
+      createError({
+        statusCode: 413,
+        statusMessage: `Payload too large (${(payloadSize / 1_000_000).toFixed(1)}MB). Maximum allowed: 1MB`,
+      })
     );
   }
 
+  // --- Validate body fields ---
+  const errors = collectErrors([
+    validateArray(body?.activities, "activities", { maxLength: 500, minLength: 1 }),
+    validateString(body?.description, "description", { maxLength: 2000 }),
+    validateDateObject(body?.date, "date"),
+    validateNumber(body?.days, "days", { min: 1, max: 7 }),
+    validateString(body?.distance, "distance", { maxLength: 10 }),
+  ]);
+
+  if (errors.length > 0) {
+    return sendError(
+      event,
+      createError({
+        statusCode: 400,
+        statusMessage: "Validation failed",
+        data: { errors },
+      })
+    );
+  }
+
+  // --- Validate individual activities (spot check first 5 for performance) ---
+  const activities = body.activities as any[];
+  const activityCheckCount = Math.min(activities.length, 5);
+  const activityErrors = collectErrors(
+    activities
+      .slice(0, activityCheckCount)
+      .map((act, i) => validateActivity(act, i))
+  );
+
+  if (activityErrors.length > 0) {
+    return sendError(
+      event,
+      createError({
+        statusCode: 400,
+        statusMessage: "Invalid activity data",
+        data: { errors: activityErrors },
+      })
+    );
+  }
+
+  // --- Validate API key ---
   const config = useRuntimeConfig();
   const googleKey = config.googleApiKey;
 
@@ -25,6 +75,12 @@ export default defineEventHandler(async (event) => {
       createError({ statusCode: 500, statusMessage: "Google API key missing" })
     );
   }
+
+  // --- Process activities ---
+  const description = body.description || "";
+  const date = body.date || null;
+  const distance = body.distance || "0";
+  const days = body.days;
 
   const genAI = new GoogleGenerativeAI(googleKey);
 
@@ -41,16 +97,14 @@ export default defineEventHandler(async (event) => {
     total_elevation_gain: activity.total_elevation_gain || 0,
   });
 
-  const filteredActivities = Array.isArray(activities)
-    ? activities.map(filterActivity)
-    : filterActivity(activities);
+  const filteredActivities = activities.map(filterActivity);
 
   const instructionPrompt = `
   Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki. Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia z klasami tailwindcss v4.1 (weź pod uwagę dark mode).
 
   Dodatkowy kontekst użytkownika:
   ${description ? "- Opis: " + description : ""}
-  - Data zawodów: ${ date ? date.day+"/"+date.month+"/"+date.year: "brak"}
+  - Data zawodów: ${date ? date.day + "/" + date.month + "/" + date.year : "brak"}
   - Ilość dni biegania w tygodniu: ${days || "zaproponuj odpowiednią zgodnie z moimi aktywnościami"}
   - Dystans zawodów: ${distance + "km" || "brak"}
   - Aktualna data: ${new Date().toLocaleString()}
