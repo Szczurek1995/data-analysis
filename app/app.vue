@@ -2,9 +2,11 @@
     <NuxtLayout>
         <NuxtPage />
     </NuxtLayout>
+    <Toast />
 </template>
 
 <script setup>
+import { Toast } from '@/components/ui/toast';
 import { useAppStore } from '~/utils/stores/app';
 const { isAuth, setActivities } = useAppStore();
 

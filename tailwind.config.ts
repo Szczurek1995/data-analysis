@@ -84,7 +84,7 @@ export default <Partial<Config>>{
   	}
   },
   plugins: [require("tailwindcss-animate")],
-  // Wyłącz important w utilities, aby własne style miały wyższy priorytet
+  // Disable important in utilities so custom styles have higher priority
   important: false,
 }
 

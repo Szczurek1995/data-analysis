@@ -163,6 +163,7 @@ import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
 import type { AnalysisEntry } from "../utils/types/types";
 import { useAppStore } from '~/utils/stores/app';
+import { useToast } from '~/composables/useToast';
 import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
 import { CalendarIcon } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
@@ -175,6 +176,7 @@ import {
 
 const appStore = useAppStore();
 const { analyze } = useAnalyze();
+const { toast } = useToast();
 
 const newAnalysis = defineModel<string>('newAnalysis', { default: '' });
 
@@ -236,13 +238,16 @@ function saveAnalysis(entry: AnalysisEntry) {
 
 const runAnalyze = async () => {
     if (!appStore.activities.length) {
-        console.error('Brak aktywności');
-
-        newAnalysis.value = 'Brak aktywności';
-        return
+        toast({
+            title: "No activities",
+            description: "Download activities from Strava before running analysis.",
+            variant: "error",
+        });
+        return;
     }
 
     loading.value = true;
+    newAnalysis.value = '';
 
     const res = await analyze(
         appStore.activities,
@@ -253,30 +258,50 @@ const runAnalyze = async () => {
     )
 
     if (res.error) {
-        console.error('Błąd analizy:', res.error)
-        const error = res.error as any
-        let errorMsg = error.statusMessage || error.message || 'Nieznany błąd'
+        const error = res.error as any;
+        let errorMsg = error.statusMessage || error.message || 'Unknown error';
 
         if (error.statusCode === 429 || error.status === 429) {
-            errorMsg = 'Przekroczono limit żądań do OpenAI. Spróbuj ponownie za chwilę.'
+            errorMsg = 'Rate limit exceeded. Please try again in a moment.';
         }
 
-        newAnalysis.value = `Błąd: ${errorMsg}`;
+        toast({
+            title: "Analysis failed",
+            description: errorMsg,
+            variant: "error",
+        });
+
+        newAnalysis.value = '';
     } else {
-        const text = (res.data as any)?.analysis || 'Brak odpowiedzi'
-        newAnalysis.value = text
+        const text = (res.data as any)?.analysis || '';
 
-        saveAnalysis({
-            date: new Date().toISOString(),
-            analysis: text,
-            description: form.value.description,
-            targetDate: form.value.date,
-            days: form.value.days,
-            targetDistance: form.value.distance
-        })
+        if (!text) {
+            toast({
+                title: "No response",
+                description: "The AI did not return any analysis. Please try again.",
+                variant: "error",
+            });
+        } else {
+            newAnalysis.value = text;
 
-        dialogOpen.value = false;
-        getAnalysisHistory();
+            saveAnalysis({
+                date: new Date().toISOString(),
+                analysis: text,
+                description: form.value.description,
+                targetDate: form.value.date,
+                days: form.value.days,
+                targetDistance: form.value.distance
+            });
+
+            toast({
+                title: "Analysis complete",
+                description: "Your training plan has been generated successfully.",
+                variant: "success",
+            });
+
+            dialogOpen.value = false;
+            getAnalysisHistory();
+        }
     }
 
     loading.value = false;
