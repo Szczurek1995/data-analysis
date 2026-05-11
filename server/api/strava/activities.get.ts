@@ -1,5 +1,6 @@
 import { ensureValidStravaToken } from "../../utils/strava-token";
 import { validateNumber, collectErrors } from "../../utils/validation";
+import { getSecureCookieOptions } from "../../utils/cookie-options";
 
 export default defineEventHandler(async (event) => {
   // Automatically refreshes token if expired
@@ -50,11 +51,9 @@ export default defineEventHandler(async (event) => {
     if (activities && activities.length > 0) {
       const newest = activities[0]?.start_date;
       if (newest) {
-        setCookie(event, "strava_last_sync", newest, {
+        setCookie(event, "strava_last_sync", newest, getSecureCookieOptions({
           httpOnly: false,
-          sameSite: "lax",
-          path: "/",
-        });
+        }));
       }
     }
 

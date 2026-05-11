@@ -1,4 +1,8 @@
+import { useAppStore } from "~/utils/stores/app";
+
 export default defineNuxtRouteMiddleware(async (to) => {
+  const { setIsAuth } = useAppStore();
+
   try {
     const headers = process.server ? useRequestHeaders(["cookie"]) : undefined;
 
@@ -6,6 +10,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
       method: "GET",
       headers,
     });
+
+    setIsAuth(session.isAuth);
 
     if (!session.isAuth) {
       if (to.path !== "/login") {
@@ -18,6 +24,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
       return navigateTo("/", { redirectCode: 302 });
     }
   } catch {
+    setIsAuth(false);
     if (to.path !== "/login") {
       return navigateTo("/login", { redirectCode: 302 });
     }

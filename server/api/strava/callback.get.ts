@@ -1,5 +1,6 @@
 import { validateString, collectErrors } from "../../utils/validation";
 import { createLogger } from "../../utils/logger";
+import { getSecureCookieOptions } from "../../utils/cookie-options";
 
 const log = createLogger("strava-callback");
 
@@ -55,23 +56,11 @@ export default defineEventHandler(async (event) => {
       );
     }
 
-    setCookie(event, "strava_access_token", tokenResp.access_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_access_token", tokenResp.access_token, getSecureCookieOptions());
 
-    setCookie(event, "strava_refresh_token", tokenResp.refresh_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_refresh_token", tokenResp.refresh_token, getSecureCookieOptions());
 
-    setCookie(event, "strava_expires_at", String(tokenResp.expires_at), {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_expires_at", String(tokenResp.expires_at), getSecureCookieOptions());
 
     return sendRedirect(event, "/", 302);
   } catch (e: any) {
