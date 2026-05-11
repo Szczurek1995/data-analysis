@@ -115,18 +115,50 @@ export default defineEventHandler(async (event) => {
   };
 
   const instructionPrompt = `
-  Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki. Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia z klasami tailwindcss v4.1 (weź pod uwagę dark mode).
+Jesteś ekspertem od planowania treningów biegowych. Na podstawie danych aktywności przygotuj szczegółową analizę i plan treningowy.
 
-  Dodatkowy kontekst użytkownika:
-  ${description ? "- Opis: " + description : ""}
-  - Data zawodów: ${date ? date.day + "/" + date.month + "/" + date.year : "brak"}
-  - Ilość dni biegania w tygodniu: ${days || "zaproponuj odpowiednią zgodnie z moimi aktywnościami"}
-  - Dystans zawodów: ${distance + "km" || "brak"}
-  ${selectedDays.length > 0 ? "- Wybrane dni treningowe: " + selectedDays.join(", ") : ""}
-  ${longRunDay ? "- Dzień długiego biegu: " + longRunDay : ""}
-  ${trainingGoal ? "- Cel treningowy: " + (trainingGoalMap[trainingGoal] || trainingGoal) : ""}
-  - Aktualna data: ${new Date().toLocaleString()}
-  `;
+STRUKTURA ODPOWIEDZI (zachowaj kolejność sekcji):
+
+1. PODSUMOWANIE AKTUALNEJ FORMY
+- Krótka ocena (3-5 punktów): średnie tempo, tętno, tygodniowa objętość, tendencja (progres/regres), regeneracja
+- Mocne strony i obszary do poprawy
+
+2. PLAN TRENINGOWY
+- Tabelka tydzień po tygodniu aż do daty zawodów
+- Kolumny: Dzień | Typ treningu | Dystans | Tempo/Intensywność | Uwagi
+- Uwzględnij periodyzację (budowanie bazy → tempo → tapering)
+- Oznacz dni odpoczynku
+
+3. KLUCZOWE WSKAZÓWKI
+- 3-5 konkretnych rekomendacji dotyczących tempa, regeneracji, odżywiania przedstartowego
+
+FORMAT ODPOWIEDZI:
+- Cała odpowiedź w HTML (bez tagów html, head, body — sam content)
+- Użyj Tailwind CSS v4.1 z obsługą dark mode
+- Sekcje: użyj <h3 class="text-lg font-semibold mb-3 mt-6 dark:text-white">
+- Tabelki: <table class="w-full text-sm border-collapse mb-6"> z <thead class="bg-zinc-100 dark:bg-zinc-800"> i <th class="px-3 py-2 text-left font-medium">
+- Komórki: <td class="px-3 py-2 border-t border-zinc-200 dark:border-zinc-700">
+- Listy: <ul class="list-disc pl-5 space-y-1 text-sm mb-4 dark:text-zinc-300">
+- Wyróżnienia: <span class="font-medium text-emerald-600 dark:text-emerald-400"> dla pozytywów, <span class="font-medium text-amber-600 dark:text-amber-400"> dla ostrzeżeń
+- Nie używaj inline styles, tylko klasy Tailwind
+- Zachowaj czytelne odstępy między sekcjami
+
+KONTEKST UŻYTKOWNIKA:
+${description ? "- Dodatkowy opis: " + description : ""}
+- Data zawodów: ${date ? date.day + "/" + date.month + "/" + date.year : "brak (zaproponuj ogólny plan 12-tygodniowy)"}
+- Dni biegania w tygodniu: ${days || "zaproponuj odpowiednią liczbę na podstawie aktywności"}
+- Dystans zawodów: ${distance || "brak"}
+${selectedDays.length > 0 ? "- Konkretne dni treningowe: " + selectedDays.join(", ") : ""}
+${longRunDay ? "- Preferowany dzień długiego biegu: " + longRunDay : ""}
+${trainingGoal ? "- Cel treningowy: " + (trainingGoalMap[trainingGoal] || trainingGoal) : ""}
+- Aktualna data: ${new Date().toLocaleDateString("pl-PL")}
+
+WAŻNE:
+- Odpowiadaj konkretnie i zwięźle, bez wstępów typu "Oto analiza..."
+- Nie powtarzaj danych wejściowych w odpowiedzi
+- Dostosuj plan do aktualnego poziomu użytkownika widocznego w danych
+- Jeśli brak daty zawodów, zaproponuj plan ogólny na 12 tygodni
+`;
 
   const activityPrompt = `Activity JSON:\n${JSON.stringify(
     filteredActivities,
