@@ -100,14 +100,14 @@ export default defineEventHandler(async (event) => {
   const filteredActivities = activities.map(filterActivity);
 
   const instructionPrompt = `
-  Based on the activity data, evaluate training load, intensity, pace, heart rate, and recovery. Propose a training plan for the competition in table format. Write the entire response in HTML format, without style tags, body or html elements — just the code ready to embed with Tailwind CSS v4.1 classes (take dark mode into account).
+  Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki. Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia z klasami tailwindcss v4.1 (weź pod uwagę dark mode).
 
-  Additional user context:
-  ${description ? "- Description: " + description : ""}
-  - Competition date: ${date ? date.day + "/" + date.month + "/" + date.year : "not specified"}
-  - Running days per week: ${days || "suggest an appropriate number based on my activities"}
-  - Competition distance: ${distance + "km" || "not specified"}
-  - Current date: ${new Date().toLocaleString()}
+  Dodatkowy kontekst użytkownika:
+  ${description ? "- Opis: " + description : ""}
+  - Data zawodów: ${date ? date.day + "/" + date.month + "/" + date.year : "brak"}
+  - Ilość dni biegania w tygodniu: ${days || "zaproponuj odpowiednią zgodnie z moimi aktywnościami"}
+  - Dystans zawodów: ${distance + "km" || "brak"}
+  - Aktualna data: ${new Date().toLocaleString()}
   `;
 
   const activityPrompt = `Activity JSON:\n${JSON.stringify(
