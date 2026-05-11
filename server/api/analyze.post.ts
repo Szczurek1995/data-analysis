@@ -8,7 +8,7 @@ import {
   collectErrors,
   estimatePayloadSize,
   MAX_PAYLOAD_SIZE,
-} from "~/server/utils/validation";
+} from "../utils/validation";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);

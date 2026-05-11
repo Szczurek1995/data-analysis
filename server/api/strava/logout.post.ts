@@ -1,4 +1,4 @@
-import { ensureValidStravaToken } from "~/server/utils/strava-token";
+import { ensureValidStravaToken } from "../../utils/strava-token";
 
 export default defineEventHandler(async (event) => {
   try {

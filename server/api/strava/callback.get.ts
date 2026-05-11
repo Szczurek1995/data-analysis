@@ -1,4 +1,4 @@
-import { validateString, collectErrors } from "~/server/utils/validation";
+import { validateString, collectErrors } from "../../utils/validation";
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();

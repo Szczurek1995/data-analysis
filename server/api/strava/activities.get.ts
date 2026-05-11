@@ -1,5 +1,5 @@
-import { ensureValidStravaToken } from "~/server/utils/strava-token";
-import { validateNumber, collectErrors } from "~/server/utils/validation";
+import { ensureValidStravaToken } from "../../utils/strava-token";
+import { validateNumber, collectErrors } from "../../utils/validation";
 
 export default defineEventHandler(async (event) => {
   // Automatically refreshes token if expired
