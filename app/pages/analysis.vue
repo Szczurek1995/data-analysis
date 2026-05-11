@@ -258,7 +258,7 @@ const runAnalyze = async () => {
     )
 
     if (res.error) {
-        const error = res.error as any;
+        const error = res.error;
         let errorMsg = error.statusMessage || error.message || 'Unknown error';
 
         if (error.statusCode === 429 || error.status === 429) {
@@ -273,7 +273,7 @@ const runAnalyze = async () => {
 
         newAnalysis.value = '';
     } else {
-        const text = (res.data as any)?.analysis || '';
+        const text = res.data?.analysis || '';
 
         if (!text) {
             toast({

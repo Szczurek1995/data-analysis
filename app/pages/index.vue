@@ -100,7 +100,7 @@ const downloadActivities = async () => {
     const res = await fetchActivities({ page: 1, per_page: form.value.quantity || 50 })
 
     if (res.error) {
-        const error = res.error as any;
+        const error = res.error;
         const statusCode = error?.statusCode || error?.status;
         let errorMsg = 'Failed to download activities from Strava.';
 
