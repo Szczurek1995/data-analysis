@@ -40,6 +40,58 @@
                             </div>
                         </div>
                         <div class="grid gap-3">
+                            <Label>Training days</Label>
+                            <p class="text-muted-foreground text-xs -mt-1">Select which days you want to train</p>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="day in WEEKDAYS"
+                                    :key="day.value"
+                                    :variant="form.selectedDays.includes(day.value) ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="toggleDay(day.value)"
+                                    class="text-xs px-2.5"
+                                >
+                                    {{ day.short }}
+                                </Button>
+                            </div>
+                        </div>
+                        <div class="grid gap-3" v-if="form.selectedDays.length > 0">
+                            <Label for="longRunDay">Long run day</Label>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
+                                    :key="day.value"
+                                    :variant="form.longRunDay === day.value ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value"
+                                    class="text-xs px-2.5"
+                                >
+                                    {{ day.short }}
+                                </Button>
+                            </div>
+                        </div>
+                        <div class="grid gap-3">
+                            <Label for="trainingGoal">Training goal</Label>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="goal in TRAINING_GOALS"
+                                    :key="goal.value"
+                                    :variant="form.trainingGoal === goal.value ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.trainingGoal = goal.value"
+                                    class="text-xs"
+                                >
+                                    {{ goal.label }}
+                                </Button>
+                            </div>
+                        </div>
+                        <div class="grid gap-3">
                             <Label for="date">
                                 Competition date
                             </Label>
@@ -161,7 +213,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Spinner } from '@/components/ui/spinner'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { AnalysisEntry } from "../utils/types/types";
+import type { AnalysisEntry, Weekday, TrainingGoal } from "../utils/types/types";
+import { WEEKDAYS, TRAINING_GOALS } from "../utils/types/types";
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
@@ -197,12 +250,18 @@ const form = ref<{
     distance: string;
     date: CalendarDate | null;
     description: string;
+    selectedDays: Weekday[];
+    longRunDay: Weekday | null;
+    trainingGoal: TrainingGoal;
 }>({
     days: 3,
     daysAISuggestion: false,
     distance: "",
     date: defaultPlaceholder,
     description: "",
+    selectedDays: [],
+    longRunDay: null,
+    trainingGoal: "race",
 });
 
 onMounted(() => {
@@ -215,14 +274,32 @@ onMounted(() => {
         days,
         targetDistance,
         targetDate,
-        description
+        description,
+        selectedDays,
+        longRunDay,
+        trainingGoal
     } = firstAnalysis;
 
     if (days) form.value.days = days;
     if (targetDistance) form.value.distance = targetDistance;
     if (targetDate) form.value.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
     if (description) form.value.description = description;
+    if (selectedDays) form.value.selectedDays = selectedDays;
+    if (longRunDay) form.value.longRunDay = longRunDay;
+    if (trainingGoal) form.value.trainingGoal = trainingGoal;
 });
+
+function toggleDay(day: Weekday) {
+    const idx = form.value.selectedDays.indexOf(day);
+    if (idx === -1) {
+        form.value.selectedDays.push(day);
+    } else {
+        form.value.selectedDays.splice(idx, 1);
+        if (form.value.longRunDay === day) {
+            form.value.longRunDay = null;
+        }
+    }
+}
 
 function getAnalysisHistory() {
     analysis.value = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]")
@@ -254,7 +331,10 @@ const runAnalyze = async () => {
         form.value.description,
         form.value.date,
         form.value.daysAISuggestion ? 0 : form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days,
-        form.value.distance
+        form.value.distance,
+        form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined,
+        form.value.longRunDay || undefined,
+        form.value.trainingGoal
     )
 
     if (res.error) {
@@ -290,7 +370,10 @@ const runAnalyze = async () => {
                 description: form.value.description,
                 targetDate: form.value.date,
                 days: form.value.days,
-                targetDistance: form.value.distance
+                targetDistance: form.value.distance,
+                selectedDays: form.value.selectedDays,
+                longRunDay: form.value.longRunDay || undefined,
+                trainingGoal: form.value.trainingGoal,
             });
 
             toast({

@@ -85,6 +85,9 @@ export default defineEventHandler(async (event) => {
   const date = body.date || null;
   const distance = body.distance || "0";
   const days = body.days;
+  const selectedDays: string[] = Array.isArray(body.selectedDays) ? body.selectedDays : [];
+  const longRunDay: string = body.longRunDay || "";
+  const trainingGoal: string = body.trainingGoal || "";
 
   const genAI = new GoogleGenerativeAI(googleKey);
 
@@ -103,6 +106,14 @@ export default defineEventHandler(async (event) => {
 
   const filteredActivities = activities.map(filterActivity);
 
+  const trainingGoalMap: Record<string, string> = {
+    race: "Przygotowanie do zawodów",
+    endurance: "Budowanie wytrzymałości",
+    speed: "Poprawa tempa/prędkości",
+    weight_loss: "Redukcja masy ciała",
+    general_fitness: "Ogólna kondycja",
+  };
+
   const instructionPrompt = `
   Na podstawie danych aktywności oceń obciążenie, intensywność, tempo, tętno oraz regenerację. Zaproponuj plan treningowy do zawodów w formie tabelki. Całą odpowiedź zapisz w formacie HTML, ale bez styli i znaczników body i html, sam kod do wdrożenia z klasami tailwindcss v4.1 (weź pod uwagę dark mode).
 
@@ -111,6 +122,9 @@ export default defineEventHandler(async (event) => {
   - Data zawodów: ${date ? date.day + "/" + date.month + "/" + date.year : "brak"}
   - Ilość dni biegania w tygodniu: ${days || "zaproponuj odpowiednią zgodnie z moimi aktywnościami"}
   - Dystans zawodów: ${distance + "km" || "brak"}
+  ${selectedDays.length > 0 ? "- Wybrane dni treningowe: " + selectedDays.join(", ") : ""}
+  ${longRunDay ? "- Dzień długiego biegu: " + longRunDay : ""}
+  ${trainingGoal ? "- Cel treningowy: " + (trainingGoalMap[trainingGoal] || trainingGoal) : ""}
   - Aktualna data: ${new Date().toLocaleString()}
   `;
 
