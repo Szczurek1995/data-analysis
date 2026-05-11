@@ -24,7 +24,7 @@ export function useStrava() {
       await $fetch("/api/strava/logout", { method: "POST" });
       window.location.href = "/";
     } catch (error) {
-      console.error("Błąd przy wylogowaniu");
+      return { success: false, error: "Logout failed" };
     }
   };
 

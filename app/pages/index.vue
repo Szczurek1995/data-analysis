@@ -70,6 +70,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { useAppStore } from '~/utils/stores/app';
+import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
 
 const appStore = useAppStore()
@@ -77,6 +78,7 @@ const { setActivities } = useAppStore();
 const { fetchActivities } = useStrava();
 const { activities } = storeToRefs(appStore);
 const { setNewData } = appStore;
+const { toast } = useToast();
 
 const loading = ref(false);
 const lastSync = useCookie("strava_last_sync");
@@ -97,22 +99,61 @@ const downloadActivities = async () => {
     loading.value = true
     const res = await fetchActivities({ page: 1, per_page: form.value.quantity || 50 })
 
+    if (res.error) {
+        const error = res.error as any;
+        const statusCode = error?.statusCode || error?.status;
+        let errorMsg = 'Failed to download activities from Strava.';
+
+        if (statusCode === 401) {
+            errorMsg = 'Session expired. Please log in again.';
+        } else if (statusCode === 429) {
+            errorMsg = 'Rate limit exceeded. Please try again later.';
+        } else if (statusCode >= 500) {
+            errorMsg = 'Strava service is temporarily unavailable.';
+        }
+
+        toast({
+            title: "Download failed",
+            description: errorMsg,
+            variant: "error",
+        });
+
+        loading.value = false;
+        return;
+    }
+
     if (res.data && res.data.length > 0) {
         try {
             setActivities(res.data);
-
             localStorage.setItem('strava_activities', JSON.stringify(res.data))
             setNewData(true);
+
+            toast({
+                title: "Activities downloaded",
+                description: `Successfully loaded ${res.data.length} activities.`,
+                variant: "success",
+            });
 
             loading.value = false;
             dialogOpen.value = false;
             form.value.quantity = 0;
             return navigateTo('/', { redirectCode: 302 })
         } catch (e) {
-            console.error('Error saving activities to localStorage:', e)
-
-            loading.value = false
+            toast({
+                title: "Storage error",
+                description: "Failed to save activities to local storage.",
+                variant: "error",
+            });
+            loading.value = false;
         }
+    } else {
+        toast({
+            title: "No new activities",
+            description: "No activities found. Try resetting the last sync date first.",
+            variant: "default",
+        });
+        loading.value = false;
+        dialogOpen.value = false;
     }
 }
 </script>

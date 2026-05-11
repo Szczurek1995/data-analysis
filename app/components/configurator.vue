@@ -64,7 +64,7 @@ function saveAnalysis(entry: AnalysisEntry) {
 }
 
 const runAnalyze = async () => {
-    analysis.value = 'Analiza...'
+    analysis.value = 'Analyzing...'
     loading.value = true
 
     const res = await analyze(
@@ -75,18 +75,17 @@ const runAnalyze = async () => {
     )
 
     if (res.error) {
-        console.error('Błąd analizy:', res.error)
         const error = res.error as any
-        let errorMsg = error.statusMessage || error.message || 'Nieznany błąd'
+        let errorMsg = error.statusMessage || error.message || 'Unknown error'
 
         if (error.statusCode === 429 || error.status === 429) {
-            errorMsg = 'Przekroczono limit żądań do OpenAI. Spróbuj ponownie za chwilę.'
+            errorMsg = 'Rate limit exceeded. Please try again in a moment.'
         }
 
-        analysis.value = `Błąd: ${errorMsg}`
+        analysis.value = `Error: ${errorMsg}`
 
     } else {
-        const text = (res.data as any)?.analysis || 'Brak odpowiedzi'
+        const text = (res.data as any)?.analysis || 'No response'
         analysis.value = text
 
         saveAnalysis({

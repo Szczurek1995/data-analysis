@@ -50,14 +50,14 @@ function onPointerUp(e: PointerEvent) {
     try {
         target.releasePointerCapture(e.pointerId)
     } catch {
-        // bywa, że nie ma capture (np. szybkie wyjście) — ignorujemy
+        // Pointer capture may not exist (e.g. quick exit) — ignore
     }
 }
 
 function onPointerLeave() {
-    // jeśli użytkownik przeciąga i wyjedzie kursorem poza element,
-    // pointer capture i tak utrzyma drag; leave działa głównie bez capture.
-    // Nie wyłączamy tu na siłę.
+    // If the user is dragging and the cursor leaves the element,
+    // pointer capture will still maintain drag; leave works mainly without capture.
+    // We don't forcibly disable here.
 }
 </script>
 
