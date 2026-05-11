@@ -59,7 +59,7 @@ export function sanitizeHtml(dirty: string): string {
   clean = clean.replace(/\s+on\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi, '');
 
   // Process tags: keep allowed, strip others
-  clean = clean.replace(/<\/?([a-z][a-z0-9]*)\b([^>]*)?\/?>/gi, (match, tag, attrs) => {
+  clean = clean.replace(/<\/?([a-z][a-z0-9]*)\b([^>]*)?>/gi, (match, tag, attrs) => {
     const tagLower = tag.toLowerCase();
 
     if (!ALLOWED_TAGS.has(tagLower)) {

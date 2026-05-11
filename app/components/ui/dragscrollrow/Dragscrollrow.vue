@@ -1,5 +1,6 @@
 <template>
-    <div ref="el" class="flex gap-3 overflow-x-auto select-none cursor-grab active:cursor-grabbing touch-pan-y scrollbar-hide"
+    <div
+        ref="el" class="flex gap-3 overflow-x-auto select-none cursor-grab active:cursor-grabbing touch-pan-y scrollbar-hide"
         @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
         @pointerleave="onPointerLeave">
         <slot />

@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+import { useToast } from "../../app/composables/useToast";
+
 // Mock vue's ref to work outside component context
 vi.mock("vue", () => ({
   ref: (val: any) => ({ value: val }),
 }));
-
-import { useToast } from "../../app/composables/useToast";
 
 describe("useToast", () => {
   beforeEach(() => {

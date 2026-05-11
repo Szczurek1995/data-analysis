@@ -4,7 +4,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const { setIsAuth } = useAppStore();
 
   try {
-    const headers = process.server ? useRequestHeaders(["cookie"]) : undefined;
+    const headers = import.meta.server ? useRequestHeaders(["cookie"]) : undefined;
 
     const session = await $fetch<{ isAuth: boolean }>("/api/strava/refresh", {
       method: "GET",

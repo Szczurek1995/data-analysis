@@ -35,13 +35,13 @@ describe("validateArray", () => {
   });
 
   it("rejects array exceeding maxLength", () => {
-    const bigArray = new Array(501).fill(null);
+    const bigArray = Array.from({length: 501}).fill(null);
     const result = validateArray(bigArray, "items", { maxLength: 500 });
     expect(result!.message).toContain("must not exceed 500");
   });
 
   it("allows array at exactly maxLength", () => {
-    const arr = new Array(500).fill(null);
+    const arr = Array.from({length: 500}).fill(null);
     expect(validateArray(arr, "items", { maxLength: 500 })).toBeNull();
   });
 });
@@ -101,7 +101,7 @@ describe("validateNumber", () => {
   });
 
   it("rejects NaN", () => {
-    const result = validateNumber(NaN, "days");
+    const result = validateNumber(Number.NaN, "days");
     expect(result!.message).toContain("must be a valid number");
   });
 

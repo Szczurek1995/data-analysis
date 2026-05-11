@@ -4,15 +4,15 @@
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
             <Dialog v-model:open="dialogOpen">
                 <DialogTrigger as-child>
-                    <Button variant="outline" v-if="appStore.activities.length">
-                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                    <Button v-if="appStore.activities.length" variant="outline">
+                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
                         Generate analysis
                     </Button>
                 </DialogTrigger>
                 <DialogContent class="sm:max-w-[425px]">
                     <DialogHeader>
                         <DialogTitle>Generate analysis</DialogTitle>
-                        <DialogDescription class="m-0 p-0" v-if="analysis.length > 0">
+                        <DialogDescription v-if="analysis.length > 0" class="m-0 p-0">
                             Data was loaded from the last analysis.
                         </DialogDescription>
                     </DialogHeader>
@@ -27,8 +27,8 @@
                                     size="sm"
                                     type="button"
                                     :disabled="loading"
-                                    @click="form.distance = preset.value; form.customDistance = ''"
                                     class="text-xs"
+                                    @click="form.distance = preset.value; form.customDistance = ''"
                                 >
                                     {{ preset.label }}
                                 </Button>
@@ -37,8 +37,8 @@
                                     size="sm"
                                     type="button"
                                     :disabled="loading"
-                                    @click="form.distance = 'custom'"
                                     class="text-xs"
+                                    @click="form.distance = 'custom'"
                                 >
                                     Custom
                                 </Button>
@@ -46,23 +46,25 @@
                             <Input
                                 v-if="form.distance === 'custom'"
                                 id="customDistance"
+                                v-model="form.customDistance"
                                 type="text"
                                 name="customDistance"
                                 placeholder="e.g. 15km, 30km"
-                                v-model="form.customDistance"
                                 :disabled="loading"
                                 class="mt-1"
                             />
                         </div>
                         <div class="grid gap-3">
                             <Label for="days">Days a week</Label>
-                            <Input id="days" type="number" name="days" default-value="1" v-model="form.days" :max="7"
+                            <Input
+id="days" v-model="form.days" type="number" name="days" default-value="1" :max="7"
                                 :min="1" :disabled="form.daysAISuggestion || loading" />
                         </div>
                         <div class="grid gap-3">
                             <div class="flex items-start gap-3">
-                                <Checkbox id="daysAISuggestion" :default-value="false"
-                                    v-model="form.daysAISuggestion" :disabled="loading"/>
+                                <Checkbox
+id="daysAISuggestion" v-model="form.daysAISuggestion"
+                                    :default-value="false" :disabled="loading"/>
                                 <div class="grid">
                                     <Label for="daysAISuggestion">Days a week - AI Suggestion</Label>
                                     <p class="text-muted-foreground text-sm mt-1">
@@ -82,14 +84,14 @@
                                     size="sm"
                                     type="button"
                                     :disabled="loading"
-                                    @click="toggleDay(day.value)"
                                     class="text-xs px-2.5"
+                                    @click="toggleDay(day.value)"
                                 >
                                     {{ day.short }}
                                 </Button>
                             </div>
                         </div>
-                        <div class="grid gap-3" v-if="form.selectedDays.length > 0">
+                        <div v-if="form.selectedDays.length > 0" class="grid gap-3">
                             <Label>Long run day</Label>
                             <div class="flex flex-wrap gap-2">
                                 <Button
@@ -99,8 +101,8 @@
                                     size="sm"
                                     type="button"
                                     :disabled="loading"
-                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value"
                                     class="text-xs px-2.5"
+                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value"
                                 >
                                     {{ day.short }}
                                 </Button>
@@ -116,8 +118,8 @@
                                     size="sm"
                                     type="button"
                                     :disabled="loading"
-                                    @click="form.trainingGoal = goal.value"
                                     class="text-xs"
+                                    @click="form.trainingGoal = goal.value"
                                 >
                                     {{ goal.label }}
                                 </Button>
@@ -129,7 +131,8 @@
                             </Label>
                             <Popover>
                                 <PopoverTrigger as-child>
-                                    <Button variant="outline"
+                                    <Button
+variant="outline"
                                         :class="cn('w-[240px] justify-start text-left font-normal', !form.date && 'text-muted-foreground')"
                                         :disabled="loading">
                                         <CalendarIcon />
@@ -138,9 +141,10 @@
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent class="w-auto p-0" align="start">
-                                    <Calendar v-model="form.date" :default-placeholder="defaultPlaceholder"
+                                    <Calendar
+v-model="form.date" :default-placeholder="defaultPlaceholder"
                                         layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                        :weekStartsOn="1"/>
+                                        :week-starts-on="1"/>
                                 </PopoverContent>
                             </Popover>
                         </div>
@@ -148,8 +152,9 @@
                             <Label for="description">
                                 Description / Instructions for analysis
                             </Label>
-                            <Textarea id="description" placeholder="Enter instructions for activity analysis..."
-                                v-model="form.description" :disabled="loading" />
+                            <Textarea
+id="description" v-model="form.description"
+                                placeholder="Enter instructions for activity analysis..." :disabled="loading" />
                         </div>
 
                         <div>
@@ -164,7 +169,7 @@
                         </DialogClose>
                         <Button type="submit" :disabled="loading || !effectiveDistance || !form.date" @click="runAnalyze">
                             <Spinner v-if="loading" />
-                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"/>
                             Generate
                         </Button>
                     </DialogFooter>
@@ -195,9 +200,10 @@
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
-            <Accordion type="single" collapsible v-if="analysis.length > 0" :default-value="analysis[0]?.id ?? undefined">
+            <Accordion v-if="analysis.length > 0" type="single" collapsible :default-value="analysis[0]?.id ?? undefined">
                 <template v-for="(element, index) in analysis" :key="element.id ?? `legacy-${index}`">
-                    <AccordionItem :value="element.id ?? `legacy-${index}`"
+                    <AccordionItem
+:value="element.id ?? `legacy-${index}`"
                         class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
                         :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
@@ -233,9 +239,9 @@
                                 </template>
                             </div>
 
-                            <div v-html="sanitizeHtml(element.analysis)" v-if="element.analysis"
-                                class="border-t dark:border-white/10 mt-5 analysis pt-5">
-                            </div>
+                            <div
+v-if="element.analysis" class="border-t dark:border-white/10 mt-5 analysis pt-5"
+                                v-html="sanitizeHtml(element.analysis)"/>
 
                             <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
                                 <Button
@@ -254,7 +260,7 @@
                     </AccordionItem>
                 </template>
             </Accordion>
-            <div class="p-5" v-else>
+            <div v-else class="p-5">
                 <p>
                     No analysis
                 </p>

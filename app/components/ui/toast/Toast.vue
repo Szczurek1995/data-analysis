@@ -54,8 +54,8 @@ function variantIcon(variant?: string) {
             <p v-if="toast.description" class="text-sm mt-1 opacity-80">{{ toast.description }}</p>
           </div>
           <button
-            @click="dismiss(toast.id)"
             class="shrink-0 rounded-md p-1 opacity-70 hover:opacity-100 transition-opacity"
+            @click="dismiss(toast.id)"
           >
             <Icon icon="radix-icons:cross-2" class="size-4" />
           </button>

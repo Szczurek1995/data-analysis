@@ -1,4 +1,4 @@
-import { type ActivityModel } from "../types/types";
+import type { ActivityModel } from "../types/types";
 
 export function calculatePace(activity: ActivityModel) {
   if (!activity.distance || !activity.moving_time) return "-";

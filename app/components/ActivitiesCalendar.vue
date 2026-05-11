@@ -6,7 +6,8 @@
                     <div class="relative flex items-center justify-center w-10 h-10">
                         <span>{{ date.day }}</span>
 
-                        <span v-if="activityCount[formatDate(date)]"
+                        <span
+v-if="activityCount[formatDate(date)]"
                             class="absolute -top-1 right-0 bg-blue-600 text-white text-xs rounded-full px-1">
                             {{ activityCount[formatDate(date)] }}
                         </span>
@@ -21,7 +22,7 @@
                     <thead>
                         <tr class="bg-gray-300 dark:bg-slate-950/40">
                             <template v-for="column in columnsHr" :key="column.name">
-                                <th :width="column.width" class="px-2 py-2 text-left border-b" v-if="column.show">
+                                <th v-if="column.show" :width="column.width" class="px-2 py-2 text-left border-b">
                                     {{ column.label }}
                                 </th>
                             </template>
@@ -30,38 +31,38 @@
 
                     <tbody>
                         <tr v-for="(act, index) in filteredActivities" :key="act.id">
-                            <td class="px-2 py-2 border-b" v-if="showColumnHr(ColumnsHr.LP)">
+                            <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b">
                                 {{ index + 1 }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.DATE)">
+                            <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b">
                                 {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
                                     year: 'numeric',
                                     month: '2-digit',
                                     day: '2-digit'
                                 }) }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.NAME)">
+                            <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b">
                                 <strong>{{ act.name }}</strong>
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.TYPE)">
+                            <td v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b">
                                 {{ act.type || act.sport_type }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.DISTANCE)">
+                            <td v-if="showColumnHr(ColumnsHr.DISTANCE)" class="px-4 py-2 border-b">
                                 {{ act.type !== 'WeightTraining' && act.distance ? distanceComputed(act.distance) +
                                     `&nbsp;km` : '-' }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.TIME)">
+                            <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b">
                                 {{ act.moving_time || act.elapsed_time ?
                                     new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11, 19)
                                     : '-' }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.PACE)">
+                            <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b">
                                 {{ act.type == 'Run' ? calculatePace(act) : '-' }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)">
+                            <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)" class="px-4 py-2 border-b">
                                 {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
                             </td>
-                            <td class="px-4 py-2 border-b" v-if="showColumnHr(ColumnsHr.ELEV_GAIN)">
+                            <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)" class="px-4 py-2 border-b">
                                 {{ act.total_elevation_gain }}
                             </td>
                         </tr>

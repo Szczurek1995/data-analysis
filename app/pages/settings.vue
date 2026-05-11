@@ -7,28 +7,32 @@
                     <Label for="stravaclientid">
                         STRAVA CLIENT ID
                     </Label>
-                    <Input id="stravaclientid" type="text" v-model="form.stravaclientid"
+                    <Input
+                        id="stravaclientid" v-model="form.stravaclientid" type="text"
                         class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="stravaclientsecret">
                         STRAVA CLIENT SECRET
                     </Label>
-                    <Input id="stravaclientsecret" type="text" v-model="form.stravaclientsecret"
+                    <Input
+                        id="stravaclientsecret" v-model="form.stravaclientsecret" type="text"
                         class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="openaiapikey">
                         OPENAI API KEY
                     </Label>
-                    <Input id="openaiapikey" type="text" v-model="form.openaiapikey"
+                    <Input
+                        id="openaiapikey" v-model="form.openaiapikey" type="text"
                         class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
                     <Label for="geminiapikey">
                         GEMINI API KEY
                     </Label>
-                    <Input id="geminiapikey" type="text" v-model="form.geminiapikey"
+                    <Input
+                        id="geminiapikey" v-model="form.geminiapikey" type="text"
                         class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
 

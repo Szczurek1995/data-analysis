@@ -3,14 +3,14 @@
         <div class="flex items-center justify-between gap-4 flex-wrap">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
             <div class="flex flex-wrap gap-4 justify-start mb-4 mt-3">
-                <Button @click="restartLastSyncDate()" variant="outline" v-if="lastSync" :disabled="loading">
-                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"></Icon>
+                <Button v-if="lastSync" variant="outline" :disabled="loading" @click="restartLastSyncDate()">
+                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"/>
                     Restart the last sync date
                 </Button>
                 <Dialog v-model:open="dialogOpen">
-                    <DialogTrigger as-child v-if="activities.length > 0">
+                    <DialogTrigger v-if="activities.length > 0" as-child>
                         <Button variant="outline">
-                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
                             Download activities
                         </Button>
                     </DialogTrigger>
@@ -21,8 +21,9 @@
                         <div class="grid gap-4">
                             <div class="grid gap-3">
                                 <Label for="quantity">Number of activities</Label>
-                                <Input id="quantity" type="number" name="quantity" default-value="1"
-                                    v-model="form.quantity" />
+                                <Input
+id="quantity" v-model="form.quantity" type="number" name="quantity"
+                                    default-value="1" />
                             </div>
                         </div>
                         <DialogFooter>
@@ -33,7 +34,7 @@
                             </DialogClose>
                             <Button type="submit" :disabled="loading || form.quantity <= 0" @click="downloadActivities">
                                 <Spinner v-if="loading" />
-                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"/>
                                 Download
                             </Button>
                         </DialogFooter>
@@ -47,7 +48,7 @@
 
             <div class="mt-5">
                 <Button variant="outline" @click="dialogOpen = true">
-                    <Icon icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
+                    <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
                     Download activities
                 </Button>
             </div>

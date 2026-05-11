@@ -1,18 +1,17 @@
 <template>
     <section class="relative overflow-hidden bg-slate-950">
         <!-- Background glow -->
-        <div class="pointer-events-none absolute inset-0" v-motion-fade-visible-once :delay="150">
+        <div v-motion-fade-visible-once class="pointer-events-none absolute inset-0" :delay="150">
             <div
-                class="absolute -top-24 left-1/2 h-72 w-160 -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl">
-            </div>
+                class="absolute -top-24 left-1/2 h-72 w-160 -translate-x-1/2 rounded-full bg-orange-500/20 blur-3xl"/>
             <div
-                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
-            </div>
-            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"></div>
+                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl"/>
+            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"/>
         </div>
 
-        <div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-6 py-14 md:grid-cols-2 md:items-center md:py-20"
-            v-motion :initial="{
+        <div
+v-motion
+            class="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-6 py-14 md:grid-cols-2 md:items-center md:py-20" :initial="{
                 opacity: 0,
                 y: 100,
             }" :enter="{
@@ -45,9 +44,10 @@
 
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <!-- OAuth entry point -->
-                    <a href="/api/strava/auth"
-                        class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                        v-motion :initial="{
+                    <a
+v-motion
+                        href="/api/strava/auth"
+                        class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950" :initial="{
                             scale: 1,
                         }" :visible="{
                             scale: 1,
@@ -85,7 +85,8 @@
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-4" v-motion :initial="{
+                    <div
+v-motion class="rounded-xl border border-white/10 bg-white/5 p-4" :initial="{
                         scale: 1,
                     }" :visible="{
                         scale: 1,
@@ -99,7 +100,8 @@
                         </div>
                     </div>
 
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-4" v-motion :initial="{
+                    <div
+v-motion class="rounded-xl border border-white/10 bg-white/5 p-4" :initial="{
                         scale: 1,
                     }" :visible="{
                         scale: 1,
@@ -113,7 +115,8 @@
                         </div>
                     </div>
 
-                    <div class="rounded-xl border border-white/10 bg-white/5 p-4" v-motion :initial="{
+                    <div
+v-motion class="rounded-xl border border-white/10 bg-white/5 p-4" :initial="{
                         scale: 1,
                     }" :visible="{
                         scale: 1,
@@ -135,7 +138,7 @@
                 <div class="mb-4 flex items-center gap-3">
                     <div
                         class="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                        <img src="/assets/images/logo.png" alt="App logo" class="h-6 w-6 object-contain" />
+                        <img src="/assets/images/logo.png" alt="App logo" class="h-6 w-6 object-contain" >
                     </div>
                     <div class="leading-tight">
                         <div class="text-sm font-semibold text-white">Your Training Analyst</div>
@@ -153,18 +156,20 @@
                     </div>
 
                     <div class="mt-4 grid grid-cols-3 gap-3">
-                        <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3" v-motion-slide-visible-left
+                        <div
+v-motion-slide-visible-left class="rounded-xl border border-white/10 bg-slate-950/40 p-3"
                             :delay="450">
                             <div class="text-xs text-white/60">Distance</div>
                             <div class="mt-1 text-lg font-semibold text-white">32.4 km</div>
                             <div class="mt-1 text-xs text-white/50">+8% vs last week</div>
                         </div>
-                        <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3" v-motion-fade :delay="450">
+                        <div v-motion-fade class="rounded-xl border border-white/10 bg-slate-950/40 p-3" :delay="450">
                             <div class="text-xs text-white/60">Time</div>
                             <div class="mt-1 text-lg font-semibold text-white">3h 12m</div>
                             <div class="mt-1 text-xs text-white/50">steady volume</div>
                         </div>
-                        <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3" v-motion-slide-visible-right
+                        <div
+v-motion-slide-visible-right class="rounded-xl border border-white/10 bg-slate-950/40 p-3"
                             :delay="450">
                             <div class="text-xs text-white/60">Effort</div>
                             <div class="mt-1 text-lg font-semibold text-white">Moderate</div>
@@ -173,55 +178,57 @@
                     </div>
 
                     <div class="mt-4 rounded-xl border border-white/10 bg-slate-950/40 p-3">
-                        <div class="flex items-center justify-between" v-motion-fade :delay="475">
+                        <div v-motion-fade class="flex items-center justify-between" :delay="475">
                             <div class="text-xs text-white/60">Training load trend</div>
                             <div class="text-xs text-white/50">7-day moving avg</div>
                         </div>
 
                         <!-- Simple faux chart -->
                         <div class="mt-3 flex h-24 items-end gap-2">
-                            <div class="h-8 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(350)">
-                            </div>
-                            <div class="h-10 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(400)">
-                            </div>
-                            <div class="h-12 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(450)">
-                            </div>
-                            <div class="h-16 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(500)">
-                            </div>
-                            <div class="h-14 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(550)">
-                            </div>
-                            <div class="h-20 w-full rounded-md bg-white/10" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(600)">
-                            </div>
-                            <div class="h-24 w-full rounded-md bg-orange-500/70" v-motion :initial="fadeInInit"
-                                :enter="fadeInEnter(650)">
-                            </div>
+                            <div
+v-motion class="h-8 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(350)"/>
+                            <div
+v-motion class="h-10 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(400)"/>
+                            <div
+v-motion class="h-12 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(450)"/>
+                            <div
+v-motion class="h-16 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(500)"/>
+                            <div
+v-motion class="h-14 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(550)"/>
+                            <div
+v-motion class="h-20 w-full rounded-md bg-white/10" :initial="fadeInInit"
+                                :enter="fadeInEnter(600)"/>
+                            <div
+v-motion class="h-24 w-full rounded-md bg-orange-500/70" :initial="fadeInInit"
+                                :enter="fadeInEnter(650)"/>
                         </div>
 
                         <div class="mt-3 grid grid-cols-2 gap-3">
-                            <div class="rounded-lg border border-white/10 bg-white/5 p-3" v-motion-slide-visible-left
+                            <div
+v-motion-slide-visible-left class="rounded-lg border border-white/10 bg-white/5 p-3"
                                 :delay="450">
                                 <div class="text-xs text-white/60">Intensity split</div>
                                 <div class="mt-2 flex items-center gap-2">
                                     <div class="h-2 w-full rounded-full bg-white/10">
-                                        <div class="h-2 w-2/3 rounded-full bg-sky-500/60"></div>
+                                        <div class="h-2 w-2/3 rounded-full bg-sky-500/60"/>
                                     </div>
                                     <div class="text-xs text-white/70">Easy</div>
                                 </div>
                                 <div class="mt-2 flex items-center gap-2">
                                     <div class="h-2 w-full rounded-full bg-white/10">
-                                        <div class="h-2 w-1/4 rounded-full bg-orange-500/70"></div>
+                                        <div class="h-2 w-1/4 rounded-full bg-orange-500/70"/>
                                     </div>
                                     <div class="text-xs text-white/70">Hard</div>
                                 </div>
                             </div>
 
-                            <div class="rounded-lg border border-white/10 bg-white/5 p-3" v-motion-slide-visible-right
+                            <div
+v-motion-slide-visible-right class="rounded-lg border border-white/10 bg-white/5 p-3"
                                 :delay="450">
                                 <div class="text-xs text-white/60">AI training recommendation</div>
                                 <div class="mt-2 text-sm font-semibold text-white">
@@ -234,8 +241,9 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3"
-                        v-motion-fade :delay="475">
+                    <div
+v-motion-fade
+                        class="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3" :delay="475">
                         <div class="flex items-center gap-2 text-xs text-white/70">
                             <span aria-hidden="true">🤖</span>
                             AI-assisted analysis, not automated coaching
@@ -246,8 +254,7 @@
 
                 <!-- Decorative corner -->
                 <div
-                    class="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border border-white/10 bg-white/5 blur-2xl">
-                </div>
+                    class="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border border-white/10 bg-white/5 blur-2xl"/>
             </div>
         </div>
     </section>

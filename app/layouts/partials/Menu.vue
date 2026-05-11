@@ -6,16 +6,16 @@
         <!-- Background glow -->
         <div class="pointer-events-none absolute inset-0">
             <div
-                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl">
-            </div>
-            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"></div>
+                class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl"/>
+            <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950"/>
         </div>
         <div class="relative h-full px-3 py-4 overflow-y-auto border-e border-default">
             <ul class="h-full flex flex-col p-0 font-medium list-none gap-3">
                 <li>
-                    <NuxtLink to="/" class="flex items-center px-2 py-1.5" activeClass="active">
-                        <img src="/assets/images/logo.png" alt="Data Analysis Application"
-                            class="h-12 w-12 object-contain" />
+                    <NuxtLink to="/" class="flex items-center px-2 py-1.5" active-class="active">
+                        <img
+src="/assets/images/logo.png" alt="Data Analysis Application"
+                            class="h-12 w-12 object-contain" >
                         <span class="ms-3">
                             Data Analysis<br>Application
                         </span>
@@ -23,19 +23,19 @@
                 </li>
                 <li class="pt-5">
                     <NuxtLink to="/" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white">
-                        <Icon icon="radix-icons:home" class="size-6 cursor-pointer"></Icon>
+                        <Icon icon="radix-icons:home" class="size-6 cursor-pointer"/>
                         <span class="ms-3">Activities</span>
                     </NuxtLink>
                 </li>
                 <li>
                     <NuxtLink to="/analysis" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white">
-                        <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer"></Icon>
+                        <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer"/>
                         <span class="ms-3">Analysis</span>
                     </NuxtLink>
                 </li>
                 <li>
                     <NuxtLink to="/settings" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white">
-                        <Icon icon="radix-icons:mixer-horizontal" class="size-6 cursor-pointer"></Icon>
+                        <Icon icon="radix-icons:mixer-horizontal" class="size-6 cursor-pointer"/>
                         <span class="ms-3">Settings</span>
                     </NuxtLink>
                 </li>
@@ -43,8 +43,9 @@
                     <ModeToggle />
                 </li>
                 <li class="pt-5">
-                    <button @click="logoutHandler()"
-                        class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">
+                    <button
+class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+                        @click="logoutHandler()">
                         Logout
                     </button>
                 </li>
