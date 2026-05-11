@@ -172,6 +172,28 @@
             </Dialog>
         </div>
 
+        <div v-if="analysis.length > 0" class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-3">
+                <Checkbox
+                    id="selectAll"
+                    :checked="selectedIndices.length === analysis.length"
+                    @update:checked="toggleSelectAll"
+                />
+                <Label for="selectAll" class="text-sm text-muted-foreground cursor-pointer">
+                    Select all ({{ selectedIndices.length }}/{{ analysis.length }})
+                </Label>
+            </div>
+            <Button
+                v-if="selectedIndices.length > 0"
+                variant="destructive"
+                size="sm"
+                @click="deleteSelected"
+            >
+                <Icon icon="radix-icons:trash" class="size-4 mr-1" />
+                Delete{{ selectedIndices.length > 1 ? ` (${selectedIndices.length})` : '' }}
+            </Button>
+        </div>
+
         <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
             <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
                 <template v-for="(element, index) in analysis" :key="element.date">
@@ -179,9 +201,16 @@
                         class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
                         :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
-                            <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
-                                {{ new Date(element.date).toLocaleString() }}
-                            </p>
+                            <div class="flex items-center gap-3 w-full">
+                                <Checkbox
+                                    :checked="selectedIndices.includes(index)"
+                                    @update:checked="(val: boolean) => toggleSelection(index, val)"
+                                    @click.stop
+                                />
+                                <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
+                                    {{ new Date(element.date).toLocaleString() }}
+                                </p>
+                            </div>
                         </AccordionTrigger>
                         <AccordionContent>
                             <div>
@@ -206,6 +235,13 @@
 
                             <div v-html="element.analysis" v-if="element.analysis"
                                 class="border-t dark:border-white/10 mt-5 analysis pt-5">
+                            </div>
+
+                            <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
+                                <Button variant="ghost" size="sm" class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30" @click="deleteSingle(index)">
+                                    <Icon icon="radix-icons:trash" class="size-4 mr-1" />
+                                    Delete
+                                </Button>
                             </div>
                         </AccordionContent>
                     </AccordionItem>
@@ -357,6 +393,63 @@ function saveAnalysis(entry: AnalysisEntry) {
     history.unshift(entry);
 
     localStorage.setItem("strava_analysis_history", JSON.stringify(history));
+}
+
+const selectedIndices = ref<number[]>([]);
+
+function toggleSelection(index: number, checked: boolean) {
+    if (checked) {
+        if (!selectedIndices.value.includes(index)) {
+            selectedIndices.value.push(index);
+        }
+    } else {
+        selectedIndices.value = selectedIndices.value.filter(i => i !== index);
+    }
+}
+
+function toggleSelectAll(checked: boolean) {
+    if (checked) {
+        selectedIndices.value = analysis.value.map((_, i) => i);
+    } else {
+        selectedIndices.value = [];
+    }
+}
+
+function deleteSingle(index: number) {
+    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
+    history.splice(index, 1);
+    localStorage.setItem("strava_analysis_history", JSON.stringify(history));
+    selectedIndices.value = selectedIndices.value.filter(i => i !== index).map(i => i > index ? i - 1 : i);
+    getAnalysisHistory();
+
+    toast({
+        title: "Analysis deleted",
+        description: "The analysis entry has been removed.",
+        variant: "success",
+    });
+}
+
+function deleteSelected() {
+    if (selectedIndices.value.length === 0) return;
+
+    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
+    const sorted = [...selectedIndices.value].sort((a, b) => b - a);
+
+    for (const idx of sorted) {
+        history.splice(idx, 1);
+    }
+
+    localStorage.setItem("strava_analysis_history", JSON.stringify(history));
+
+    const count = selectedIndices.value.length;
+    selectedIndices.value = [];
+    getAnalysisHistory();
+
+    toast({
+        title: `${count} ${count === 1 ? 'analysis' : 'analyses'} deleted`,
+        description: "Selected entries have been removed.",
+        variant: "success",
+    });
 }
 
 const runAnalyze = async () => {
