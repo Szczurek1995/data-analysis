@@ -59,6 +59,8 @@ export const DISTANCE_PRESETS: { value: string; label: string }[] = [
 ];
 
 export interface AnalysisEntry {
+  /** Stable key for list rendering and delete (backfilled on load if missing). */
+  id?: string;
   date: string;
   analysis: string;
   description?: string;

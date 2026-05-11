@@ -176,35 +176,35 @@
             <div class="flex items-center gap-3">
                 <Checkbox
                     id="selectAll"
-                    :checked="selectedIndices.length === analysis.length"
-                    @update:checked="toggleSelectAll"
+                    :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
+                    @update:model-value="toggleSelectAll"
                 />
                 <Label for="selectAll" class="text-sm text-muted-foreground cursor-pointer">
-                    Select all ({{ selectedIndices.length }}/{{ analysis.length }})
+                    Select all ({{ selectedIds.length }}/{{ analysis.length }})
                 </Label>
             </div>
             <Button
-                v-if="selectedIndices.length > 0"
+                v-if="selectedIds.length > 0"
                 variant="destructive"
                 size="sm"
                 @click="deleteSelected"
             >
                 <Icon icon="radix-icons:trash" class="size-4 mr-1" />
-                Delete{{ selectedIndices.length > 1 ? ` (${selectedIndices.length})` : '' }}
+                Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}
             </Button>
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
-            <Accordion type="single" collapsible v-if="analysis.length > 0" default-value="item-0">
-                <template v-for="(element, index) in analysis" :key="element.date">
-                    <AccordionItem :value="`item-${index}`"
+            <Accordion type="single" collapsible v-if="analysis.length > 0" :default-value="analysis[0]?.id ?? undefined">
+                <template v-for="(element, index) in analysis" :key="element.id ?? `legacy-${index}`">
+                    <AccordionItem :value="element.id ?? `legacy-${index}`"
                         class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
                         :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
                             <div class="flex items-center gap-3 w-full">
                                 <Checkbox
-                                    :checked="selectedIndices.includes(index)"
-                                    @update:checked="(val: boolean) => toggleSelection(index, val)"
+                                    :model-value="!!element.id && selectedIds.includes(element.id)"
+                                    @update:model-value="(val: boolean | 'indeterminate') => { if (element.id) toggleSelection(element.id, val) }"
                                     @click.stop
                                 />
                                 <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
@@ -238,7 +238,14 @@
                             </div>
 
                             <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
-                                <Button variant="ghost" size="sm" class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30" @click="deleteSingle(index)">
+                                <Button
+                                    v-if="element.id"
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                    @click="deleteSingle(element.id)"
+                                >
                                     <Icon icon="radix-icons:trash" class="size-4 mr-1" />
                                     Delete
                                 </Button>
@@ -247,7 +254,7 @@
                     </AccordionItem>
                 </template>
             </Accordion>
-            <div v-else>
+            <div class="p-5" v-else>
                 <p>
                     No analysis
                 </p>
@@ -383,43 +390,62 @@ function toggleDay(day: Weekday) {
     }
 }
 
+function ensureAnalysisIds(entries: AnalysisEntry[]): { list: AnalysisEntry[]; changed: boolean } {
+    let changed = false;
+    const list = entries.map((e) => {
+        if (e.id) return e;
+        changed = true;
+        return { ...e, id: crypto.randomUUID() };
+    });
+    return { list, changed };
+}
+
 function getAnalysisHistory() {
-    analysis.value = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]")
+    const raw = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
+    if (!Array.isArray(raw)) {
+        analysis.value = [];
+        return;
+    }
+    const { list, changed } = ensureAnalysisIds(raw);
+    if (changed) {
+        localStorage.setItem("strava_analysis_history", JSON.stringify(list));
+    }
+    analysis.value = list;
 }
 
 function saveAnalysis(entry: AnalysisEntry) {
-    const history = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-
-    history.unshift(entry);
-
+    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
+    const withId: AnalysisEntry = { ...entry, id: entry.id ?? crypto.randomUUID() };
+    history.unshift(withId);
     localStorage.setItem("strava_analysis_history", JSON.stringify(history));
 }
 
-const selectedIndices = ref<number[]>([]);
+const selectedIds = ref<string[]>([]);
 
-function toggleSelection(index: number, checked: boolean) {
-    if (checked) {
-        if (!selectedIndices.value.includes(index)) {
-            selectedIndices.value.push(index);
+function toggleSelection(id: string, checked: boolean | "indeterminate") {
+    const on = checked === true;
+    if (on) {
+        if (!selectedIds.value.includes(id)) {
+            selectedIds.value.push(id);
         }
     } else {
-        selectedIndices.value = selectedIndices.value.filter(i => i !== index);
+        selectedIds.value = selectedIds.value.filter((i) => i !== id);
     }
 }
 
-function toggleSelectAll(checked: boolean) {
-    if (checked) {
-        selectedIndices.value = analysis.value.map((_, i) => i);
+function toggleSelectAll(value: boolean | "indeterminate") {
+    if (value === true) {
+        selectedIds.value = analysis.value.map((e) => e.id).filter((id): id is string => Boolean(id));
     } else {
-        selectedIndices.value = [];
+        selectedIds.value = [];
     }
 }
 
-function deleteSingle(index: number) {
+function deleteSingle(id: string) {
     const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    history.splice(index, 1);
-    localStorage.setItem("strava_analysis_history", JSON.stringify(history));
-    selectedIndices.value = selectedIndices.value.filter(i => i !== index).map(i => i > index ? i - 1 : i);
+    const next = history.filter((e) => e.id !== id);
+    localStorage.setItem("strava_analysis_history", JSON.stringify(next));
+    selectedIds.value = selectedIds.value.filter((i) => i !== id);
     getAnalysisHistory();
 
     toast({
@@ -430,23 +456,20 @@ function deleteSingle(index: number) {
 }
 
 function deleteSelected() {
-    if (selectedIndices.value.length === 0) return;
+    if (selectedIds.value.length === 0) return;
 
+    const remove = new Set(selectedIds.value);
     const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    const sorted = [...selectedIndices.value].sort((a, b) => b - a);
+    const next = history.filter((e) => !(e.id && remove.has(e.id)));
 
-    for (const idx of sorted) {
-        history.splice(idx, 1);
-    }
+    localStorage.setItem("strava_analysis_history", JSON.stringify(next));
 
-    localStorage.setItem("strava_analysis_history", JSON.stringify(history));
-
-    const count = selectedIndices.value.length;
-    selectedIndices.value = [];
+    const count = selectedIds.value.length;
+    selectedIds.value = [];
     getAnalysisHistory();
 
     toast({
-        title: `${count} ${count === 1 ? 'analysis' : 'analyses'} deleted`,
+        title: `${count} ${count === 1 ? "analysis" : "analyses"} deleted`,
         description: "Selected entries have been removed.",
         variant: "success",
     });
