@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import type { ActivityModel } from "~/app/utils/types/types";
+import type { ActivityModel } from "~/utils/types/types";
 import {
   validateArray,
   validateString,
