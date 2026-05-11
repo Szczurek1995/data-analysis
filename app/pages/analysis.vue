@@ -19,8 +19,40 @@
                     <div class="grid gap-4">
                         <div class="grid gap-3">
                             <Label for="distance">Distance</Label>
-                            <Input id="distance" type="text" name="distance" default-value="1"
-                                v-model="form.distance" :disabled="loading"/>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="preset in DISTANCE_PRESETS"
+                                    :key="preset.value"
+                                    :variant="form.distance === preset.value ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.distance = preset.value; form.customDistance = ''"
+                                    class="text-xs"
+                                >
+                                    {{ preset.label }}
+                                </Button>
+                                <Button
+                                    :variant="form.distance === 'custom' ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.distance = 'custom'"
+                                    class="text-xs"
+                                >
+                                    Custom
+                                </Button>
+                            </div>
+                            <Input
+                                v-if="form.distance === 'custom'"
+                                id="customDistance"
+                                type="text"
+                                name="customDistance"
+                                placeholder="e.g. 15km, 30km"
+                                v-model="form.customDistance"
+                                :disabled="loading"
+                                class="mt-1"
+                            />
                         </div>
                         <div class="grid gap-3">
                             <Label for="days">Days a week</Label>
@@ -37,6 +69,58 @@
                                         AI will adjust the number of days based on your activities.
                                     </p>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="grid gap-3">
+                            <Label>Training days</Label>
+                            <p class="text-muted-foreground text-xs -mt-1">Select which days you want to train</p>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="day in WEEKDAYS"
+                                    :key="day.value"
+                                    :variant="form.selectedDays.includes(day.value) ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="toggleDay(day.value)"
+                                    class="text-xs px-2.5"
+                                >
+                                    {{ day.short }}
+                                </Button>
+                            </div>
+                        </div>
+                        <div class="grid gap-3" v-if="form.selectedDays.length > 0">
+                            <Label>Long run day</Label>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
+                                    :key="day.value"
+                                    :variant="form.longRunDay === day.value ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value"
+                                    class="text-xs px-2.5"
+                                >
+                                    {{ day.short }}
+                                </Button>
+                            </div>
+                        </div>
+                        <div class="grid gap-3">
+                            <Label>Training goal</Label>
+                            <div class="flex flex-wrap gap-2">
+                                <Button
+                                    v-for="goal in TRAINING_GOALS"
+                                    :key="goal.value"
+                                    :variant="form.trainingGoal === goal.value ? 'default' : 'outline'"
+                                    size="sm"
+                                    type="button"
+                                    :disabled="loading"
+                                    @click="form.trainingGoal = goal.value"
+                                    class="text-xs"
+                                >
+                                    {{ goal.label }}
+                                </Button>
                             </div>
                         </div>
                         <div class="grid gap-3">
@@ -78,7 +162,7 @@
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button type="submit" :disabled="loading || !form.distance || !form.date" @click="runAnalyze">
+                        <Button type="submit" :disabled="loading || !effectiveDistance || !form.date" @click="runAnalyze">
                             <Spinner v-if="loading" />
                             <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"></Icon>
                             Generate
@@ -161,7 +245,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Spinner } from '@/components/ui/spinner'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { AnalysisEntry } from "../utils/types/types";
+import type { AnalysisEntry, Weekday, TrainingGoal } from "../utils/types/types";
+import { WEEKDAYS, TRAINING_GOALS, DISTANCE_PRESETS } from "../utils/types/types";
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
@@ -195,14 +280,22 @@ const form = ref<{
     days: number;
     daysAISuggestion: boolean;
     distance: string;
+    customDistance: string;
     date: CalendarDate | null;
     description: string;
+    selectedDays: Weekday[];
+    longRunDay: Weekday | null;
+    trainingGoal: TrainingGoal;
 }>({
     days: 3,
     daysAISuggestion: false,
-    distance: "",
+    distance: "42.2km",
+    customDistance: "",
     date: defaultPlaceholder,
     description: "",
+    selectedDays: [],
+    longRunDay: null,
+    trainingGoal: "race",
 });
 
 onMounted(() => {
@@ -219,10 +312,40 @@ onMounted(() => {
     } = firstAnalysis;
 
     if (days) form.value.days = days;
-    if (targetDistance) form.value.distance = targetDistance;
+    if (targetDistance) {
+        const isPreset = DISTANCE_PRESETS.some(p => p.value === targetDistance);
+        if (isPreset) {
+            form.value.distance = targetDistance;
+        } else {
+            form.value.distance = 'custom';
+            form.value.customDistance = targetDistance;
+        }
+    }
     if (targetDate) form.value.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
     if (description) form.value.description = description;
+    if (firstAnalysis.selectedDays) form.value.selectedDays = firstAnalysis.selectedDays;
+    if (firstAnalysis.longRunDay) form.value.longRunDay = firstAnalysis.longRunDay;
+    if (firstAnalysis.trainingGoal) form.value.trainingGoal = firstAnalysis.trainingGoal;
 });
+
+const effectiveDistance = computed(() => {
+    if (form.value.distance === 'custom') {
+        return form.value.customDistance || '';
+    }
+    return form.value.distance;
+});
+
+function toggleDay(day: Weekday) {
+    const idx = form.value.selectedDays.indexOf(day);
+    if (idx === -1) {
+        form.value.selectedDays.push(day);
+    } else {
+        form.value.selectedDays.splice(idx, 1);
+        if (form.value.longRunDay === day) {
+            form.value.longRunDay = null;
+        }
+    }
+}
 
 function getAnalysisHistory() {
     analysis.value = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]")
@@ -254,7 +377,10 @@ const runAnalyze = async () => {
         form.value.description,
         form.value.date,
         form.value.daysAISuggestion ? 0 : form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days,
-        form.value.distance
+        effectiveDistance.value,
+        form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined,
+        form.value.longRunDay || undefined,
+        form.value.trainingGoal
     )
 
     if (res.error) {
@@ -290,7 +416,10 @@ const runAnalyze = async () => {
                 description: form.value.description,
                 targetDate: form.value.date,
                 days: form.value.days,
-                targetDistance: form.value.distance
+                targetDistance: effectiveDistance.value,
+                selectedDays: form.value.selectedDays,
+                longRunDay: form.value.longRunDay || undefined,
+                trainingGoal: form.value.trainingGoal,
             });
 
             toast({

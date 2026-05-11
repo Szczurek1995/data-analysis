@@ -26,6 +26,38 @@ export interface CalendarDateValue {
   year: number;
 }
 
+/** Days of the week */
+export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+export const WEEKDAYS: { value: Weekday; label: string; short: string }[] = [
+  { value: "monday", label: "Monday", short: "Mon" },
+  { value: "tuesday", label: "Tuesday", short: "Tue" },
+  { value: "wednesday", label: "Wednesday", short: "Wed" },
+  { value: "thursday", label: "Thursday", short: "Thu" },
+  { value: "friday", label: "Friday", short: "Fri" },
+  { value: "saturday", label: "Saturday", short: "Sat" },
+  { value: "sunday", label: "Sunday", short: "Sun" },
+];
+
+/** Training goal for the analysis */
+export type TrainingGoal = "race" | "endurance" | "speed" | "weight_loss" | "general_fitness";
+
+export const TRAINING_GOALS: { value: TrainingGoal; label: string }[] = [
+  { value: "race", label: "Race preparation" },
+  { value: "endurance", label: "Build endurance" },
+  { value: "speed", label: "Improve speed" },
+  { value: "weight_loss", label: "Weight loss" },
+  { value: "general_fitness", label: "General fitness" },
+];
+
+/** Preset race distances */
+export const DISTANCE_PRESETS: { value: string; label: string }[] = [
+  { value: "5km", label: "5K" },
+  { value: "10km", label: "10K" },
+  { value: "21.1km", label: "Half Marathon" },
+  { value: "42.2km", label: "Marathon" },
+];
+
 export interface AnalysisEntry {
   date: string;
   analysis: string;
@@ -34,6 +66,9 @@ export interface AnalysisEntry {
   targetDistance?: string;
   quantity?: number;
   days?: number;
+  selectedDays?: Weekday[];
+  longRunDay?: Weekday;
+  trainingGoal?: TrainingGoal;
 }
 
 /** Response from the /api/analyze endpoint */
