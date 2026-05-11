@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import type { ActivityModel } from "~/app/utils/types/types";
 import {
   validateArray,
   validateString,
@@ -9,6 +10,9 @@ import {
   estimatePayloadSize,
   MAX_PAYLOAD_SIZE,
 } from "../utils/validation";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("analyze");
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
@@ -46,7 +50,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // --- Validate individual activities (spot check first 5 for performance) ---
-  const activities = body.activities as any[];
+  const activities = body.activities as ActivityModel[];
   const activityCheckCount = Math.min(activities.length, 5);
   const activityErrors = collectErrors(
     activities
@@ -137,7 +141,10 @@ export default defineEventHandler(async (event) => {
     const text = response.response.text() || "";
     return { analysis: text };
   } catch (error: any) {
-    console.error("Gemini API error:", error);
+    log.error("Gemini API error", {
+      message: error?.message,
+      status: error?.status,
+    });
 
     return sendError(
       event,

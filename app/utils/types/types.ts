@@ -12,22 +12,45 @@ export interface ActivityModel {
   total_elevation_gain: number;
 }
 
+/**
+ * Represents a calendar date value from @internationalized/date.
+ * Used for date picker values and API payloads.
+ */
+export interface CalendarDateValue {
+  calendar: {
+    identifier: string;
+  };
+  day: number;
+  era: string;
+  month: number;
+  year: number;
+}
+
 export interface AnalysisEntry {
   date: string;
   analysis: string;
   description?: string;
-  targetDate?:  {
-    calendar: {
-      identifier: string;
-    };
-    day: number;
-    era: string;
-    month: number;
-    year: number;
-  };
+  targetDate?: CalendarDateValue;
   targetDistance?: string;
   quantity?: number;
   days?: number;
+}
+
+/** Response from the /api/analyze endpoint */
+export interface AnalyzeResponse {
+  analysis: string;
+}
+
+/** Structured API error shape returned by $fetch on failure */
+export interface ApiError {
+  statusCode?: number;
+  status?: number;
+  statusMessage?: string;
+  message?: string;
+  data?: {
+    requiresReAuth?: boolean;
+    errors?: Array<{ field: string; message: string }>;
+  };
 }
 
 export interface ActivityTypeWithCount {

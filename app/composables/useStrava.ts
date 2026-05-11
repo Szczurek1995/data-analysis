@@ -1,9 +1,9 @@
-import type { ActivityModel } from "../utils/types/types";
+import type { ActivityModel, ApiError } from "../utils/types/types";
 
 export function useStrava() {
   const fetchActivities = async (
     params: { page?: number; per_page?: number } = {}
-  ) => {
+  ): Promise<{ data: ActivityModel[] | null; error: ApiError | null }> => {
     try {
       const { page = 1, per_page = 50 } = params;
       const data = await $fetch<ActivityModel[]>(
@@ -11,7 +11,7 @@ export function useStrava() {
       );
       return { data, error: null };
     } catch (error) {
-      return { data: null, error };
+      return { data: null, error: error as ApiError };
     }
   };
 
