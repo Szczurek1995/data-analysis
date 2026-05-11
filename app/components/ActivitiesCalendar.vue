@@ -82,7 +82,7 @@ import { useAppStore } from '~/utils/stores/app';
 import { Calendar } from "@/components/ui/calendar"
 import type { DateValue } from "@internationalized/date"
 import { today, getLocalTimeZone } from "@internationalized/date"
-import { ColumnsHr, ColumnsHrLabels, type ActivityModel, type TableColumnsHr } from '../utils/types/types';
+import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr } from '../utils/types/types';
 import { calculatePace, distanceComputed } from '../utils/ui/index';
 
 const appStore = useAppStore();

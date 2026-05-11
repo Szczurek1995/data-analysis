@@ -29,7 +29,7 @@
                             <SelectItem value="__all__" @select.prevent="toggleAllEditable">
                                 {{ allEditableSelected ? 'Unselect all' : 'Select all' }}
                             </SelectItem>
-                            <template v-for="column in columnsHr">
+                            <template v-for="column in columnsHr" :key="column.name">
                                 <SelectItem v-if="column.edit" :value="column.name">
                                     {{ column.label }}
                                 </SelectItem>
@@ -49,7 +49,7 @@
                 </div>
             </div>
             <Dragscrollrow>
-                <template v-for="(items, weekKey, index) in grouped" :key="weekKey">
+                <template v-for="(items, weekKey) in grouped" :key="weekKey">
                     <div class="rounded-xl border border-white/10 bg-gray-100 dark:bg-slate-950/40 p-3 text-center">
                         <div class="mt-1 dark:text-white">
                             <b>{{ weekKey }}</b>

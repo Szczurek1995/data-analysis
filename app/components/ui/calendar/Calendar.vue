@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { CalendarRootEmits, CalendarRootProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
+import type { HTMLAttributes, VNode } from "vue"
 import type { DateValue } from "@internationalized/date"
 import { reactiveOmit } from "@vueuse/core"
 import { CalendarRoot, useForwardPropsEmits } from "reka-ui"
@@ -12,7 +12,7 @@ const props = defineProps<CalendarRootProps & { class?: HTMLAttributes["class"] 
 const emits = defineEmits<CalendarRootEmits>()
 
 defineSlots<{
-  day?: (props: { date: DateValue }) => any
+  day?: (props: { date: DateValue }) => VNode
 }>()
 
 const delegatedProps = reactiveOmit(props, "class")

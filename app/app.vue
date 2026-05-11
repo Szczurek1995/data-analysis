@@ -5,7 +5,7 @@
     <Toast />
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { Toast } from '@/components/ui/toast';
 import { useAppStore } from '~/utils/stores/app';
 const { isAuth, setActivities } = useAppStore();

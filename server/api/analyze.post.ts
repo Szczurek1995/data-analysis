@@ -91,7 +91,7 @@ export default defineEventHandler(async (event) => {
 
   const genAI = new GoogleGenerativeAI(googleKey);
 
-  const filterActivity = (activity: any) => ({
+  const filterActivity = (activity: ActivityModel) => ({
     type: activity.sport_type || activity.type || null,
     distance: (activity.distance / 1000).toFixed(2) || 0,
     moving_time:

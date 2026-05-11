@@ -14,6 +14,9 @@ interface Props extends PrimitiveProps {
 
 const props = withDefaults(defineProps<Props>(), {
   as: "button",
+  class: undefined,
+  variant: "default",
+  size: "default"
 })
 </script>
 
