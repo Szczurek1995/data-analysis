@@ -3,6 +3,8 @@ import type {
   CalendarDateValue,
   AnalyzeResponse,
   ApiError,
+  Weekday,
+  TrainingGoal,
 } from "../utils/types/types";
 
 export function useAnalyze() {
@@ -11,12 +13,24 @@ export function useAnalyze() {
     description?: string,
     date?: CalendarDateValue | null,
     days?: number,
-    distance?: string
+    distance?: string,
+    selectedDays?: Weekday[],
+    longRunDay?: Weekday,
+    trainingGoal?: TrainingGoal
   ): Promise<{ data: AnalyzeResponse | null; error: ApiError | null }> => {
     try {
       const data = await $fetch<AnalyzeResponse>("/api/analyze", {
         method: "POST",
-        body: { activities, description, date, days, distance },
+        body: {
+          activities,
+          description,
+          date,
+          days,
+          distance,
+          selectedDays,
+          longRunDay,
+          trainingGoal,
+        },
       });
       return { data, error: null };
     } catch (error) {
