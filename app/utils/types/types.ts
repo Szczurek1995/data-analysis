@@ -50,6 +50,14 @@ export const TRAINING_GOALS: { value: TrainingGoal; label: string }[] = [
   { value: "general_fitness", label: "General fitness" },
 ];
 
+/** Preset race distances */
+export const DISTANCE_PRESETS: { value: string; label: string }[] = [
+  { value: "5km", label: "5K" },
+  { value: "10km", label: "10K" },
+  { value: "21.1km", label: "Half Marathon" },
+  { value: "42.2km", label: "Marathon" },
+];
+
 export interface AnalysisEntry {
   date: string;
   analysis: string;
