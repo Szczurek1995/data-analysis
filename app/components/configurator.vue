@@ -75,7 +75,7 @@ const runAnalyze = async () => {
     )
 
     if (res.error) {
-        const error = res.error as any
+        const error = res.error
         let errorMsg = error.statusMessage || error.message || 'Unknown error'
 
         if (error.statusCode === 429 || error.status === 429) {
@@ -85,7 +85,7 @@ const runAnalyze = async () => {
         analysis.value = `Error: ${errorMsg}`
 
     } else {
-        const text = (res.data as any)?.analysis || 'No response'
+        const text = res.data?.analysis || 'No response'
         analysis.value = text
 
         saveAnalysis({

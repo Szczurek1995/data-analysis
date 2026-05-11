@@ -1,4 +1,7 @@
 import { validateString, collectErrors } from "../../utils/validation";
+import { createLogger } from "../../utils/logger";
+
+const log = createLogger("strava-callback");
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
@@ -72,7 +75,9 @@ export default defineEventHandler(async (event) => {
 
     return sendRedirect(event, "/", 302);
   } catch (e: any) {
-    console.error("Strava OAuth token exchange error:", e?.message || e);
+    log.error("Token exchange failed", {
+      message: e?.message,
+    });
 
     return sendError(
       event,

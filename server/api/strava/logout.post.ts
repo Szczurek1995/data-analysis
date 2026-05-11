@@ -1,4 +1,7 @@
 import { ensureValidStravaToken } from "../../utils/strava-token";
+import { createLogger } from "../../utils/logger";
+
+const log = createLogger("strava-logout");
 
 export default defineEventHandler(async (event) => {
   try {
@@ -9,9 +12,9 @@ export default defineEventHandler(async (event) => {
       method: "POST",
       body: { access_token: accessToken },
     });
-  } catch (e) {
+  } catch (e: any) {
     // If token refresh fails, we still want to clear local cookies
-    console.error("Strava deauthorize error:", e);
+    log.error("Deauthorize failed", { message: e?.message });
   }
 
   // Always clear cookies regardless of deauthorize success
