@@ -1,4 +1,5 @@
 import type { H3Event } from "h3";
+import { getSecureCookieOptions } from "./cookie-options";
 
 interface StravaTokenResponse {
   access_token: string;
@@ -44,23 +45,11 @@ export async function ensureValidStravaToken(
     const refreshed = await refreshStravaToken(refreshToken);
 
     // Update cookies with new tokens
-    setCookie(event, "strava_access_token", refreshed.access_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_access_token", refreshed.access_token, getSecureCookieOptions());
 
-    setCookie(event, "strava_refresh_token", refreshed.refresh_token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_refresh_token", refreshed.refresh_token, getSecureCookieOptions());
 
-    setCookie(event, "strava_expires_at", String(refreshed.expires_at), {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    setCookie(event, "strava_expires_at", String(refreshed.expires_at), getSecureCookieOptions());
 
     return { accessToken: refreshed.access_token, isRefreshed: true };
   } catch (error: any) {

@@ -12,6 +12,7 @@ export default defineNuxtConfig({
     "@pinia/nuxt",
     "@nuxtjs/color-mode",
     "@vueuse/motion/nuxt",
+    "@nuxt/eslint",
   ],
 
   vite: {

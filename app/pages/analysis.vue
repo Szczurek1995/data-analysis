@@ -233,7 +233,7 @@
                                 </template>
                             </div>
 
-                            <div v-html="element.analysis" v-if="element.analysis"
+                            <div v-html="sanitizeHtml(element.analysis)" v-if="element.analysis"
                                 class="border-t dark:border-white/10 mt-5 analysis pt-5">
                             </div>
 
@@ -290,6 +290,7 @@ import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
 import type { AnalysisEntry, Weekday, TrainingGoal } from "../utils/types/types";
 import { WEEKDAYS, TRAINING_GOALS, DISTANCE_PRESETS } from "../utils/types/types";
+import { sanitizeHtml } from "../utils/sanitize-html";
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
