@@ -1,94 +1,37 @@
-# Data Analysis - Analiza aktywności Strava
+# Data Analysis — analiza aktywności Strava
 
-Aplikacja webowa do analizy aktywności sportowych z Strava z wykorzystaniem sztucznej inteligencji (Google Gemini API). Projekt umożliwia pobieranie, przeglądanie i analizowanie aktywności sportowych z konta Strava.
+Krótka aplikacja webowa do pobierania i analizowania aktywności ze Strava, z opcją analizy wspomaganej AI (Google Gemini / OpenAI). Projekt oparty na Nuxt 4 i TypeScript.
 
-## 🚀 Technologie
+## Najważniejsze informacje
 
-- **Nuxt 4** - Framework Vue.js
-- **Vue 3** - Framework frontendowy
-- **Pinia** - State management
-- **Tailwind CSS** - Stylizacja
-- **TypeScript** - Typowanie
-- **Google Gemini API** - Analiza aktywności AI
-- **Strava API** - Integracja z platformą Strava
+- **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript
+- **Integracje:** Strava API (OAuth), Google Gemini (opcjonalnie OpenAI)
+- **Cel:** Przegląd, filtrowanie i analiza aktywności sportowych z konta Strava
 
-## 📋 Wymagania
+## Wymagania
 
-- Node.js 18+ 
+- Node.js >= 18
 - npm lub yarn
-- Konto Strava z utworzoną aplikacją
-- Klucz API Google Gemini
+- Konto Strava i zarejestrowana aplikacja (Client ID + Client Secret)
+- Klucz API do Google Gemini (opcjonalnie OpenAI)
 
-## 🔧 Instalacja
+## Szybkie uruchomienie (development)
 
-1. **Sklonuj repozytorium** (lub pobierz projekt)
-   ```bash
-   git clone <url-repozytorium>
-   cd data-analysis
-   ```
+1. Zainstaluj zależności:
 
-2. **Zainstaluj zależności**
-   ```bash
-   npm install
-   # lub
-   yarn install
-   ```
-
-3. **Skonfiguruj zmienne środowiskowe**
-   
-   Utwórz plik `.env` w katalogu głównym projektu:
-   ```bash
-   cp .env.example .env
-   # lub utwórz plik .env ręcznie
-   ```
-
-## 🔐 Zmienne środowiskowe
-
-Utwórz plik `.env` w głównym katalogu projektu z następującymi zmiennymi:
-
-### Wymagane zmienne
-
-```env
-# Strava API - Client ID
-STRAVA_CLIENT_ID=twoj_strava_client_id
-
-# Strava API - Client Secret
-STRAVA_CLIENT_SECRET=twoj_strava_client_secret
-
-# Google Gemini API Key
-GEMINI_API_KEY=twoj_gemini_api_key
+```bash
+npm install
+# lub
+yarn install
 ```
 
-### Opcjonalne zmienne
+2. Skopiuj przykładowy plik środowiskowy i uzupełnij wartości:
 
-```env
-# URL aplikacji (domyślnie: http://localhost:3000)
-NUXT_PUBLIC_APP_URL=http://localhost:3000
-
-# OpenAI API Key (alternatywa dla Gemini)
-OPENAI_API_KEY=twoj_openai_api_key
+```bash
+cp .env.example .env
 ```
 
-### Jak uzyskać klucze API?
-
-#### Strava API
-1. Przejdź na https://www.strava.com/settings/api
-2. Utwórz nową aplikację
-3. Ustaw **Callback Domain**: `localhost` (dla developmentu)
-4. Skopiuj **Client ID** i **Client Secret**
-
-#### Google Gemini API
-1. Przejdź na https://makersuite.google.com/app/apikey
-2. Utwórz nowy klucz API
-3. Skopiuj klucz do zmiennej `GEMINI_API_KEY`
-
-#### NUXT_PUBLIC_APP_URL
-- Dla lokalnego developmentu: `http://localhost:3000`
-- Dla produkcji: ustaw URL swojej domeny (np. `https://twoja-domena.com`)
-
-## 🏃 Uruchomienie projektu
-
-### Tryb deweloperski
+3. Uruchom aplikację:
 
 ```bash
 npm run dev
@@ -96,79 +39,66 @@ npm run dev
 yarn dev
 ```
 
-Aplikacja będzie dostępna pod adresem: **http://localhost:3000**
+Domyślnie aplikacja działa pod: http://localhost:3000
 
-### Build produkcyjny
+## Zmienne środowiskowe
 
-```bash
-# Budowanie
-npm run build
+Uzupełnij `.env` w katalogu projektu:
 
-# Podgląd builda
-npm run preview
-```
-
-### Generowanie statyczne
-
-```bash
-npm run generate
-```
-
-## 📁 Struktura projektu
+Wymagane:
 
 ```
-data-analysis/
-├── app/
-│   ├── components/        # Komponenty Vue
-│   │   ├── Activities*    # Komponenty aktywności
-│   │   └── ui/            # Komponenty UI (shadcn-vue)
-│   ├── composables/       # Composables Vue
-│   ├── layouts/           # Layouty
-│   ├── pages/             # Strony (routing)
-│   ├── utils/             # Narzędzia i typy
-│   └── assets/            # Zasoby statyczne
-├── server/
-│   └── api/               # API endpoints
-│       ├── strava/        # Strava API endpoints
-│       └── analyze.post.ts # Analiza AI
-├── public/                # Pliki publiczne
-├── nuxt.config.ts         # Konfiguracja Nuxt
-└── package.json           # Zależności
+STRAVA_CLIENT_ID=your_strava_client_id
+STRAVA_CLIENT_SECRET=your_strava_client_secret
 ```
 
-## 🎯 Funkcjonalności
+AI (Google Gemini lub OpenAI):
 
-- 🔐 **Autoryzacja Strava** - Logowanie przez OAuth
-- 📊 **Przeglądanie aktywności** - Tabela, kalendarz, wykresy
-- 🔍 **Filtrowanie aktywności** - Po typie aktywności
-- 🤖 **Analiza AI** - Analiza aktywności z wykorzystaniem Google Gemini
-- 💾 **Cache lokalny** - Zapis aktywności w localStorage
-
-## 📝 Skrypty dostępne
-
-- `npm run dev` - Uruchomienie serwera deweloperskiego
-- `npm run build` - Budowanie aplikacji produkcyjnej
-- `npm run generate` - Generowanie statycznej wersji
-- `npm run preview` - Podgląd zbudowanej aplikacji
-- `npm run postinstall` - Przygotowanie projektu (nuxt prepare)
-
-## 🔍 Rozwiązywanie problemów
-
-### Problem z autoryzacją Strava
-- Upewnij się, że **Callback Domain** w ustawieniach aplikacji Strava jest ustawione na `localhost`
-- Sprawdź czy `NUXT_PUBLIC_APP_URL` w `.env` jest ustawione na `http://localhost:3000`
-
-### Brak klucza API
-- Sprawdź czy wszystkie wymagane zmienne środowiskowe są ustawione w pliku `.env`
-- Upewnij się, że plik `.env` znajduje się w głównym katalogu projektu
-
-### Błędy podczas instalacji
-```bash
-# Wyczyść cache i zainstaluj ponownie
-rm -rf node_modules package-lock.json
-npm install
+```
+GEMINI_API_KEY=your_gemini_api_key
 ```
 
-## 📄 Licencja
+Opcjonalne:
 
-Ten projekt jest prywatny.
+```
+NUXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+Jak uzyskać klucze:
+
+- Strava: https://www.strava.com/settings/api — utwórz aplikację, ustaw Callback Domain na `localhost` dla developmentu
+- Google Gemini: https://makersuite.google.com/app/apikey
+
+## Skrypty
+
+- `npm run dev` — tryb developerski
+- `npm run build` — budowanie aplikacji
+- `npm run preview` — podgląd builda
+- `npm run generate` — generowanie statycznej wersji
+
+## Struktura repo (wybrane katalogi)
+
+- `app/` — komponenty, widoki, composables
+- `server/api/` — endpointy serwera (Strava, analiza)
+- `utils/` — pomocnicze funkcje i typy
+- `public/` — zasoby publiczne
+
+Pełna struktura znajduje się w repozytorium.
+
+## Funkcjonalności
+
+- Logowanie przez Strava (OAuth)
+- Przegląd listy aktywności: tabela, kalendarz, wykresy
+- Filtrowanie po typie aktywności
+- Analiza aktywności z użyciem AI (Google Gemini / OpenAI)
+- Cache lokalny aktywności (localStorage)
+
+## Debugowanie i najczęstsze problemy
+
+- Problem z autoryzacją Strava: sprawdź `NUXT_PUBLIC_APP_URL` i Callback Domain w ustawieniach aplikacji Strava
+- Brak kluczy API: upewnij się, że `.env` zawiera wymagane wartości
+- Problemy z instalacją zależności: spróbuj usunąć `node_modules` i `package-lock.json`, a następnie ponownie `npm install`
+
+## Licencja
+
+Projekt jest prywatny.

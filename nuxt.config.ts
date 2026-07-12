@@ -45,7 +45,6 @@ export default defineNuxtConfig({
     // private
     stravaClientId: process.env.STRAVA_CLIENT_ID,
     stravaClientSecret: process.env.STRAVA_CLIENT_SECRET,
-    openaiApiKey: process.env.OPENAI_API_KEY,
     googleApiKey: process.env.GEMINI_API_KEY,
     // public
     public: {

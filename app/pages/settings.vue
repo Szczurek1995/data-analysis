@@ -20,14 +20,6 @@
                         class="dark:bg-slate-50/20 dark:border-white/10" />
                 </div>
                 <div class="grid gap-3">
-                    <Label for="openaiapikey">
-                        OPENAI API KEY
-                    </Label>
-                    <Input
-                        id="openaiapikey" v-model="form.openaiapikey" type="text"
-                        class="dark:bg-slate-50/20 dark:border-white/10" />
-                </div>
-                <div class="grid gap-3">
                     <Label for="geminiapikey">
                         GEMINI API KEY
                     </Label>
@@ -58,7 +50,6 @@ definePageMeta({
 const form = ref({
     stravaclientid: '',
     stravaclientsecret: '',
-    openaiapikey: '',
     geminiapikey: ''
 });
 </script>
