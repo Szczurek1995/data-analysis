@@ -11,14 +11,16 @@
                     </NuxtLink>
                 </li>
                 <li class="pt-5">
-                    <NuxtLink to="/" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white"
+                    <NuxtLink
+                        to="/" class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:home" class="size-6 cursor-pointer" />
                         <span class="ms-3">Activities</span>
                     </NuxtLink>
                 </li>
                 <li>
-                    <NuxtLink to="/analysis"
+                    <NuxtLink
+                        to="/analysis"
                         class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer" />
@@ -26,7 +28,8 @@
                     </NuxtLink>
                 </li>
                 <li>
-                    <NuxtLink to="/settings"
+                    <NuxtLink
+                        to="/settings"
                         class="flex items-center px-2 py-1.5 hover:bg-black rounded hover:text-white"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:mixer-horizontal" class="size-6 cursor-pointer" />
@@ -37,11 +40,13 @@
                     <ModeToggle />
                 </li>
                 <li class="pt-5">
-                    <button class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
+                    <button
+                        class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
                         :disabled="logoutBusy" @click="emit('logout', false)">
                         Log out
                     </button>
-                    <button class="block mt-3 text-sm underline disabled:opacity-50" :disabled="logoutBusy"
+                    <button
+                        class="block mt-3 text-sm underline disabled:opacity-50" :disabled="logoutBusy"
                         @click="emit('logout', true)">
                         Disconnect Strava account
                     </button>

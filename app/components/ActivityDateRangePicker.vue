@@ -4,14 +4,16 @@
       <Label :for="startId">From</Label>
       <Popover v-model:open="startOpen">
         <PopoverTrigger as-child>
-          <Button :id="startId" type="button" variant="outline" :disabled="disabled"
+          <Button
+              :id="startId" type="button" variant="outline" :disabled="disabled"
             class="w-full justify-start gap-2 text-left font-normal">
             <CalendarIcon class="size-4 shrink-0" />
             {{ startDate ? formatter.format(startDate.toDate(getLocalTimeZone())) : 'Pick a date' }}
           </Button>
         </PopoverTrigger>
         <PopoverContent class="w-auto p-0" align="start">
-          <Calendar :model-value="startDate" :default-placeholder="startDate ?? endDate ?? maximumDate"
+          <Calendar
+              :model-value="startDate" :default-placeholder="startDate ?? endDate ?? maximumDate"
             :max-value="endDate ?? maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
             @update:model-value="selectStart" />
         </PopoverContent>
@@ -21,14 +23,16 @@
       <Label :for="endId">To</Label>
       <Popover v-model:open="endOpen">
         <PopoverTrigger as-child>
-          <Button :id="endId" type="button" variant="outline" :disabled="disabled"
+          <Button
+              :id="endId" type="button" variant="outline" :disabled="disabled"
             class="w-full justify-start gap-2 text-left font-normal">
             <CalendarIcon class="size-4 shrink-0" />
             {{ endDate ? formatter.format(endDate.toDate(getLocalTimeZone())) : 'Pick a date' }}
           </Button>
         </PopoverTrigger>
         <PopoverContent class="w-auto p-0" align="start">
-          <Calendar :model-value="endDate" :default-placeholder="endDate ?? startDate ?? maximumDate"
+          <Calendar
+              :model-value="endDate" :default-placeholder="endDate ?? startDate ?? maximumDate"
             :min-value="startDate" :max-value="maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
             @update:model-value="selectEnd" />
         </PopoverContent>

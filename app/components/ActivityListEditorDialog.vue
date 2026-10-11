@@ -11,7 +11,8 @@
                 <div class="flex gap-2">
                     <Button type="button" variant="outline" size="sm" @click="emit('update:excludedIds', [])">Select
                         all</Button>
-                    <Button type="button" variant="outline" size="sm"
+                    <Button
+                        type="button" variant="outline" size="sm"
                         @click="emit('update:excludedIds', activities.map((activity) => activity.id))">Clear
                         all</Button>
                 </div>
@@ -32,7 +33,8 @@
                     <tbody>
                         <tr v-for="activity in activities" :key="activity.id" class="border-t">
                             <td class="p-3">
-                                <Checkbox :model-value="!excludedIds.includes(activity.id)"
+                                <Checkbox
+                                    :model-value="!excludedIds.includes(activity.id)"
                                     @update:model-value="(value) => toggleDraftActivity(activity.id, value)" />
                             </td>
                             <td class="p-3 font-medium">{{ activity.name }}</td>

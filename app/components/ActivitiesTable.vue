@@ -5,7 +5,8 @@
                 <div class="w-55">
                     <Select v-model="selectedType" @update:model-value="filterByType">
                         <SelectTrigger>
-                            <SelectValue :placeholder="`Select a type - all (${activitiesStore.length})`"
+                            <SelectValue
+                                :placeholder="`Select a type - all (${activitiesStore.length})`"
                                 class="text-black dark:text-white" />
                         </SelectTrigger>
                         <SelectContent>
@@ -63,16 +64,20 @@
                                         <div class="flex items-center gap-1 justify-center">
                                             {{ getProgress(distance, weekKey, act.sport_type)?.percentageLabel
                                             }}
-                                            <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                            <svg
+                                                v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
                                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                                 stroke-width="1.5" stroke="currentColor" class="size-3 text-green-700">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                <path
+                                                    stroke-linecap="round" stroke-linejoin="round"
                                                     d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
                                             </svg>
-                                            <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                            <svg
+                                                v-else xmlns="http://www.w3.org/2000/svg" fill="none"
                                                 viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                 class="size-3 text-red-700">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                <path
+                                                    stroke-linecap="round" stroke-linejoin="round"
                                                     d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
                                             </svg>
                                         </div>
@@ -91,7 +96,8 @@
                     <thead>
                         <tr class="bg-gray-300 dark:bg-slate-950/40">
                             <template v-for="column in columnsHr" :key="column.name">
-                                <th v-if="column.show" :width="column.width"
+                                <th
+                                    v-if="column.show" :width="column.width"
                                     class="px-2 py-2 text-left border-b border-white/10">
                                     {{ column.label }}
                                 </th>
@@ -102,13 +108,15 @@
                         <template v-for="(items, weekKey, index) in paginatedGrouped" :key="weekKey">
                             <template v-for="(act, indexInner) in items" :key="act.id">
                                 <tr>
-                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
+                                    <td
+                                        v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
                                         class="px-2 py-2 border-b border-r text-center border-white/10"
                                         :rowspan="items.length"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         <b>{{ weekKey === UNDATED_WEEK ? '-' : weekKey }}</b>
                                     </td>
-                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
+                                    <td
+                                        v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
                                         class="px-2 py-2 border-b border-r text-center border-white/10"
                                         :rowspan="items.length"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
@@ -125,7 +133,8 @@
                                             }}</b>
                                         </template>
                                     </td>
-                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
+                                    <td
+                                        v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
                                         class="px-2 py-2 border-b border-r text-center border-white/10"
                                         :rowspan="items.length"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
@@ -140,58 +149,71 @@
                                                             act.sport_type)?.percentageLabel
                                                         }}
                                                     </b>
-                                                    <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                                    <svg
+                                                        v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
                                                         xmlns="http://www.w3.org/2000/svg" fill="none"
                                                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                         class="size-3 text-green-700">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                        <path
+                                                            stroke-linecap="round" stroke-linejoin="round"
                                                             d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
                                                     </svg>
-                                                    <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    <svg
+                                                        v-else xmlns="http://www.w3.org/2000/svg" fill="none"
                                                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                         class="size-3 text-red-700">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                        <path
+                                                            stroke-linecap="round" stroke-linejoin="round"
                                                             d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
                                                     </svg>
                                                 </div>
                                             </span>
                                         </template>
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ activityNumbers.get(act.id) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ formatActivityDate(act.start_date) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         <strong>{{ act.name }}</strong>
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ act.type || act.sport_type }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.DISTANCE)"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.DISTANCE)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ formatDistance(act.distance) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ formatActivityTime(act) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b border-white/10"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ calculatePace(act) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ formatHeartrate(act.average_heartrate, act.max_heartrate) }}
                                     </td>
-                                    <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
+                                    <td
+                                        v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ formatMetric(act.total_elevation_gain) }}
@@ -202,7 +224,8 @@
                     </tbody>
                 </table>
             </div>
-            <ListPagination v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
+            <ListPagination
+                v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
                 aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:"
                 class="mt-4" @update:current-page="goToPage" />
         </div>

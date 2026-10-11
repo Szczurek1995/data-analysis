@@ -22,7 +22,8 @@
                     class="left-0 top-0 h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 rounded-none sm:rounded-none p-0 pt-10 block overflow-y-auto">
                     <DialogTitle class="sr-only">Navigation menu</DialogTitle>
                     <DialogDescription class="sr-only">Choose a page or manage your account.</DialogDescription>
-                    <NavigationContent :logout-busy="logoutBusy" :logout-error="logoutError"
+                    <NavigationContent
+                        :logout-busy="logoutBusy" :logout-error="logoutError"
                         @navigate="mobileOpen = false" @logout="logoutHandler" />
                 </DialogContent>
             </Dialog>

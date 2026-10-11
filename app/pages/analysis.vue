@@ -6,7 +6,8 @@
         </div>
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
-            <AnalysisGenerateDialog v-model:open="dialogOpen" :form="form" :loading="loading"
+            <AnalysisGenerateDialog
+                v-model:open="dialogOpen" :form="form" :loading="loading"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
@@ -15,7 +16,8 @@
                 :new-analysis="newAnalysis" @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
-            <ActivityListEditorDialog v-model:open="editActivitiesOpen" :activities="candidateActivities"
+            <ActivityListEditorDialog
+                v-model:open="editActivitiesOpen" :activities="candidateActivities"
                 :excluded-ids="draftExcludedActivityIds" @update:excluded-ids="draftExcludedActivityIds = $event"
                 @apply="applyActivityEdits" />
 
@@ -23,7 +25,8 @@
 
         <div v-if="analysis.length > 0" class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-3">
-                <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
+                <Checkbox
+                    id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
                     @update:model-value="toggleSelectAll" />
                 <Label for="selectAll" class="text-sm text-muted-foreground cursor-pointer">
                     Select all ({{ selectedIds.length }}/{{ analysis.length }})
@@ -36,15 +39,18 @@
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
-            <Accordion v-if="analysis.length > 0" type="single" collapsible
+            <Accordion
+                v-if="analysis.length > 0" type="single" collapsible
                 :default-value="analysis[0]?.id ?? undefined">
                 <template v-for="(element, index) in analysis" :key="element.id ?? `legacy-${index}`">
-                    <AccordionItem :value="element.id ?? `legacy-${index}`"
+                    <AccordionItem
+                        :value="element.id ?? `legacy-${index}`"
                         class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
                         :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
                             <div class="flex items-center gap-3 w-full">
-                                <Checkbox :model-value="!!element.id && selectedIds.includes(element.id)"
+                                <Checkbox
+                                    :model-value="!!element.id && selectedIds.includes(element.id)"
                                     @update:model-value="(val: boolean | 'indeterminate') => { if (element.id) toggleSelection(element.id, val) }"
                                     @click.stop />
                                 <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
@@ -84,13 +90,15 @@
                             </div>
 
                             <ClientOnly>
-                                <div v-if="element.analysis" lang="pl"
+                                <div
+                                    v-if="element.analysis" lang="pl"
                                     class="border-t dark:border-white/10 mt-5 analysis pt-5"
                                     v-html="sanitizeHtml(element.analysis)" />
                             </ClientOnly>
 
                             <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
-                                <Button v-if="element.id" type="button" variant="ghost" size="sm"
+                                <Button
+                                    v-if="element.id" type="button" variant="ghost" size="sm"
                                     class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"
                                     @click="deleteSingle(element.id)">
                                     <Icon icon="radix-icons:trash" class="size-4 mr-1" />

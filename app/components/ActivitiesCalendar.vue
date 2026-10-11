@@ -7,7 +7,8 @@
                     <div class="relative flex items-center justify-center w-10 h-10">
                         <span>{{ date.day }}</span>
 
-                        <span v-if="activityCount[formatDate(date)]"
+                        <span
+                            v-if="activityCount[formatDate(date)]"
                             class="absolute -top-1 right-0 bg-blue-600 text-white text-xs rounded-full px-1">
                             {{ activityCount[formatDate(date)] }}
                         </span>

@@ -28,7 +28,8 @@
                                 <p class="text-sm">Refresh the selected number of your most recent activities, including
                                     saved records. Your sync date and remaining history will not change.</p>
                                 <Label for="quantity">Number of activities</Label>
-                                <Input id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
+                                <Input
+                                    id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
                                     max="10000" step="1" />
                             </div>
                         </div>
@@ -38,7 +39,8 @@
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit"
+                            <Button
+                                type="submit"
                                 :disabled="loading || !data.ready.value || (historyMode && !validQuantity)"
                                 @click="downloadActivities">
                                 <Spinner v-if="loading" />
@@ -55,7 +57,8 @@
             No activity, download from strava.
 
             <div class="mt-5">
-                <Button variant="outline" :disabled="loading || !data.ready.value"
+                <Button
+                    variant="outline" :disabled="loading || !data.ready.value"
                     @click="historyMode = false; dialogOpen = true">
                     <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
                     Sync activities

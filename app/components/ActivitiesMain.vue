@@ -2,12 +2,14 @@
     <div class="w-full flex mb-5 items-center justify-between flex-wrap gap-5">
         <div id="filterByType" />
         <div class="flex gap-3 items-center" role="group" aria-label="Activity views">
-            <Button type="button" :variant="viewActive === 'table' ? 'default' : 'outline'" size="icon"
+            <Button
+                type="button" :variant="viewActive === 'table' ? 'default' : 'outline'" size="icon"
                 aria-label="Table view" aria-controls="activity-table" :aria-pressed="viewActive === 'table'"
                 @click="viewActive = 'table'">
                 <Icon icon="radix-icons:table" class="size-6" aria-hidden="true" />
             </Button>
-            <Button type="button" :variant="viewActive === 'calendar' ? 'default' : 'outline'" size="icon"
+            <Button
+                type="button" :variant="viewActive === 'calendar' ? 'default' : 'outline'" size="icon"
                 aria-label="Calendar view" aria-controls="activity-calendar" :aria-pressed="viewActive === 'calendar'"
                 @click="openCalendar">
                 <Icon icon="radix-icons:calendar" class="size-6" aria-hidden="true" />
