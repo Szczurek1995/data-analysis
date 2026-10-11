@@ -16,18 +16,20 @@
                     </DialogTrigger>
                     <DialogContent class="sm:max-w-[425px]">
                         <DialogHeader>
-                            <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}</DialogTitle>
+                            <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}
+                            </DialogTitle>
                         </DialogHeader>
                         <div class="grid gap-4">
                             <p v-if="!historyMode" class="text-sm">
-                                Download all activities since the last sync. The first sync downloads your entire available history.
+                                Download all activities since the last sync. The first sync downloads your entire
+                                available history.
                             </p>
                             <div v-else class="grid gap-3">
-                                <p class="text-sm">Refresh the selected number of your most recent activities, including saved records. Your sync date and remaining history will not change.</p>
+                                <p class="text-sm">Refresh the selected number of your most recent activities, including
+                                    saved records. Your sync date and remaining history will not change.</p>
                                 <Label for="quantity">Number of activities</Label>
-                                <Input
-                                    id="quantity" v-model="form.quantity" type="number" name="quantity"
-                                    min="1" max="10000" step="1" />
+                                <Input id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
+                                    max="10000" step="1" />
                             </div>
                         </div>
                         <DialogFooter>
@@ -36,7 +38,9 @@
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit" :disabled="loading || !data.ready.value || (historyMode && !validQuantity)" @click="downloadActivities">
+                            <Button type="submit"
+                                :disabled="loading || !data.ready.value || (historyMode && !validQuantity)"
+                                @click="downloadActivities">
                                 <Spinner v-if="loading" />
                                 <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
                                 Download
@@ -51,7 +55,8 @@
             No activity, download from strava.
 
             <div class="mt-5">
-                <Button variant="outline" :disabled="loading || !data.ready.value" @click="historyMode = false; dialogOpen = true">
+                <Button variant="outline" :disabled="loading || !data.ready.value"
+                    @click="historyMode = false; dialogOpen = true">
                     <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
                     Sync activities
                 </Button>
@@ -142,7 +147,7 @@ const downloadActivities = async () => {
 
             loading.value = false;
             dialogOpen.value = false;
-            return navigateTo('/', { redirectCode: 302 })
+            return
         } catch {
             toast({
                 title: "Storage error",

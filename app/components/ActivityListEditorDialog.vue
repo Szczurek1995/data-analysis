@@ -37,10 +37,10 @@
                             </td>
                             <td class="p-3 font-medium">{{ activity.name }}</td>
                             <td class="p-3">{{ activity.type || activity.sport_type }}</td>
-                            <td class="p-3">{{ new Date(activity.start_date).toLocaleDateString('en-GB') }}</td>
+                            <td class="p-3">{{ formatActivityDate(activity.start_date) }}</td>
                             <td class="p-3">{{ formatActivityTime(activity) }}</td>
-                            <td class="p-3">{{ distanceComputed(activity.distance) }} km</td>
-                            <td class="p-3">{{ activity.type === 'Run' ? calculatePace(activity) : '-' }}</td>
+                            <td class="p-3">{{ formatDistance(activity.distance) }}</td>
+                            <td class="p-3">{{ calculatePace(activity) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -59,7 +59,7 @@ import { Dialog, DialogScrollContent, DialogFooter, DialogHeader, DialogDescript
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import type { ActivityModel } from '~/utils/types/types';
-import { calculatePace, distanceComputed } from '~/utils/ui';
+import { calculatePace, formatActivityDate, formatActivityTime, formatDistance } from '~/utils/ui';
 
 const props = defineProps<{ activities: ActivityModel[]; excludedIds: number[] }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -72,8 +72,5 @@ function toggleDraftActivity(id: number, checked: boolean | 'indeterminate') {
         ? props.excludedIds.filter((item) => item !== id)
         : [...new Set([...props.excludedIds, id])]);
 }
-function formatActivityTime(activity: ActivityModel): string {
-    const seconds = activity.moving_time || activity.elapsed_time;
-    return seconds ? new Date(seconds * 1000).toISOString().slice(11, 19) : '-';
-}
+
 </script>

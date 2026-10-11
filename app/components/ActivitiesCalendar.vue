@@ -1,13 +1,13 @@
 <template>
     <div class="flex gap-5 flex-wrap lg:flex-nowrap">
         <div class="shadow-md rounded-md border border-white/10 bg-white/5">
-            <Calendar v-model="selectedDate">
+            <!-- Reka offsets the first weekday of en-GB; zero starts on Monday. -->
+            <Calendar v-model="selectedDate" :week-starts-on="0" weekday-format="short" prevent-deselect>
                 <template #day="{ date }">
                     <div class="relative flex items-center justify-center w-10 h-10">
                         <span>{{ date.day }}</span>
 
-                        <span
-v-if="activityCount[formatDate(date)]"
+                        <span v-if="activityCount[formatDate(date)]"
                             class="absolute -top-1 right-0 bg-blue-600 text-white text-xs rounded-full px-1">
                             {{ activityCount[formatDate(date)] }}
                         </span>
@@ -16,8 +16,8 @@ v-if="activityCount[formatDate(date)]"
             </Calendar>
         </div>
 
-        <div class="p-5 shadow-md w-full rounded-md border border-white/10 bg-white/5">
-            <div v-if="filteredActivities.length" class="overflow-x-auto min-w-full">                
+        <div class="p-5 shadow-md min-w-0 w-full rounded-md border border-white/10 bg-white/5">
+            <div v-if="filteredActivities.length" class="overflow-x-auto min-w-full">
                 <table class="min-w-full">
                     <thead>
                         <tr class="bg-gray-300 dark:bg-slate-950/40">
@@ -35,11 +35,7 @@ v-if="activityCount[formatDate(date)]"
                                 {{ index + 1 }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b">
-                                {{ new Date(act.start_date).toLocaleDateString('en-GB', {
-                                    year: 'numeric',
-                                    month: '2-digit',
-                                    day: '2-digit'
-                                }) }}
+                                {{ formatActivityDate(act.start_date) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b">
                                 <strong>{{ act.name }}</strong>
@@ -48,22 +44,19 @@ v-if="activityCount[formatDate(date)]"
                                 {{ act.type || act.sport_type }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.DISTANCE)" class="px-4 py-2 border-b">
-                                {{ act.type !== 'WeightTraining' && act.distance ? distanceComputed(act.distance) +
-                                    `&nbsp;km` : '-' }}
+                                {{ formatDistance(act.distance) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b">
-                                {{ act.moving_time || act.elapsed_time ?
-                                    new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11, 19)
-                                    : '-' }}
+                                {{ formatActivityTime(act) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b">
-                                {{ act.type == 'Run' ? calculatePace(act) : '-' }}
+                                {{ calculatePace(act) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)" class="px-4 py-2 border-b">
-                                {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
+                                {{ formatHeartrate(act.average_heartrate, act.max_heartrate) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)" class="px-4 py-2 border-b">
-                                {{ act.total_elevation_gain }}
+                                {{ formatMetric(act.total_elevation_gain) }}
                             </td>
                         </tr>
                     </tbody>
@@ -83,7 +76,8 @@ import Calendar from "@/components/ui/calendar/Calendar.vue"
 import type { DateValue } from "@internationalized/date"
 import { today, getLocalTimeZone } from "@internationalized/date"
 import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr } from '../utils/types/types';
-import { calculatePace, distanceComputed } from '../utils/ui/index';
+import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
+import { groupActivitiesByLocalDay } from '~/utils/activity-dates';
 
 const appStore = useAppStore();
 const { activities } = storeToRefs(appStore);
@@ -93,24 +87,11 @@ const selectedDate = shallowRef<DateValue>(today(getLocalTimeZone()))
 const formatDate = (d: DateValue): string =>
     `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`
 
-const activityCount = computed(() => {
-    const map: Record<string, number> = {}
-
-    if (!activities.value) return map;
-
-    for (const act of activities.value) {
-        if (!act.start_date) continue
-        const day = act.start_date.slice(0, 10)
-        map[day] = (map[day] || 0) + 1
-    }
-
-    return map
-})
-
-const filteredActivities = computed(() => {
-    const key = formatDate(selectedDate.value)
-    return activities.value.filter(a => a.start_date?.startsWith(key))
-})
+const activitiesByDay = computed(() => groupActivitiesByLocalDay(activities.value));
+const activityCount = computed(() => Object.fromEntries(
+    Object.entries(activitiesByDay.value).map(([day, rows]) => [day, rows.length])
+));
+const filteredActivities = computed(() => activitiesByDay.value[formatDate(selectedDate.value)] ?? []);
 
 const defaultColumnsHr: TableColumnsHr[] = [
     { name: ColumnsHr.LP, label: ColumnsHrLabels[ColumnsHr.LP], width: 20, show: true },

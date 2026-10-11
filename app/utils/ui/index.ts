@@ -1,17 +1,56 @@
 import type { ActivityModel } from "../types/types";
+import { toLocalDate } from "../activity-dates";
 
-export function calculatePace(activity: ActivityModel) {
-  if (!activity.distance || !activity.moving_time) return "-";
-
-  const distanceInKm = activity.distance / 1000;
-  const paceInSeconds = activity.moving_time / distanceInKm;
-
-  const minutes = Math.floor(paceInSeconds / 60);
-  const seconds = Math.round(paceInSeconds % 60);
-
-  return `${minutes}:${seconds.toString().padStart(2, "0")}/km`;
+type ActivityMetrics = Partial<Pick<ActivityModel, "distance" | "moving_time" | "elapsed_time" | "type" | "sport_type">>;
+function nonNegative(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-export function distanceComputed(distance: number | undefined) {
-    return `${((distance || 0) / 1000).toFixed(2)}`;
+export function formatActivityDate(instant: string | null | undefined): string {
+  const local = toLocalDate(instant);
+  if (!local) return "-";
+  const [year, month, day] = local.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function activitySeconds(activity: ActivityMetrics): number | null {
+  return nonNegative(activity.moving_time) && activity.moving_time > 0
+    ? activity.moving_time : nonNegative(activity.elapsed_time) ? activity.elapsed_time : null;
+}
+
+export function formatActivityTime(activity: ActivityMetrics): string {
+  const seconds = activitySeconds(activity);
+  if (seconds === null) return "-";
+  const rounded = Math.round(seconds);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor(rounded % 3600 / 60);
+  const remainder = rounded % 60;
+  return [hours, minutes, remainder].map(value => String(value).padStart(2, "0")).join(":");
+}
+
+export function calculatePace(activity: ActivityMetrics): string {
+  if (activity.type !== "Run" && activity.sport_type !== "Run") return "-";
+  const seconds = activitySeconds(activity);
+  if (!nonNegative(activity.distance) || activity.distance === 0 || seconds === null || seconds === 0) return "-";
+  const totalSeconds = Math.round(seconds / (activity.distance / 1000));
+  if (!Number.isFinite(totalSeconds)) return "-";
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}/km`;
+}
+
+/** Numeric kilometre text; kept for callers that supply their own unit. */
+export function distanceComputed(distance: unknown): string {
+  return nonNegative(distance) ? (distance / 1000).toFixed(2) : "-";
+}
+
+export function formatDistance(distance: unknown): string {
+  const value = distanceComputed(distance);
+  return value === "-" ? value : `${value}\u00A0km`;
+}
+
+export function formatMetric(value: unknown): string {
+  return nonNegative(value) ? String(value) : "-";
+}
+
+export function formatHeartrate(average: unknown, maximum: unknown): string {
+  return `${formatMetric(average)}/${formatMetric(maximum)}`;
 }

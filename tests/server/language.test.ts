@@ -10,7 +10,7 @@ describe("Application language", () => {
     expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
     expect(source("app/pages/analysis.vue")).toContain("toLocaleString('en-GB')");
     for (const path of ["app/components/ActivitiesTable.vue", "app/components/ActivitiesCalendar.vue"]) {
-      expect(source(path)).toContain("toLocaleDateString('en-GB'");
+      expect(source(path)).toContain("formatActivityDate(act.start_date)");
       expect(source(path)).not.toContain("pl-PL");
     }
   });

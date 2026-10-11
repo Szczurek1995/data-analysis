@@ -12,7 +12,7 @@
         </PopoverTrigger>
         <PopoverContent class="w-auto p-0" align="start">
           <Calendar :model-value="startDate" :default-placeholder="startDate ?? endDate ?? maximumDate"
-            :max-value="endDate ?? maximumDate" :disabled="disabled" :week-starts-on="1" initial-focus
+            :max-value="endDate ?? maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
             @update:model-value="selectStart" />
         </PopoverContent>
       </Popover>
@@ -29,7 +29,7 @@
         </PopoverTrigger>
         <PopoverContent class="w-auto p-0" align="start">
           <Calendar :model-value="endDate" :default-placeholder="endDate ?? startDate ?? maximumDate"
-            :min-value="startDate" :max-value="maximumDate" :disabled="disabled" :week-starts-on="1" initial-focus
+            :min-value="startDate" :max-value="maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
             @update:model-value="selectEnd" />
         </PopoverContent>
       </Popover>

@@ -1,12 +1,11 @@
 <template>
     <div>
         <Teleport defer to="#filterByType">
-            <div class="flex gap-5 items-center flex-wrap">
+            <div v-show="active" class="flex gap-5 items-center flex-wrap">
                 <div class="w-55">
                     <Select v-model="selectedType" @update:model-value="filterByType">
                         <SelectTrigger>
-                            <SelectValue
-:placeholder="`Select a type - all (${activitiesStore.length})`"
+                            <SelectValue :placeholder="`Select a type - all (${activitiesStore.length})`"
                                 class="text-black dark:text-white" />
                         </SelectTrigger>
                         <SelectContent>
@@ -52,32 +51,28 @@
                 <template v-for="(items, weekKey) in grouped" :key="weekKey">
                     <div class="rounded-xl border border-white/10 bg-gray-100 dark:bg-slate-950/40 p-3 text-center">
                         <div class="mt-1 dark:text-white">
-                            <b>{{ weekKey }}</b>
+                            <b>{{ weekKey === UNDATED_WEEK ? '-' : weekKey }}</b>
                         </div>
                         <template v-for="(act, indexInner) in items" :key="act.id">
                             <template v-if="indexInner === 0">
-                                <div class="mt-1 w-24">                                    
-                                    {{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km` }}
+                                <div class="mt-1 w-24">
+                                    {{ formatDistance(getTotalSummary(items.summary)) }}
                                 </div>
                                 <div v-if="selectedType && selectedType !== 'all'">
                                     <template v-for="(distance, type) in items.summary" :key="type">
                                         <div class="flex items-center gap-1 justify-center">
                                             {{ getProgress(distance, weekKey, act.sport_type)?.percentageLabel
                                             }}
-                                            <svg
-v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                            <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
                                                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                                 stroke-width="1.5" stroke="currentColor" class="size-3 text-green-700">
-                                                <path
-stroke-linecap="round" stroke-linejoin="round"
+                                                <path stroke-linecap="round" stroke-linejoin="round"
                                                     d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
                                             </svg>
-                                            <svg
-v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                            <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
                                                 viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                 class="size-3 text-red-700">
-                                                <path
-stroke-linecap="round" stroke-linejoin="round"
+                                                <path stroke-linecap="round" stroke-linejoin="round"
                                                     d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
                                             </svg>
                                         </div>
@@ -96,8 +91,7 @@ stroke-linecap="round" stroke-linejoin="round"
                     <thead>
                         <tr class="bg-gray-300 dark:bg-slate-950/40">
                             <template v-for="column in columnsHr" :key="column.name">
-                                <th
-v-if="column.show" :width="column.width"
+                                <th v-if="column.show" :width="column.width"
                                     class="px-2 py-2 text-left border-b border-white/10">
                                     {{ column.label }}
                                 </th>
@@ -108,31 +102,30 @@ v-if="column.show" :width="column.width"
                         <template v-for="(items, weekKey, index) in paginatedGrouped" :key="weekKey">
                             <template v-for="(act, indexInner) in items" :key="act.id">
                                 <tr>
-                                    <td
-v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
-                                        class="px-2 py-2 border-b border-r text-center border-white/10" :rowspan="items.length"
-                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        <b>{{ weekKey }}</b>
-                                    </td>
-                                    <td
-v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
+                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK)"
                                         class="px-2 py-2 border-b border-r text-center border-white/10"
                                         :rowspan="items.length"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
+                                        <b>{{ weekKey === UNDATED_WEEK ? '-' : weekKey }}</b>
+                                    </td>
+                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.WEEK_DISTANCE)"
+                                        class="px-2 py-2 border-b border-r text-center border-white/10"
+                                        :rowspan="items.length"
+                                        :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
+                                        <span v-if="weekKey === UNDATED_WEEK">-</span>
                                         <template v-for="(distance, type) in items.summary" :key="type">
                                             <template v-if="selectedType == 'all' || !selectedType">
                                                 {{ type }}:
                                             </template>
-                                            <b>{{ distanceComputed(distance) + `&nbsp;km` }}</b><br>
+                                            <b>{{ formatDistance(distance) }}</b><br>
                                         </template>
                                         <template
                                             v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
-                                            Summary: <b>{{ distanceComputed(getTotalSummary(items.summary)) + `&nbsp;km`
-                                                }}</b>
+                                            Summary: <b>{{ formatDistance(getTotalSummary(items.summary))
+                                            }}</b>
                                         </template>
                                     </td>
-                                    <td
-v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
+                                    <td v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
                                         class="px-2 py-2 border-b border-r text-center border-white/10"
                                         :rowspan="items.length"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
@@ -147,89 +140,61 @@ v-if="indexInner === 0 && showColumnHr(ColumnsHr.PROGRESS)"
                                                             act.sport_type)?.percentageLabel
                                                         }}
                                                     </b>
-                                                    <svg
-v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
+                                                    <svg v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
                                                         xmlns="http://www.w3.org/2000/svg" fill="none"
                                                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                         class="size-3 text-green-700">
-                                                        <path
-stroke-linecap="round" stroke-linejoin="round"
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
                                                             d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
                                                     </svg>
-                                                    <svg
-v-else xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none"
                                                         viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
                                                         class="size-3 text-red-700">
-                                                        <path
-stroke-linecap="round" stroke-linejoin="round"
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
                                                             d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
                                                     </svg>
                                                 </div>
                                             </span>
                                         </template>
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.LP)"
-                                        class="px-2 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ activityNumbers.get(act.id) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.DATE)"
-                                        class="px-4 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ new Date(act.start_date).toLocaleDateString('en-GB', {
-                                            year: 'numeric',
-                                            month: '2-digit',
-                                            day: '2-digit'
-                                        }) }}
+                                        {{ formatActivityDate(act.start_date) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.NAME)"
-                                        class="px-4 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         <strong>{{ act.name }}</strong>
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.TYPE)"
-                                        class="px-4 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
                                         {{ act.type || act.sport_type }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.DISTANCE)"
+                                    <td v-if="showColumnHr(ColumnsHr.DISTANCE)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ act.type !== 'WeightTraining' && act.distance ?
-                                            distanceComputed(act.distance) +
-                                            `&nbsp;km` : '-' }}
+                                        {{ formatDistance(act.distance) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.TIME)"
-                                        class="px-4 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ act.moving_time || act.elapsed_time ?
-                                            new Date((act.moving_time || act.elapsed_time) * 1000).toISOString().slice(11,
-                                                19)
-                                            : '-' }}
+                                        {{ formatActivityTime(act) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.PACE)"
-                                        class="px-4 py-2 border-b border-white/10"
+                                    <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ act.type == 'Run' ? calculatePace(act) : '-' }}
+                                        {{ calculatePace(act) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)"
+                                    <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ `${act.average_heartrate + '/' + act.max_heartrate}` }}
+                                        {{ formatHeartrate(act.average_heartrate, act.max_heartrate) }}
                                     </td>
-                                    <td
-v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
+                                    <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ act.total_elevation_gain }}
+                                        {{ formatMetric(act.total_elevation_gain) }}
                                     </td>
                                 </tr>
                             </template>
@@ -237,25 +202,19 @@ v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
                     </tbody>
                 </table>
             </div>
-            <ListPagination
-                v-model:page-size="pageSize"
-                :current-page="currentPage"
-                :total-items="activities.length"
-                aria-label="Activity pagination"
-                items-label="activities"
-                page-size-label="Activities per page:"
-                class="mt-4"
-                @update:current-page="goToPage"
-            />
+            <ListPagination v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
+                aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:"
+                class="mt-4" @update:current-page="goToPage" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ColumnsHr, ColumnsHrLabels, type ActivityModel, type ActivityTypeWithCount, type WeekBucket, type TableColumnsHr } from '../utils/types/types';
-import { calculatePace, distanceComputed } from '../utils/ui/index';
-import { useAppStore } from '~/utils/stores/app';
+import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr } from '../utils/types/types';
+import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
+import { groupActivitiesByWeek, UNDATED_WEEK } from '~/utils/activity-dates';
 import ListPagination from '~/components/ListPagination.vue';
+import { useAppStore } from '~/utils/stores/app';
 import { usePagination } from '~/composables/usePagination';
 import {
     Select,
@@ -266,6 +225,8 @@ import {
 } from '@/components/ui/select';
 
 import { Dragscrollrow } from '@/components/ui/dragscrollrow';
+
+withDefaults(defineProps<{ active?: boolean }>(), { active: true });
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
@@ -313,19 +274,20 @@ const activities = computed(() => {
     });
 });
 
-const grouped = computed(() => groupByWeek(activities.value));
-const orderedActivities = computed(() => Object.values(grouped.value).flat());
+const grouped = computed(() => groupActivitiesByWeek(activities.value));
+const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
+const orderedActivities = computed(() => Object.values(tableGroups.value).flat());
 const { pageSize, currentPage, pageItems, goToPage } = usePagination(orderedActivities);
 const paginatedGrouped = computed(() => {
-    const buckets = groupByWeek(pageItems.value);
+    const buckets = groupActivitiesByWeek(pageItems.value, true);
     // Weekly totals and progress always use the complete filtered history.
     for (const [key, bucket] of Object.entries(buckets)) {
-        bucket.summary = grouped.value[key]!.summary;
+        bucket.summary = grouped.value[key]?.summary ?? {};
     }
     return buckets;
 });
 const activityNumbers = computed(() => new Map(
-    Object.values(grouped.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
+    Object.values(tableGroups.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
 ));
 watch(selectedType, () => goToPage(1));
 const activityTypes = computed(() => getActivityTypes());
@@ -339,51 +301,6 @@ const columnsHrMap = computed(() =>
         columnsHr.value.map(col => [col.name, col])
     ) as Record<ColumnsHr, TableColumnsHr>
 );
-
-function getISOWeekAndYear(date: Date) {
-    const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-
-    const dayNum = tmp.getUTCDay() || 7;
-    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
-
-    const isoYear = tmp.getUTCFullYear();
-
-    const yearStart = new Date(Date.UTC(isoYear, 0, 1));
-    const week = Math.ceil((((tmp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-
-    return { week, isoYear };
-}
-
-function groupByWeek(activities: ActivityModel[]) {
-    const grouped = activities.reduce<Record<string, WeekBucket>>((acc, activity) => {
-        const d = new Date(activity.start_date);
-
-        const { week, isoYear } = getISOWeekAndYear(d);
-        const key = `W${week}-${isoYear}`;
-
-        if (!acc[key]) {
-            const bucket = [] as unknown as WeekBucket;
-            bucket.summary = {};
-            acc[key] = bucket;
-        }
-
-        const type = activity.type || activity.sport_type;
-        if (type) {
-            acc[key].summary[type] = (acc[key].summary[type] ?? 0) + (activity.distance ?? 0);
-        }
-
-        acc[key].push(activity);
-        return acc;
-    }, {});
-
-    Object.values(grouped).forEach((bucket) => {
-        Object.keys(bucket.summary).forEach((type) => {
-            if (bucket.summary[type] === 0) Reflect.deleteProperty(bucket.summary, type);
-        });
-    });
-
-    return grouped;
-}
 
 function getTotalSummary(summary: Record<string, number>): number {
     return Object.values(summary).reduce((total, distance) => total + (distance || 0), 0);

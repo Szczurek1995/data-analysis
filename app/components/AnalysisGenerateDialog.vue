@@ -139,7 +139,7 @@
                         <PopoverContent class="w-auto p-0" align="start">
                             <Calendar :model-value="form.date ?? undefined" :default-placeholder="defaultPlaceholder"
                                 layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                :week-starts-on="1"
+                                :week-starts-on="0"
                                 @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }" />
                         </PopoverContent>
                     </Popover>
