@@ -22,4 +22,15 @@ describe("Analysis HTML sanitization", () => {
     expect(host.querySelector("p")?.className).toBe("font-bold");
     expect(host.querySelector("a")?.getAttribute("href")).toBe("https://example.com");
   });
+  it('preserves table structure and link metadata without accepting unsafe URLs', () => {
+    const host = document.createElement('div');
+    host.innerHTML = sanitizeHtml('<table><tbody><tr><th scope="row" rowspan="2">Day</th><td colspan="2">Plan</td></tr></tbody></table><a href="javascript:evil()" target="_blank" rel="noopener">link</a>');
+    expect(host.querySelector('th')?.getAttribute('scope')).toBe('row');
+    expect(host.querySelector('th')?.getAttribute('rowspan')).toBe('2');
+    expect(host.querySelector('td')?.getAttribute('colspan')).toBe('2');
+    expect(host.querySelector('a')?.getAttribute('target')).toBe('_blank');
+    expect(host.querySelector('a')?.getAttribute('rel')).toBe('noopener');
+    expect(host.querySelector('a')?.hasAttribute('href')).toBe(false);
+  });
+
 });

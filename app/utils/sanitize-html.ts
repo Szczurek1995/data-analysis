@@ -19,6 +19,8 @@ export function sanitizeHtml(dirty: string): string {
     ALLOWED_TAGS,
     ALLOWED_ATTR: ALLOWED_ATTRIBUTES,
     ALLOW_DATA_ATTR: false,
+    // These already-allowed attributes contain structure or link metadata, not URLs.
+    ADD_URI_SAFE_ATTR: ["colspan", "rowspan", "scope", "target", "rel"],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/)/i,
   });
 }

@@ -8,7 +8,7 @@ describe("Application language", () => {
   it("uses English for page metadata, date formatting and the calendar", () => {
     expect(source("nuxt.config.ts")).toContain('lang: "en"');
     expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
-    expect(source("app/pages/analysis.vue")).toContain("toLocaleString('en-GB')");
+    expect(source("app/utils/analysis-presentation.ts")).toContain("toLocaleString('en-GB',");
     for (const path of ["app/components/ActivitiesTable.vue", "app/components/ActivitiesCalendar.vue"]) {
       expect(source(path)).toContain("formatActivityDate(act.start_date)");
       expect(source(path)).not.toContain("pl-PL");
@@ -16,8 +16,8 @@ describe("Application language", () => {
   });
   it("keeps Gemini output Polish and marks its rendered content with the correct language", () => {
     expect(source("server/api/analyze.post.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
-    expect(source("app/pages/analysis.vue")).toContain('lang="pl"');
-    expect(source("app/pages/analysis.vue")).toContain("sanitizeHtml(element.analysis)");
+    expect(source("app/components/AnalysisContent.vue")).toContain('lang="pl"');
+    expect(source("app/utils/analysis-html.ts")).toContain("sanitizeHtml(html)");
   });
   it("uses English messages when rejecting corrupt legacy records", () => {
     expect(() => readLegacyData({ getItem: () => "{}" })).toThrow("Invalid local history format.");

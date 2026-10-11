@@ -1,119 +1,76 @@
 <template>
-    <div class="container w-full max-w-none">
-        <div v-if="pendingAnalysis" class="p-3 border rounded mb-4">
-            <p>The analysis was generated but has not been saved to Firestore.</p>
-            <Button :disabled="loading || !data.ready.value" @click="retrySave">Retry save</Button>
-        </div>
-        <div class="flex items-center justify-between gap-4">
-            <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
+    <div class="container w-full max-w-none min-w-0 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="min-w-0">
+                <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">Analysis</h2>
+                <p class="my-0 mt-2 text-sm text-muted-foreground">Turn your training into a plan. Review your progress and prepare for your next goal.</p>
+            </div>
             <AnalysisGenerateDialog
-                v-model:open="dialogOpen" :form="form" :loading="loading"
+v-model:open="dialogOpen" :form="form" :loading="loading"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
                 :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
                 :can-generate="data.ready.value && !pendingAnalysis && !!effectiveDistance && !!form.date && canAnalyzeActivities"
-                :new-analysis="newAnalysis" @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
+                @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
             <ActivityListEditorDialog
-                v-model:open="editActivitiesOpen" :activities="candidateActivities"
+v-model:open="editActivitiesOpen" :activities="candidateActivities"
                 :excluded-ids="draftExcludedActivityIds" @update:excluded-ids="draftExcludedActivityIds = $event"
                 @apply="applyActivityEdits" />
-
         </div>
 
-        <div v-if="analysis.length > 0" class="flex items-center justify-between gap-2 mb-3">
+        <section v-if="pendingAnalysis" class="activity-card min-w-0 border-primary/50 p-4 sm:p-6" aria-labelledby="unsaved-analysis-title">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="unsaved-analysis-title" class="my-0 text-lg font-bold">Unsaved analysis</h3>
+                    <p class="my-0 mt-1 text-sm text-muted-foreground" role="status">Your plan is ready. It has not been saved to Firestore yet.</p>
+                </div>
+                <Button :disabled="loading || !data.ready.value" @click="retrySave"><Icon icon="radix-icons:reload" aria-hidden="true" />Retry save</Button>
+            </div>
+            <AnalysisContent :entry="pendingAnalysis" />
+        </section>
+
+        <div v-if="analysis.length > 0" class="activity-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-3">
-                <Checkbox
-                    id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
-                    @update:model-value="toggleSelectAll" />
-                <Label for="selectAll" class="text-sm text-muted-foreground cursor-pointer">
-                    Select all ({{ selectedIds.length }}/{{ analysis.length }})
-                </Label>
+                <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length" @update:model-value="toggleSelectAll" />
+                <Label for="selectAll" class="cursor-pointer text-sm text-muted-foreground">Select all ({{ selectedIds.length }}/{{ analysis.length }})</Label>
             </div>
-            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" @click="deleteSelected">
-                <Icon icon="radix-icons:trash" class="size-4 mr-1" />
-                Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}
-            </Button>
+            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" @click="deleteSelected"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</Button>
         </div>
 
-        <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
-            <Accordion
-                v-if="analysis.length > 0" type="single" collapsible
-                :default-value="analysis[0]?.id ?? undefined">
-                <template v-for="(element, index) in analysis" :key="element.id ?? `legacy-${index}`">
-                    <AccordionItem
-                        :value="element.id ?? `legacy-${index}`"
-                        class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
-                        :class="{ 'border-b-0': index + 1 === analysis.length }">
-                        <AccordionTrigger>
-                            <div class="flex items-center gap-3 w-full">
-                                <Checkbox
-                                    :model-value="!!element.id && selectedIds.includes(element.id)"
-                                    @update:model-value="(val: boolean | 'indeterminate') => { if (element.id) toggleSelection(element.id, val) }"
-                                    @click.stop />
-                                <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
-                                    {{ new Date(element.date).toLocaleString('en-GB') }}
-                                </p>
-                            </div>
+        <Accordion v-if="analysis.length > 0" v-model="expandedAnalysisId" type="single" collapsible class="space-y-4">
+            <AccordionItem v-for="(element, index) in analysis" :key="analysisKey(element, index)" :value="analysisKey(element, index)" class="activity-card min-w-0 overflow-hidden data-[state=open]:border-primary/40">
+                <div class="flex items-start gap-3 px-4 sm:px-6">
+                    <Checkbox
+class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from ' + formatAnalysisCreatedAt(element.date)"
+                        :model-value="!!element.id && selectedIds.includes(element.id)"
+                        @update:model-value="(val: boolean | 'indeterminate') => { if (element.id) toggleSelection(element.id, val) }" />
+                    <div class="min-w-0 flex-1">
+                        <AccordionTrigger class="gap-3 py-4 text-left hover:no-underline" :aria-label="'Analysis from ' + formatAnalysisCreatedAt(element.date)">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-base font-bold tracking-tight sm:text-lg">{{ formatAnalysisCreatedAt(element.date) }}</span>
+                                <span v-if="element.targetDistance || formatAnalysisTargetDate(element.targetDate)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                                    <span v-if="element.targetDistance" class="rounded-md bg-muted px-2 py-1">{{ formatAnalysisDistance(element.targetDistance) }}</span>
+                                    <span v-if="formatAnalysisTargetDate(element.targetDate)" class="rounded-md bg-muted px-2 py-1">Competition: {{ formatAnalysisTargetDate(element.targetDate) }}</span>
+                                </span>
+                            </span>
                         </AccordionTrigger>
-                        <AccordionContent>
-                            <div>
-                                <template v-if="element.targetDate && element.targetDate.day">
-                                    Competition date: {{ `${element.targetDate.day + '/' + element.targetDate.month +
-                                        '/' +
-                                        element.targetDate.year}` }}<br>
-                                </template>
-
-                                <template v-if="element.targetDistance">
-                                    Distance: {{ element.targetDistance }} km<br>
-                                </template>
-
-                                <template v-if="element.days">
-                                    Days a week: {{ element.days }}<br>
-                                </template>
-
-                                <template v-if="element.activitySelection">
-                                    Activities analyzed:
-                                    <template v-if="element.activitySelection.mode === 'latest'">
-                                        Latest {{ element.activitySelection.limit }}
-                                    </template>
-                                    <template v-else>
-                                        {{ new Date(element.activitySelection.startAt).toLocaleDateString('en-GB') }} –
-                                        {{ new Date(element.activitySelection.endAt).toLocaleDateString('en-GB') }}
-                                    </template><br>
-                                </template>
-                                <template v-if="element.description">
-                                    Description: {{ element.description }}
-                                </template>
-                            </div>
-
-                            <ClientOnly>
-                                <div
-                                    v-if="element.analysis" lang="pl"
-                                    class="border-t dark:border-white/10 mt-5 analysis pt-5"
-                                    v-html="sanitizeHtml(element.analysis)" />
-                            </ClientOnly>
-
-                            <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
-                                <Button
-                                    v-if="element.id" type="button" variant="ghost" size="sm"
-                                    class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"
-                                    @click="deleteSingle(element.id)">
-                                    <Icon icon="radix-icons:trash" class="size-4 mr-1" />
-                                    Delete
-                                </Button>
-                            </div>
-                        </AccordionContent>
-                    </AccordionItem>
-                </template>
-            </Accordion>
-            <div v-else class="p-5">
-                <p>
-                    No analysis
-                </p>
-            </div>
+                    </div>
+                </div>
+                <AccordionContent class="min-w-0 px-4 pb-5 sm:px-6 sm:pb-6">
+                    <AnalysisContent :entry="element" />
+                    <div class="mt-5 flex justify-end border-t border-border pt-3">
+                        <Button v-if="element.id" type="button" variant="ghost" size="sm" class="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300" @click="deleteSingle(element.id)"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete</Button>
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+        <div v-else-if="!pendingAnalysis" class="activity-card px-5 py-12 text-center">
+            <Icon icon="radix-icons:bar-chart" class="mx-auto size-8 text-primary" aria-hidden="true" />
+            <h3 class="mb-2 mt-4 text-lg font-bold">Your first training plan starts here</h3>
+            <p class="my-0 text-sm text-muted-foreground">{{ appStore.activities.length ? 'Choose Generate analysis to create a plan from your activities.' : 'Sync activities on the Activities page, then return here to generate your plan.' }}</p>
         </div>
     </div>
 </template>
@@ -130,10 +87,13 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { ActivityModel, ActivitySelection, Weekday } from "../utils/types/types";
+import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from "../utils/types/types";
 
 import { DISTANCE_PRESETS } from "../utils/types/types";
-import { sanitizeHtml } from "../utils/sanitize-html";
+import AnalysisContent from '~/components/AnalysisContent.vue';
+import AnalysisGenerateDialog from '~/components/AnalysisGenerateDialog.vue';
+import ActivityListEditorDialog from '~/components/ActivityListEditorDialog.vue';
+import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis-presentation';
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
@@ -155,6 +115,15 @@ const defaultPlaceholder = today(getLocalTimeZone())
 const loading = data.analysisBusy;
 const analysis = data.analyses;
 const pendingAnalysis = data.pendingAnalysis;
+const expandedAnalysisId = ref<string | undefined>();
+let openedInitialAnalysis = false;
+function analysisKey(entry: AnalysisEntry, index: number): string { return entry.id ?? `legacy-${index}`; }
+watch(analysis, entries => {
+    if (!openedInitialAnalysis && entries.length) {
+        expandedAnalysisId.value = analysisKey(entries[0]!, 0);
+        openedInitialAnalysis = true;
+    }
+}, { immediate: true });
 const dialogOpen = ref(false);
 const editActivitiesOpen = ref(false);
 const criteriaChangeOpen = ref(false);
@@ -366,6 +335,7 @@ async function removeEntries(ids: string[]) {
     try {
         await data.deleteAnalyses(ids);
         selectedIds.value = selectedIds.value.filter((id) => !ids.includes(id));
+        if (expandedAnalysisId.value && ids.includes(expandedAnalysisId.value)) expandedAnalysisId.value = undefined;
         toast({ title: "Analyses deleted", variant: "success" });
     } catch {
         toast({ title: "Deletion failed", description: "Could not delete the analyses. Please try again.", variant: "error" });
@@ -381,6 +351,7 @@ async function retrySave() {
         await data.saveAnalysis(entry);
         if (!operation.isCurrent()) return;
         data.clearPendingAnalysis();
+        expandedAnalysisId.value = entry.id;
         dialogOpen.value = false;
         toast({ title: "Analysis saved", variant: "success" });
     } catch {
@@ -442,9 +413,11 @@ const runAnalyze = async () => {
         await data.saveAnalysis(entry);
         if (!operation.isCurrent()) return;
         data.clearPendingAnalysis();
+        expandedAnalysisId.value = entry.id;
         toast({ title: "Analysis complete", description: "Your training plan has been generated successfully.", variant: "success" });
         dialogOpen.value = false;
     } catch {
+        if (operation.isCurrent() && pendingAnalysis.value) dialogOpen.value = false;
         if (operation.isCurrent()) toast({
             title: "Save failed", description: pendingAnalysis.value
                 ? "The analysis was generated. Use the Retry save button."
@@ -454,26 +427,3 @@ const runAnalyze = async () => {
 }
 
 </script>
-
-<style scoped>
-h3 {
-    margin: 0;
-}
-</style>
-<style>
-.dark .analysis {
-
-    .bg-white,
-    .bg-gray-100 {
-        background-color: #141414;
-    }
-
-    ul {
-        margin-bottom: 15px;
-
-        li {
-            margin-bottom: 5px;
-        }
-    }
-}
-</style>
