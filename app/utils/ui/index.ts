@@ -13,14 +13,17 @@ export function formatActivityDate(instant: string | null | undefined): string {
   return `${day}/${month}/${year}`;
 }
 
-function activitySeconds(activity: ActivityMetrics): number | null {
+export function getActivitySeconds(activity: ActivityMetrics): number | null {
   return nonNegative(activity.moving_time) && activity.moving_time > 0
     ? activity.moving_time : nonNegative(activity.elapsed_time) ? activity.elapsed_time : null;
 }
 
 export function formatActivityTime(activity: ActivityMetrics): string {
-  const seconds = activitySeconds(activity);
-  if (seconds === null) return "-";
+  return formatDuration(getActivitySeconds(activity));
+}
+
+export function formatDuration(seconds: unknown): string {
+  if (!nonNegative(seconds)) return "-";
   const rounded = Math.round(seconds);
   const hours = Math.floor(rounded / 3600);
   const minutes = Math.floor(rounded % 3600 / 60);
@@ -30,7 +33,7 @@ export function formatActivityTime(activity: ActivityMetrics): string {
 
 export function calculatePace(activity: ActivityMetrics): string {
   if (activity.type !== "Run" && activity.sport_type !== "Run") return "-";
-  const seconds = activitySeconds(activity);
+  const seconds = getActivitySeconds(activity);
   if (!nonNegative(activity.distance) || activity.distance === 0 || seconds === null || seconds === 0) return "-";
   const totalSeconds = Math.round(seconds / (activity.distance / 1000));
   if (!Number.isFinite(totalSeconds)) return "-";

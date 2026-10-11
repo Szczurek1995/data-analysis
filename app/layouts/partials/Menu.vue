@@ -1,16 +1,11 @@
 <template>
     <div>
         <aside
-            class="hidden sm:block overflow-hidden fixed top-0 left-0 z-40 w-64 h-full border-r border-white/10 bg-white/5 shadow-2xl backdrop-blur-sm"
+            class="hidden sm:block overflow-hidden fixed top-0 left-0 z-40 w-64 h-full border-r border-border bg-card"
             aria-label="Sidebar">
-            <div class="pointer-events-none absolute inset-0">
-                <div
-                    class="absolute -bottom-24 left-1/3 h-72 w-xl -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl" />
-                <div class="absolute inset-0 bg-linear-to-b from-white/0 via-white/0 to-slate-950" />
-            </div>
             <NavigationContent :logout-busy="logoutBusy" :logout-error="logoutError" @logout="logoutHandler" />
         </aside>
-        <div class="sm:hidden p-2">
+        <div class="sm:hidden flex items-center justify-between gap-3 border-b border-border bg-card p-3">
             <Dialog v-model:open="mobileOpen">
                 <DialogTrigger as-child>
                     <Button variant="outline" type="button">
@@ -19,7 +14,7 @@
                     </Button>
                 </DialogTrigger>
                 <DialogContent
-                    class="left-0 top-0 h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 rounded-none sm:rounded-none p-0 pt-10 block overflow-y-auto">
+                    class="mobile-navigation-panel left-0 top-0 h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 rounded-none sm:rounded-none p-0 pt-10 block overflow-y-auto">
                     <DialogTitle class="sr-only">Navigation menu</DialogTitle>
                     <DialogDescription class="sr-only">Choose a page or manage your account.</DialogDescription>
                     <NavigationContent
@@ -57,3 +52,23 @@ const logoutHandler = async (disconnectStrava = false) => {
     }
 };
 </script>
+
+<style>
+.mobile-navigation-panel[data-state="open"] {
+    animation: mobile-navigation-enter 200ms ease-out both;
+}
+.mobile-navigation-panel[data-state="closed"] {
+    animation: mobile-navigation-exit 200ms ease-in both;
+}
+@keyframes mobile-navigation-enter {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+@keyframes mobile-navigation-exit {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mobile-navigation-panel[data-state] { animation-duration: 1ms; }
+}
+</style>

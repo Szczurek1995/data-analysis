@@ -79,6 +79,8 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 ## Funkcjonalności
 
+- Widok Charts: dystans i czas treningów oraz udział typów aktywności, z zakresami 4/12/52 tygodni lub całą historią i dostępnymi tabelami danych.
+
 - Logowanie przez Strava oraz osobne wylogowanie i odłączenie konta.
 - Tabela aktywności z filtrowaniem, paginacją i wyborem 20/50/75/100 rekordów na stronę.
 - Widok kalendarza i podsumowania tygodniowych dystansów.

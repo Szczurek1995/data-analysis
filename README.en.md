@@ -79,6 +79,8 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 
 ## Features
 
+- Charts view: distance and training time trends plus activity type shares, with 4/12/52-week or all-history periods and accessible data tables.
+
 - Strava login, with separate logout and account disconnection.
 - Activity table with filtering, pagination, and a choice of 20/50/75/100 records per page.
 - Calendar view and weekly distance summaries.

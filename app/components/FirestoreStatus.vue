@@ -1,5 +1,5 @@
 <template>
-  <div v-if="appStore.isAuth" class="mt-3 p-3 border border-white/10 rounded text-sm font-normal break-words" aria-live="polite">
+  <div v-if="appStore.isAuth" class="mt-3 p-3 border border-border bg-muted/30 rounded-lg text-sm font-normal break-words" aria-live="polite">
     <template v-if="data.error.value">
       <p>{{ data.error.value }}</p>
       <button class="underline" @click="data.initialize()">Retry connection</button>

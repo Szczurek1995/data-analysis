@@ -1,6 +1,6 @@
 <template>
     <div class="flex gap-5 flex-wrap lg:flex-nowrap">
-        <div class="shadow-md rounded-md border border-white/10 bg-white/5">
+        <div class="activity-card shrink-0 self-start p-1">
             <!-- Reka offsets the first weekday of en-GB; zero starts on Monday. -->
             <Calendar v-model="selectedDate" :week-starts-on="0" weekday-format="short" prevent-deselect>
                 <template #day="{ date }">
@@ -9,7 +9,7 @@
 
                         <span
                             v-if="activityCount[formatDate(date)]"
-                            class="absolute -top-1 right-0 bg-blue-600 text-white text-xs rounded-full px-1">
+                            class="absolute -top-1 right-0 bg-primary text-primary-foreground text-[10px] font-bold rounded-full min-w-4 px-1 ring-2 ring-card">
                             {{ activityCount[formatDate(date)] }}
                         </span>
                     </div>
@@ -17,13 +17,15 @@
             </Calendar>
         </div>
 
-        <div class="p-5 shadow-md min-w-0 w-full rounded-md border border-white/10 bg-white/5">
+        <div class="activity-card p-3 sm:p-5 min-w-0 w-full">
             <div v-if="filteredActivities.length" class="overflow-x-auto min-w-full">
-                <table class="min-w-full">
+                <table class="min-w-full text-sm">
                     <thead>
-                        <tr class="bg-gray-300 dark:bg-slate-950/40">
+                        <tr class="bg-muted/60">
                             <template v-for="column in columnsHr" :key="column.name">
-                                <th v-if="column.show" :width="column.width" class="px-2 py-2 text-left border-b">
+                                <th
+v-if="column.show" :width="column.width" class="px-3 py-3 border-b border-border text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                                    :class="isNumericColumn(column.name) ? 'text-right' : 'text-left'">
                                     {{ column.label }}
                                 </th>
                             </template>
@@ -32,10 +34,10 @@
 
                     <tbody>
                         <tr v-for="(act, index) in filteredActivities" :key="act.id">
-                            <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ index + 1 }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b whitespace-nowrap">
                                 {{ formatActivityDate(act.start_date) }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b">
@@ -44,19 +46,19 @@
                             <td v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b">
                                 {{ act.type || act.sport_type }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.DISTANCE)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.DISTANCE)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ formatDistance(act.distance) }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ formatActivityTime(act) }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ calculatePace(act) }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ formatHeartrate(act.average_heartrate, act.max_heartrate) }}
                             </td>
-                            <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)" class="px-4 py-2 border-b">
+                            <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
                                 {{ formatMetric(act.total_elevation_gain) }}
                             </td>
                         </tr>
@@ -116,5 +118,8 @@ const columnsHrMap = computed(() =>
 
 function showColumnHr(name: ColumnsHr): boolean {
     return columnsHrMap.value[name]?.show ?? false;
+}
+function isNumericColumn(name: ColumnsHr): boolean {
+    return [ColumnsHr.LP, ColumnsHr.DISTANCE, ColumnsHr.TIME, ColumnsHr.PACE, ColumnsHr.AVG_MAX_HR, ColumnsHr.ELEV_GAIN].includes(name);
 }
 </script>

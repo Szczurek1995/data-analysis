@@ -1,56 +1,57 @@
 <template>
     <div class="container w-full max-w-none">
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-            <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
-            <div class="flex flex-wrap gap-4 justify-start mb-4 mt-3">
-                <Button variant="outline" :disabled="loading || !data.ready.value" @click="openHistoryDownload()">
-                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer" />
-                    Refresh older activities
-                </Button>
-                <Dialog v-model:open="dialogOpen">
-                    <DialogTrigger v-if="activities.length > 0" as-child>
-                        <Button variant="outline" :disabled="loading || !data.ready.value" @click="historyMode = false">
-                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
-                            Sync new activities
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent class="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}
-                            </DialogTitle>
-                        </DialogHeader>
-                        <div class="grid gap-4">
-                            <p v-if="!historyMode" class="text-sm">
-                                Download all activities since the last sync. The first sync downloads your entire
-                                available history.
-                            </p>
-                            <div v-else class="grid gap-3">
-                                <p class="text-sm">Refresh the selected number of your most recent activities, including
-                                    saved records. Your sync date and remaining history will not change.</p>
-                                <Label for="quantity">Number of activities</Label>
-                                <Input
-                                    id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
-                                    max="10000" step="1" />
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <DialogClose as-child>
-                                <Button variant="outline" :disabled="loading">
-                                    Cancel
-                                </Button>
-                            </DialogClose>
-                            <Button
-                                type="submit"
-                                :disabled="loading || !data.ready.value || (historyMode && !validQuantity)"
-                                @click="downloadActivities">
-                                <Spinner v-if="loading" />
-                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
-                                Download
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+        <div class="mb-6 flex items-center justify-between gap-4 flex-wrap">
+            <div class="min-w-0">
+                <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">Activities</h2>
+                <p class="my-0 mt-2 text-sm text-muted-foreground">Your activities, your progress. Every session counts.</p>
             </div>
+            <Dialog v-model:open="dialogOpen">
+                <div class="absolute top-3 right-3 z-10 flex items-center gap-2 sm:static sm:z-auto">
+                    <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" aria-label="Sync new activities" title="Sync new activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openSyncDownload($event)">
+                        <Icon icon="radix-icons:download" class="size-4" aria-hidden="true" />
+                        <span class="hidden sm:inline">Sync new activities</span>
+                    </Button>
+                    <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" variant="outline" aria-label="Refresh older activities" title="Refresh older activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openHistoryDownload($event)">
+                        <Icon icon="radix-icons:reload" class="size-4" aria-hidden="true" />
+                        <span class="hidden sm:inline">Refresh older activities</span>
+                    </Button>
+                </div>
+                <DialogContent id="activity-download-dialog" class="sm:max-w-[425px]" @close-auto-focus="restoreDownloadFocus">
+                    <DialogHeader>
+                        <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div class="grid gap-4">
+                        <p v-if="!historyMode" class="text-sm">
+                            Download all activities since the last sync. The first sync downloads your entire
+                            available history.
+                        </p>
+                        <div v-else class="grid gap-3">
+                            <p class="text-sm">Refresh the selected number of your most recent activities, including
+                                saved records. Your sync date and remaining history will not change.</p>
+                            <Label for="quantity">Number of activities</Label>
+                            <Input
+                                id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
+                                max="10000" step="1" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose as-child>
+                            <Button variant="outline" :disabled="loading">
+                                Cancel
+                            </Button>
+                        </DialogClose>
+                        <Button
+                            type="submit"
+                            :disabled="loading || !data.ready.value || (historyMode && !validQuantity)"
+                            @click="downloadActivities">
+                            <Spinner v-if="loading" />
+                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
+                            Download
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
         <ActivitiesMain v-if="activities.length > 0" />
         <div v-else>
@@ -59,7 +60,7 @@
             <div class="mt-5">
                 <Button
                     variant="outline" :disabled="loading || !data.ready.value"
-                    @click="historyMode = false; dialogOpen = true">
+                    @click="openSyncDownload($event)">
                     <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
                     Sync activities
                 </Button>
@@ -77,7 +78,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -92,6 +92,21 @@ const { fetchActivities } = useStrava();
 const { activities } = storeToRefs(appStore);
 const { toast } = useToast();
 
+const downloadTrigger = shallowRef<HTMLElement | null>(null);
+function rememberDownloadFocus(event?: MouseEvent) {
+    downloadTrigger.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+}
+function restoreDownloadFocus(event: Event) {
+    if (downloadTrigger.value?.getClientRects().length) {
+        event.preventDefault();
+        downloadTrigger.value.focus();
+    }
+}
+function openSyncDownload(event?: MouseEvent) {
+    rememberDownloadFocus(event);
+    historyMode.value = false;
+    dialogOpen.value = true;
+}
 const loading = ref(false);
 const historyMode = ref(false);
 const dialogOpen = ref(false);
@@ -104,7 +119,8 @@ definePageMeta({
     layout: 'default'
 })
 
-const openHistoryDownload = () => {
+const openHistoryDownload = (event?: MouseEvent) => {
+    rememberDownloadFocus(event);
     historyMode.value = true;
     dialogOpen.value = true;
 }

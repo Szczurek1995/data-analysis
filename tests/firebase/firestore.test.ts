@@ -14,7 +14,8 @@ const app = initializeApp({ projectId }, "firebase-tests");
 
 beforeAll(async () => {
   if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) throw new Error("Run with npm run test:emulators");
-  env = await initializeTestEnvironment({ projectId, firestore: { host: "127.0.0.1", port: 8080, rules: readFileSync("firestore.rules", "utf8") } });
+  const address = new URL("http://" + process.env.FIRESTORE_EMULATOR_HOST);
+  env = await initializeTestEnvironment({ projectId, firestore: { host: address.hostname, port: Number(address.port), rules: readFileSync("firestore.rules", "utf8") } });
 });
 beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
@@ -60,7 +61,7 @@ describe("Server quotas and Firebase identity", () => {
   });
   it("custom token signs into the same UID in the Auth emulator", async () => {
     const token = await getAuth(app).createCustomToken("strava:42");
-    const response = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake-api-key", {
+    const response = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake-api-key`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, returnSecureToken: true }),
     });
     expect(response.ok).toBe(true);
