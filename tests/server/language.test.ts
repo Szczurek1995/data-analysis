@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { readLegacyData } from "../../app/utils/firestore-data";
+
+const source = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+describe("Application language", () => {
+  it("uses English for page metadata, date formatting and the calendar", () => {
+    expect(source("nuxt.config.ts")).toContain('lang: "en"');
+    expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
+    expect(source("app/pages/analysis.vue")).toContain("toLocaleString('en-GB')");
+    for (const path of ["app/components/ActivitiesTable.vue", "app/components/ActivitiesCalendar.vue"]) {
+      expect(source(path)).toContain("toLocaleDateString('en-GB'");
+      expect(source(path)).not.toContain("pl-PL");
+    }
+  });
+  it("keeps Gemini output Polish and marks its rendered content with the correct language", () => {
+    expect(source("server/api/analyze.post.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
+    expect(source("app/pages/analysis.vue")).toContain('lang="pl"');
+    expect(source("app/pages/analysis.vue")).toContain("sanitizeHtml(element.analysis)");
+  });
+  it("uses English messages when rejecting corrupt legacy records", () => {
+    expect(() => readLegacyData({ getItem: () => "{}" })).toThrow("Invalid local history format.");
+    expect(() => readLegacyData({ getItem: (key) => key === "strava_activities" ? "[{}]" : "[]" })).toThrow("Local activities contain invalid data.");
+    expect(() => readLegacyData({ getItem: (key) => key === "strava_analysis_history" ? "[{}]" : "[]" })).toThrow("Local analysis history contains invalid data.");
+  });
+});

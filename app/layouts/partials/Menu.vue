@@ -45,9 +45,16 @@ src="/assets/images/logo.png" alt="Data Analysis Application"
                 <li class="pt-5">
                     <button
 class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
-                        @click="logoutHandler()">
-                        Logout
+                        :disabled="logoutBusy" @click="logoutHandler()">
+                        Log out
                     </button>
+                    <button class="block mt-3 text-sm underline disabled:opacity-50" :disabled="logoutBusy" @click="logoutHandler(true)">
+                        Disconnect Strava account
+                    </button>
+                    <p v-if="logoutError" role="alert" class="mt-2 text-sm text-red-300">{{ logoutError }}</p>
+                    <ClientOnly>
+                        <FirestoreStatus />
+                    </ClientOnly>
                 </li>
                 <li class="mt-auto text-white">
                     <small>&copy; {{ new Date().getFullYear() }} Data Analysis Application</small>
@@ -59,18 +66,20 @@ class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
 
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { useAppStore } from '~/utils/stores/app';
-
-const appStore = useAppStore();
-
 const { logout } = useStrava();
-const logoutHandler = () => {
-    appStore.setIsAuth(false);
-    appStore.setActivities([]);
-
-    logout();
-
-    return navigateTo('/login', { redirectCode: 302 })
+const logoutBusy = ref(false);
+const logoutError = ref("");
+const logoutHandler = async (disconnectStrava = false) => {
+    if (logoutBusy.value) return;
+    if (disconnectStrava && !window.confirm("Revoke this app's access to your Strava account and log out? Signing in again will require authorization. To log out without disconnecting, use the Log out button.")) return;
+    logoutBusy.value = true;
+    logoutError.value = "";
+    try {
+        const result = await logout({ disconnectStrava });
+        if (!result.success) logoutError.value = result.error ?? "Logout failed.";
+    } finally {
+        logoutBusy.value = false;
+    }
 };
 </script>
 

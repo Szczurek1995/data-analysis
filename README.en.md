@@ -1,0 +1,109 @@
+# Data Analysis — Strava activity analysis
+
+[Polski](README.md) · [English](README.en.md)
+
+A local app for downloading and analyzing Strava activities, built with Nuxt 4 and TypeScript. Firestore stores the data, and Google Gemini generates training plans.
+
+The interface, messages, and calendar are in English. Gemini analyses and training plans remain in Polish. README documentation is available in both languages; the detailed Firebase setup guide is in English.
+
+## Overview
+
+- **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript.
+- **Integrations:** Strava API (OAuth), Google Gemini, Firebase Authentication, and Firestore.
+- **Runtime:** local only, with the server listening on `127.0.0.1`; Firestore stores data in the cloud.
+- **Data:** the browser can directly access only its own account's data. `localStorage` is used to import legacy history.
+
+## Requirements
+
+- Node.js >= 24.12 and npm.
+- A Strava account and a registered app (Client ID + Client Secret).
+- A Google Gemini API key to generate analyses.
+- A Firebase project with Authentication and Firestore, or local emulators.
+- Java 21+ to run Firebase emulators.
+
+## Quick start
+
+1. Install dependencies:
+
+   ```powershell
+   npm install
+   ```
+
+2. Create `.env` if it does not already exist, then fill in its values:
+
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+
+3. Configure Firebase and deploy rules following [FIREBASE.md](FIREBASE.md), or run the emulators described there.
+
+4. Start the app:
+
+   ```powershell
+   npm run dev
+   ```
+
+5. Open http://localhost:3000 and sign in with Strava.
+
+For a production build on the same computer, run `npm run build`, then `npm start`. Keep `node_modules` alongside the build. Firebase Hosting and Cloud Functions are not required.
+
+## Environment variables
+
+The complete template is in [.env.example](.env.example).
+
+- `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` — private Strava credentials.
+- `GEMINI_API_KEY` — private Gemini key.
+- `NUXT_PUBLIC_APP_URL=http://localhost:3000` — app and OAuth callback URL.
+- `NITRO_HOST=127.0.0.1`, `NITRO_PORT=3000` — local server address.
+- `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` — public Firebase Web configuration.
+- `NUXT_PUBLIC_FIREBASE_USE_EMULATORS` — `false` for the cloud, `true` for emulators.
+- `NUXT_FIREBASE_SERVICE_ACCOUNT_PATH` — path to a private service account JSON outside the repository; not required with emulators.
+
+Get Strava credentials from your [Strava API settings](https://www.strava.com/settings/api). Set the Callback Domain to `localhost` for the local app. Configure your Gemini key in Google AI Studio.
+
+Never commit `.env` or the service account key, or send them to the browser.
+
+## Scripts
+
+- `npm run dev` — development mode.
+- `npm run build` — build the app.
+- `npm start` — local production server using `.env` configuration.
+- `npm run preview` — preview the build.
+- `npm test` — unit tests.
+- `npm run typecheck` — type checking.
+- `npm run lint` — project linting.
+- `npm run emulators` — Authentication and Firestore emulators.
+- `npm run test:emulators` — integration tests with emulators.
+
+The app requires a Nuxt server for OAuth and Gemini analysis; a static build alone cannot replace that server.
+
+## Features
+
+- Strava login, with separate logout and account disconnection.
+- Activity table with filtering, pagination, and a choice of 20/50/75/100 records per page.
+- Calendar view and weekly distance summaries.
+- Synchronization of every page of new activities and refresh of a selected number of older records without duplicates.
+- Polish Gemini analyses and training plans, with HTML sanitization.
+- Persistent Firestore activity and analysis history, plus retryable imports of legacy `localStorage` history.
+
+## Repository structure
+
+- `app/` — components, pages, and composables.
+- `app/utils/` — helpers, types, and Pinia state.
+- `server/api/` — Strava, Firebase, and Gemini endpoints.
+- `server/utils/` — authentication, pagination, and analysis quota.
+- `tests/` — unit and integration tests.
+- `public/` — public assets.
+- `FIREBASE.md` — cloud and emulator setup, and the data model.
+
+## Troubleshooting
+
+- **Strava authorization:** check `NUXT_PUBLIC_APP_URL`, the Callback Domain, and the account used to sign in.
+- **Athlete limit:** check Strava API settings. Local logout does not revoke authorization; use **Disconnect Strava account** for that.
+- **Firebase:** check `.env` configuration, server credentials, and deployed rules. Do not open the database to everyone.
+- **Write failures:** retry the operation. The sync date advances only after confirmed writes.
+- **Installation failures:** check your Node.js version and npm error message; do not delete your existing `.env` or local data backups.
+
+## License
+
+This project is private.

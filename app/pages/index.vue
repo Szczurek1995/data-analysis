@@ -3,27 +3,31 @@
         <div class="flex items-center justify-between gap-4 flex-wrap">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Activities</h2>
             <div class="flex flex-wrap gap-4 justify-start mb-4 mt-3">
-                <Button v-if="lastSync" variant="outline" :disabled="loading" @click="restartLastSyncDate()">
-                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer"/>
-                    Restart the last sync date
+                <Button variant="outline" :disabled="loading || !data.ready.value" @click="openHistoryDownload()">
+                    <Icon icon="radix-icons:reload" class="size-4 cursor-pointer" />
+                    Refresh older activities
                 </Button>
                 <Dialog v-model:open="dialogOpen">
                     <DialogTrigger v-if="activities.length > 0" as-child>
-                        <Button variant="outline">
-                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
-                            Download activities
+                        <Button variant="outline" :disabled="loading || !data.ready.value" @click="historyMode = false">
+                            <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
+                            Sync new activities
                         </Button>
                     </DialogTrigger>
                     <DialogContent class="sm:max-w-[425px]">
                         <DialogHeader>
-                            <DialogTitle>Download activities</DialogTitle>
+                            <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}</DialogTitle>
                         </DialogHeader>
                         <div class="grid gap-4">
-                            <div class="grid gap-3">
+                            <p v-if="!historyMode" class="text-sm">
+                                Download all activities since the last sync. The first sync downloads your entire available history.
+                            </p>
+                            <div v-else class="grid gap-3">
+                                <p class="text-sm">Refresh the selected number of your most recent activities, including saved records. Your sync date and remaining history will not change.</p>
                                 <Label for="quantity">Number of activities</Label>
                                 <Input
-id="quantity" v-model="form.quantity" type="number" name="quantity"
-                                    default-value="1" />
+                                    id="quantity" v-model="form.quantity" type="number" name="quantity"
+                                    min="1" max="10000" step="1" />
                             </div>
                         </div>
                         <DialogFooter>
@@ -32,9 +36,9 @@ id="quantity" v-model="form.quantity" type="number" name="quantity"
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit" :disabled="loading || form.quantity <= 0" @click="downloadActivities">
+                            <Button type="submit" :disabled="loading || !data.ready.value || (historyMode && !validQuantity)" @click="downloadActivities">
                                 <Spinner v-if="loading" />
-                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"/>
+                                <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
                                 Download
                             </Button>
                         </DialogFooter>
@@ -47,9 +51,9 @@ id="quantity" v-model="form.quantity" type="number" name="quantity"
             No activity, download from strava.
 
             <div class="mt-5">
-                <Button variant="outline" @click="dialogOpen = true">
-                    <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
-                    Download activities
+                <Button variant="outline" :disabled="loading || !data.ready.value" @click="historyMode = false; dialogOpen = true">
+                    <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
+                    Sync activities
                 </Button>
             </div>
         </div>
@@ -75,30 +79,33 @@ import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
 
 const appStore = useAppStore()
-const { setActivities } = useAppStore();
+const data = useFirestoreData();
 const { fetchActivities } = useStrava();
 const { activities } = storeToRefs(appStore);
-const { setNewData } = appStore;
 const { toast } = useToast();
 
 const loading = ref(false);
-const lastSync = useCookie("strava_last_sync");
+const historyMode = ref(false);
 const dialogOpen = ref(false);
 const form = ref({
     quantity: 100
 });
+const validQuantity = computed(() => Number.isSafeInteger(Number(form.value.quantity)) && Number(form.value.quantity) >= 1 && Number(form.value.quantity) <= 10000);
 
 definePageMeta({
     layout: 'default'
 })
 
-const restartLastSyncDate = () => {
-    lastSync.value = null
+const openHistoryDownload = () => {
+    historyMode.value = true;
+    dialogOpen.value = true;
 }
 
 const downloadActivities = async () => {
+    if (!data.ready.value || loading.value || (historyMode.value && !validQuantity.value)) return;
+    const refreshingHistory = historyMode.value;
     loading.value = true
-    const res = await fetchActivities({ page: 1, per_page: form.value.quantity || 50 })
+    const res = await fetchActivities({ mode: refreshingHistory ? "history" : "sync", quantity: Number(form.value.quantity) })
 
     if (res.error) {
         const error = res.error;
@@ -109,7 +116,7 @@ const downloadActivities = async () => {
             errorMsg = 'Session expired. Please log in again.';
         } else if (statusCode === 429) {
             errorMsg = 'Rate limit exceeded. Please try again later.';
-        } else if (statusCode >= 500) {
+        } else if ((statusCode ?? 0) >= 500) {
             errorMsg = 'Strava service is temporarily unavailable.';
         }
 
@@ -125,32 +132,29 @@ const downloadActivities = async () => {
 
     if (res.data && res.data.length > 0) {
         try {
-            setActivities(res.data);
-            localStorage.setItem('strava_activities', JSON.stringify(res.data))
-            setNewData(true);
+            await data.saveActivities(res.data, { advanceSync: !refreshingHistory });
 
             toast({
-                title: "Activities downloaded",
-                description: `Successfully loaded ${res.data.length} activities.`,
+                title: refreshingHistory ? "History refreshed" : "Sync complete",
+                description: `Saved ${res.data.length} activities.`,
                 variant: "success",
             });
 
             loading.value = false;
             dialogOpen.value = false;
-            form.value.quantity = 0;
             return navigateTo('/', { redirectCode: 302 })
-        } catch (e) {
+        } catch {
             toast({
                 title: "Storage error",
-                description: "Failed to save activities to local storage.",
+                description: "Could not save activities to Firestore. Please download them again.",
                 variant: "error",
             });
             loading.value = false;
         }
     } else {
         toast({
-            title: "No new activities",
-            description: "No activities found. Try resetting the last sync date first.",
+            title: "No activities to download",
+            description: refreshingHistory ? "Strava returned no activities." : "No activities were found to sync.",
             variant: "default",
         });
         loading.value = false;

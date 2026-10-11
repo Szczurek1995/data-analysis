@@ -6,6 +6,9 @@ export default defineNuxtConfig({
   },
 
   devtools: { enabled: true },
+  devServer: { host: "127.0.0.1" },
+  // Local installation keeps node_modules; a portable deployment bundle is unnecessary.
+  nitro: { externals: { trace: false } },
   compatibilityDate: "2025-07-15",
 
   modules: [
@@ -34,7 +37,7 @@ export default defineNuxtConfig({
         },
       ],
       htmlAttrs: {
-        lang: "pl",
+        lang: "en",
       },
     },
   },
@@ -46,9 +49,17 @@ export default defineNuxtConfig({
     stravaClientId: process.env.STRAVA_CLIENT_ID,
     stravaClientSecret: process.env.STRAVA_CLIENT_SECRET,
     googleApiKey: process.env.GEMINI_API_KEY,
+    firebaseServiceAccountPath: "",
     // public
     public: {
       appUrl: process.env.NUXT_PUBLIC_APP_URL || "http://localhost:3000",
+      firebase: {
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        appId: "",
+        useEmulators: false,
+      },
     },
   },
 });

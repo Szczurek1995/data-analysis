@@ -1,27 +1,7 @@
-import { ensureValidStravaToken } from "../../utils/strava-token";
-import { createLogger } from "../../utils/logger";
+import { clearStravaSession } from "../../utils/strava-session";
 
-const log = createLogger("strava-logout");
-
-export default defineEventHandler(async (event) => {
-  try {
-    // Ensure valid token before deauthorizing
-    const { accessToken } = await ensureValidStravaToken(event);
-
-    await $fetch("https://www.strava.com/oauth/deauthorize", {
-      method: "POST",
-      body: { access_token: accessToken },
-    });
-  } catch (e: any) {
-    // If token refresh fails, we still want to clear local cookies
-    log.error("Deauthorize failed", { message: e?.message });
-  }
-
-  // Always clear cookies regardless of deauthorize success
-  deleteCookie(event, "strava_access_token", { path: "/" });
-  deleteCookie(event, "strava_refresh_token", { path: "/" });
-  deleteCookie(event, "strava_expires_at", { path: "/" });
-  deleteCookie(event, "strava_last_sync", { path: "/" });
-
+// Logging out does not revoke the athlete's authorization.
+export default defineEventHandler((event) => {
+  clearStravaSession(event);
   return { success: true };
 });

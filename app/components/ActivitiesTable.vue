@@ -105,7 +105,7 @@ v-if="column.show" :width="column.width"
                         </tr>
                     </thead>
                     <tbody>
-                        <template v-for="(items, weekKey, index) in grouped" :key=" weekKey">
+                        <template v-for="(items, weekKey, index) in paginatedGrouped" :key="weekKey">
                             <template v-for="(act, indexInner) in items" :key="act.id">
                                 <tr>
                                     <td
@@ -172,13 +172,13 @@ stroke-linecap="round" stroke-linejoin="round"
 v-if="showColumnHr(ColumnsHr.LP)"
                                         class="px-2 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ items.length - indexInner }}
+                                        {{ activityNumbers.get(act.id) }}
                                     </td>
                                     <td
 v-if="showColumnHr(ColumnsHr.DATE)"
                                         class="px-4 py-2 border-b border-white/10"
                                         :class="{ 'bg-gray-100 dark:bg-slate-950/40': index % 2 === 0 }">
-                                        {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
+                                        {{ new Date(act.start_date).toLocaleDateString('en-GB', {
                                             year: 'numeric',
                                             month: '2-digit',
                                             day: '2-digit'
@@ -237,6 +237,16 @@ v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
                     </tbody>
                 </table>
             </div>
+            <ListPagination
+                v-model:page-size="pageSize"
+                :current-page="currentPage"
+                :total-items="activities.length"
+                aria-label="Activity pagination"
+                items-label="activities"
+                page-size-label="Activities per page:"
+                class="mt-4"
+                @update:current-page="goToPage"
+            />
         </div>
     </div>
 </template>
@@ -245,6 +255,8 @@ v-if="showColumnHr(ColumnsHr.ELEV_GAIN)"
 import { ColumnsHr, ColumnsHrLabels, type ActivityModel, type ActivityTypeWithCount, type WeekBucket, type TableColumnsHr } from '../utils/types/types';
 import { calculatePace, distanceComputed } from '../utils/ui/index';
 import { useAppStore } from '~/utils/stores/app';
+import ListPagination from '~/components/ListPagination.vue';
+import { usePagination } from '~/composables/usePagination';
 import {
     Select,
     SelectContent,
@@ -302,6 +314,20 @@ const activities = computed(() => {
 });
 
 const grouped = computed(() => groupByWeek(activities.value));
+const orderedActivities = computed(() => Object.values(grouped.value).flat());
+const { pageSize, currentPage, pageItems, goToPage } = usePagination(orderedActivities);
+const paginatedGrouped = computed(() => {
+    const buckets = groupByWeek(pageItems.value);
+    // Weekly totals and progress always use the complete filtered history.
+    for (const [key, bucket] of Object.entries(buckets)) {
+        bucket.summary = grouped.value[key]!.summary;
+    }
+    return buckets;
+});
+const activityNumbers = computed(() => new Map(
+    Object.values(grouped.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
+));
+watch(selectedType, () => goToPage(1));
 const activityTypes = computed(() => getActivityTypes());
 
 const allEditableSelected = computed(() =>
@@ -352,7 +378,7 @@ function groupByWeek(activities: ActivityModel[]) {
 
     Object.values(grouped).forEach((bucket) => {
         Object.keys(bucket.summary).forEach((type) => {
-            if (bucket.summary[type] === 0) delete bucket.summary[type];
+            if (bucket.summary[type] === 0) Reflect.deleteProperty(bucket.summary, type);
         });
     });
 

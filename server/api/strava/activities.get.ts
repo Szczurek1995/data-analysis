@@ -1,66 +1,47 @@
-import { ensureValidStravaToken } from "../../utils/strava-token";
-import { validateNumber, collectErrors } from "../../utils/validation";
-import { getSecureCookieOptions } from "../../utils/cookie-options";
+import { requireStravaUser } from "../../utils/strava-user";
+import { collectActivityPages } from "../../utils/strava-pagination";
+import { firebaseAdmin } from "../../utils/firebase";
+import { $fetch as fetchExternal } from "ofetch";
+import type { ActivityModel } from "~/utils/types/types";
 
 export default defineEventHandler(async (event) => {
   // Automatically refreshes token if expired
-  const { accessToken } = await ensureValidStravaToken(event);
+  const { accessToken, uid } = await requireStravaUser(event);
 
   const query = getQuery(event);
 
-  // --- Validate query parameters ---
-  const errors = collectErrors([
-    validateNumber(query.page, "page", { min: 1, max: 1000 }),
-    validateNumber(query.per_page, "per_page", { min: 1, max: 200 }),
-  ]);
-
-  if (errors.length > 0) {
-    return sendError(
-      event,
-      createError({
-        statusCode: 400,
-        statusMessage: "Invalid query parameters",
-        data: { errors },
-      })
-    );
+  const mode = query.mode ?? "sync";
+  const quantity = Number(query.quantity ?? 100);
+  if ((mode !== "sync" && mode !== "history")
+    || (mode === "history" && (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000))) {
+    throw createError({ statusCode: 400, statusMessage: "Invalid synchronization parameters" });
   }
-
-  const page = Number(query.page || 1);
-  const per_page = Math.min(Number(query.per_page || 50), 200);
-
-  const lastSync = getCookie(event, "strava_last_sync");
+  const sync = await firebaseAdmin().db.doc(`users/${uid}/settings/sync`).get();
+  const lastSync = sync.data()?.lastSync;
   let after = "";
 
-  if (lastSync) {
+  if (mode === "sync" && lastSync) {
     const timestamp = Math.floor(new Date(lastSync).getTime() / 1000);
     // Validate that the timestamp is reasonable (after year 2000)
     if (Number.isFinite(timestamp) && timestamp > 946684800) {
-      after = `&after=${timestamp}`;
+      // Include the boundary second; IDs make this overlap idempotent.
+      after = `&after=${timestamp - 1}`;
     }
   }
 
-  const url = `https://www.strava.com/api/v3/athlete/activities?page=${page}&per_page=${per_page}${after}`;
+  // Freeze the upper bound so newly uploaded activities do not shift later pages.
+  const before = Math.floor(Date.now() / 1000) + 1;
+  setHeader(event, "Cache-Control", "no-store");
 
   try {
-    const activities: any[] = await $fetch(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (activities && activities.length > 0) {
-      const newest = activities[0]?.start_date;
-      if (newest) {
-        setCookie(event, "strava_last_sync", newest, getSecureCookieOptions({
-          httpOnly: false,
-        }));
-      }
-    }
-
-    return activities;
-  } catch (e: any) {
+    return await collectActivityPages((page, perPage) =>
+      fetchExternal<ActivityModel[]>(
+        `https://www.strava.com/api/v3/athlete/activities?page=${page}&per_page=${perPage}&before=${before}${after}`,
+        { headers: { Authorization: `Bearer ${accessToken}` }, timeout: 30000, retry: 0 },
+      ), mode === "history" ? quantity : undefined);
+  } catch (e: unknown) {
     // Handle Strava API errors gracefully
-    const statusCode = e?.response?.status || 500;
+    const statusCode = (e as { response?: { status?: number } } | null)?.response?.status || 500;
 
     if (statusCode === 401) {
       throw createError({

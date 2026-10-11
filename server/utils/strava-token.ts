@@ -58,6 +58,7 @@ export async function ensureValidStravaToken(
     deleteCookie(event, "strava_refresh_token", { path: "/" });
     deleteCookie(event, "strava_expires_at", { path: "/" });
     deleteCookie(event, "strava_last_sync", { path: "/" });
+    deleteCookie(event, "strava_oauth_state", { path: "/" });
 
     throw createError({
       statusCode: 401,

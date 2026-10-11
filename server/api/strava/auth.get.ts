@@ -1,14 +1,14 @@
-import type { H3Event} from "h3";
+import type { H3Event } from "h3";
 import { sendRedirect } from "h3";
+import { randomUUID } from "node:crypto";
+import { getSecureCookieOptions } from "../../utils/cookie-options";
 
 export default defineEventHandler(async (event: H3Event) => {
   const config = useRuntimeConfig();
-  const clientId = config.stravaClientId;
-  const redirectUri = `${config.public.appUrl}/api/strava/callback`;
-  const scope = "activity:read_all,profile:read_all";
-  const url = `https://www.strava.com/oauth/authorize?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(
-    redirectUri
-  )}&approval_prompt=auto&scope=${encodeURIComponent(scope)}`;
+  const state = randomUUID();
+  setCookie(event, "strava_oauth_state", state, getSecureCookieOptions({ maxAge: 600 }));
 
+  const redirectUri = `${config.public.appUrl}/api/strava/callback`;
+  const url = `https://www.strava.com/oauth/authorize?client_id=${config.stravaClientId}&response_type=code&state=${encodeURIComponent(state)}&redirect_uri=${encodeURIComponent(redirectUri)}&approval_prompt=auto&scope=${encodeURIComponent("activity:read_all,profile:read_all")}`;
   return sendRedirect(event, url, 302);
 });

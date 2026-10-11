@@ -35,7 +35,7 @@ v-if="activityCount[formatDate(date)]"
                                 {{ index + 1 }}
                             </td>
                             <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b">
-                                {{ new Date(act.start_date).toLocaleDateString('pl-PL', {
+                                {{ new Date(act.start_date).toLocaleDateString('en-GB', {
                                     year: 'numeric',
                                     month: '2-digit',
                                     day: '2-digit'
@@ -88,7 +88,7 @@ import { calculatePace, distanceComputed } from '../utils/ui/index';
 const appStore = useAppStore();
 const { activities } = storeToRefs(appStore);
 
-const selectedDate = ref<DateValue>(today(getLocalTimeZone()))
+const selectedDate = shallowRef<DateValue>(today(getLocalTimeZone()))
 
 const formatDate = (d: DateValue): string =>
     `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`

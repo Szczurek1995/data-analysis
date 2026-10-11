@@ -1,103 +1,108 @@
 # Data Analysis — analiza aktywności Strava
 
-Krótka aplikacja webowa do pobierania i analizowania aktywności ze Strava, z opcją analizy wspomaganej AI (Google Gemini / OpenAI). Projekt oparty na Nuxt 4 i TypeScript.
+[Polski](README.md) · [English](README.en.md)
+
+Lokalna aplikacja do pobierania i analizowania aktywności ze Strava, oparta na Nuxt 4 i TypeScript. Dane są przechowywane w Firestore, a plany treningowe generuje Google Gemini.
+
+Interfejs, komunikaty i kalendarz są po angielsku. Analizy i plany treningowe Gemini pozostają po polsku. Dokumentacja README jest dostępna w dwóch wersjach językowych; szczegółowa instrukcja Firebase jest po angielsku.
 
 ## Najważniejsze informacje
 
-- **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript
-- **Integracje:** Strava API (OAuth), Google Gemini (opcjonalnie OpenAI)
-- **Cel:** Przegląd, filtrowanie i analiza aktywności sportowych z konta Strava
+- **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript.
+- **Integracje:** Strava API (OAuth), Google Gemini, Firebase Authentication i Firestore.
+- **Uruchomienie:** wyłącznie lokalnie, serwer nasłuchuje na `127.0.0.1`; Firestore przechowuje dane w chmurze.
+- **Dane:** przeglądarka ma bezpośredni dostęp wyłącznie do danych swojego konta. `localStorage` służy do importu dawnej historii.
 
 ## Wymagania
 
-- Node.js >= 18
-- npm lub yarn
-- Konto Strava i zarejestrowana aplikacja (Client ID + Client Secret)
-- Klucz API do Google Gemini (opcjonalnie OpenAI)
+- Node.js >= 24.12 i npm.
+- Konto Strava i zarejestrowana aplikacja (Client ID + Client Secret).
+- Klucz API Google Gemini do generowania analiz.
+- Projekt Firebase z Authentication i Firestore albo lokalne emulatory.
+- Java 21+ do uruchamiania emulatorów Firebase.
 
-## Szybkie uruchomienie (development)
+## Szybkie uruchomienie
 
 1. Zainstaluj zależności:
 
-```bash
-npm install
-# lub
-yarn install
-```
+   ```powershell
+   npm install
+   ```
 
-2. Skopiuj przykładowy plik środowiskowy i uzupełnij wartości:
+2. Utwórz `.env`, jeżeli jeszcze nie istnieje, i uzupełnij jego wartości:
 
-```bash
-cp .env.example .env
-```
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
 
-3. Uruchom aplikację:
+3. Skonfiguruj Firebase i opublikuj reguły zgodnie z [FIREBASE.md](FIREBASE.md) lub uruchom emulatory opisane w tym pliku.
 
-```bash
-npm run dev
-# lub
-yarn dev
-```
+4. Uruchom aplikację:
 
-Domyślnie aplikacja działa pod: http://localhost:3000
+   ```powershell
+   npm run dev
+   ```
+
+5. Otwórz http://localhost:3000 i zaloguj się przez Strava.
+
+Wersja produkcyjna na tym samym komputerze: `npm run build`, następnie `npm start`. Zachowaj `node_modules` obok buildu. Firebase Hosting ani Cloud Functions nie są potrzebne.
 
 ## Zmienne środowiskowe
 
-Uzupełnij `.env` w katalogu projektu:
+Pełny szablon znajduje się w [.env.example](.env.example).
 
-Wymagane:
+- `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` — prywatne poświadczenia Strava.
+- `GEMINI_API_KEY` — prywatny klucz Gemini.
+- `NUXT_PUBLIC_APP_URL=http://localhost:3000` — adres aplikacji i callbacku OAuth.
+- `NITRO_HOST=127.0.0.1`, `NITRO_PORT=3000` — lokalny adres serwera.
+- `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` — publiczna konfiguracja Firebase Web.
+- `NUXT_PUBLIC_FIREBASE_USE_EMULATORS` — `false` dla chmury, `true` dla emulatorów.
+- `NUXT_FIREBASE_SERVICE_ACCOUNT_PATH` — ścieżka do prywatnego JSON konta serwisowego poza repozytorium; nie jest potrzebny w emulatorach.
 
-```
-STRAVA_CLIENT_ID=your_strava_client_id
-STRAVA_CLIENT_SECRET=your_strava_client_secret
-```
+Poświadczenia Strava uzyskasz w [ustawieniach API Strava](https://www.strava.com/settings/api). Dla lokalnej aplikacji ustaw Callback Domain na `localhost`. Klucz Gemini skonfiguruj w Google AI Studio.
 
-AI (Google Gemini lub OpenAI):
-
-```
-GEMINI_API_KEY=your_gemini_api_key
-```
-
-Opcjonalne:
-
-```
-NUXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-Jak uzyskać klucze:
-
-- Strava: https://www.strava.com/settings/api — utwórz aplikację, ustaw Callback Domain na `localhost` dla developmentu
-- Google Gemini: https://makersuite.google.com/app/apikey
+Nie umieszczaj `.env` ani klucza konta serwisowego w repozytorium i nie wysyłaj ich do przeglądarki.
 
 ## Skrypty
 
-- `npm run dev` — tryb developerski
-- `npm run build` — budowanie aplikacji
-- `npm run preview` — podgląd builda
-- `npm run generate` — generowanie statycznej wersji
+- `npm run dev` — tryb developerski.
+- `npm run build` — build aplikacji.
+- `npm start` — lokalny serwer produkcyjny z konfiguracją `.env`.
+- `npm run preview` — podgląd buildu.
+- `npm test` — testy jednostkowe.
+- `npm run typecheck` — kontrola typów.
+- `npm run lint` — lint projektu.
+- `npm run emulators` — emulatory Authentication i Firestore.
+- `npm run test:emulators` — testy integracyjne z emulatorami.
 
-## Struktura repo (wybrane katalogi)
-
-- `app/` — komponenty, widoki, composables
-- `server/api/` — endpointy serwera (Strava, analiza)
-- `utils/` — pomocnicze funkcje i typy
-- `public/` — zasoby publiczne
-
-Pełna struktura znajduje się w repozytorium.
+Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna nie zastępuje tego serwera.
 
 ## Funkcjonalności
 
-- Logowanie przez Strava (OAuth)
-- Przegląd listy aktywności: tabela, kalendarz, wykresy
-- Filtrowanie po typie aktywności
-- Analiza aktywności z użyciem AI (Google Gemini / OpenAI)
-- Cache lokalny aktywności (localStorage)
+- Logowanie przez Strava oraz osobne wylogowanie i odłączenie konta.
+- Tabela aktywności z filtrowaniem, paginacją i wyborem 20/50/75/100 rekordów na stronę.
+- Widok kalendarza i podsumowania tygodniowych dystansów.
+- Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
+- Polskie analizy i plany treningowe Gemini, z sanitizacją HTML.
+- Trwała historia aktywności i analiz w Firestore oraz ponawialny import dawnej historii `localStorage`.
 
-## Debugowanie i najczęstsze problemy
+## Struktura repozytorium
 
-- Problem z autoryzacją Strava: sprawdź `NUXT_PUBLIC_APP_URL` i Callback Domain w ustawieniach aplikacji Strava
-- Brak kluczy API: upewnij się, że `.env` zawiera wymagane wartości
-- Problemy z instalacją zależności: spróbuj usunąć `node_modules` i `package-lock.json`, a następnie ponownie `npm install`
+- `app/` — komponenty, widoki i composables.
+- `app/utils/` — funkcje pomocnicze, typy i stan Pinia.
+- `server/api/` — endpointy Strava, Firebase i Gemini.
+- `server/utils/` — uwierzytelnianie, stronicowanie i limit analiz.
+- `tests/` — testy jednostkowe i integracyjne.
+- `public/` — zasoby publiczne.
+- `FIREBASE.md` — konfiguracja chmury, emulatorów i model danych.
+
+## Najczęstsze problemy
+
+- **Autoryzacja Strava:** sprawdź `NUXT_PUBLIC_APP_URL`, Callback Domain oraz konto użyte do logowania.
+- **Limit sportowców:** sprawdź ustawienia API Strava. Wylogowanie lokalne nie cofa autoryzacji; służy do tego **Disconnect Strava account**.
+- **Firebase:** sprawdź konfigurację `.env`, poświadczenia serwera i wdrożenie reguł. Nie otwieraj bazy dla wszystkich.
+- **Błąd zapisu:** ponów operację. Data synchronizacji przesuwa się dopiero po potwierdzonym zapisie.
+- **Błąd instalacji:** sprawdź wersję Node.js i komunikat npm; nie usuwaj istniejącego `.env` ani kopii lokalnych danych.
 
 ## Licencja
 

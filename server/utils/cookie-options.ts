@@ -1,4 +1,5 @@
-import type { CookieSerializeOptions } from "h3";
+import type { setCookie } from "h3";
+type CookieSerializeOptions = NonNullable<Parameters<typeof setCookie>[3]>;
 
 /**
  * Returns secure cookie options based on the current environment.
@@ -11,7 +12,7 @@ export function getSecureCookieOptions(
 
   return {
     httpOnly: true,
-    secure: isProduction,
+    secure: isProduction && (process.env.NUXT_PUBLIC_APP_URL ?? "http://localhost:3000").startsWith("https://"),
     sameSite: "lax",
     path: "/",
     ...overrides,

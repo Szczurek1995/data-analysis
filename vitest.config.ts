@@ -5,10 +5,11 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    exclude: ["tests/firebase/**", "**/node_modules/**", "**/.nuxt/**", "**/.output/**"],
   },
   resolve: {
     alias: {
-      "~": resolve(__dirname, "."),
+      "~": resolve(__dirname, "app"),
       "@": resolve(__dirname, "app"),
     },
   },

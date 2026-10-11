@@ -1,11 +1,15 @@
 <template>
     <div class="container w-full max-w-none">
+        <div v-if="pendingAnalysis" class="p-3 border rounded mb-4">
+            <p>The analysis was generated but has not been saved to Firestore.</p>
+            <Button :disabled="loading" @click="retrySave">Retry save</Button>
+        </div>
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
             <Dialog v-model:open="dialogOpen">
                 <DialogTrigger as-child>
                     <Button v-if="appStore.activities.length" variant="outline">
-                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer"/>
+                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
                         Generate analysis
                     </Button>
                 </DialogTrigger>
@@ -20,51 +24,30 @@
                         <div class="grid gap-3">
                             <Label for="distance">Distance</Label>
                             <div class="flex flex-wrap gap-2">
-                                <Button
-                                    v-for="preset in DISTANCE_PRESETS"
-                                    :key="preset.value"
-                                    :variant="form.distance === preset.value ? 'default' : 'outline'"
-                                    size="sm"
-                                    type="button"
-                                    :disabled="loading"
-                                    class="text-xs"
-                                    @click="form.distance = preset.value; form.customDistance = ''"
-                                >
+                                <Button v-for="preset in DISTANCE_PRESETS" :key="preset.value"
+                                    :variant="form.distance === preset.value ? 'default' : 'outline'" size="sm"
+                                    type="button" :disabled="loading" class="text-xs"
+                                    @click="form.distance = preset.value; form.customDistance = ''">
                                     {{ preset.label }}
                                 </Button>
-                                <Button
-                                    :variant="form.distance === 'custom' ? 'default' : 'outline'"
-                                    size="sm"
-                                    type="button"
-                                    :disabled="loading"
-                                    class="text-xs"
-                                    @click="form.distance = 'custom'"
-                                >
+                                <Button :variant="form.distance === 'custom' ? 'default' : 'outline'" size="sm"
+                                    type="button" :disabled="loading" class="text-xs" @click="form.distance = 'custom'">
                                     Custom
                                 </Button>
                             </div>
-                            <Input
-                                v-if="form.distance === 'custom'"
-                                id="customDistance"
-                                v-model="form.customDistance"
-                                type="text"
-                                name="customDistance"
-                                placeholder="e.g. 15km, 30km"
-                                :disabled="loading"
-                                class="mt-1"
-                            />
+                            <Input v-if="form.distance === 'custom'" id="customDistance" v-model="form.customDistance"
+                                type="text" name="customDistance" placeholder="e.g. 15km, 30km" :disabled="loading"
+                                class="mt-1" />
                         </div>
                         <div class="grid gap-3">
                             <Label for="days">Days a week</Label>
-                            <Input
-id="days" v-model="form.days" type="number" name="days" default-value="1" :max="7"
+                            <Input id="days" v-model="form.days" type="number" name="days" default-value="1" :max="7"
                                 :min="1" :disabled="form.daysAISuggestion || loading" />
                         </div>
                         <div class="grid gap-3">
                             <div class="flex items-start gap-3">
-                                <Checkbox
-id="daysAISuggestion" v-model="form.daysAISuggestion"
-                                    :default-value="false" :disabled="loading"/>
+                                <Checkbox id="daysAISuggestion" v-model="form.daysAISuggestion" :default-value="false"
+                                    :disabled="loading" />
                                 <div class="grid">
                                     <Label for="daysAISuggestion">Days a week - AI Suggestion</Label>
                                     <p class="text-muted-foreground text-sm mt-1">
@@ -77,16 +60,10 @@ id="daysAISuggestion" v-model="form.daysAISuggestion"
                             <Label>Training days</Label>
                             <p class="text-muted-foreground text-xs -mt-1">Select which days you want to train</p>
                             <div class="flex flex-wrap gap-2">
-                                <Button
-                                    v-for="day in WEEKDAYS"
-                                    :key="day.value"
-                                    :variant="form.selectedDays.includes(day.value) ? 'default' : 'outline'"
-                                    size="sm"
-                                    type="button"
-                                    :disabled="loading"
-                                    class="text-xs px-2.5"
-                                    @click="toggleDay(day.value)"
-                                >
+                                <Button v-for="day in WEEKDAYS" :key="day.value"
+                                    :variant="form.selectedDays.includes(day.value) ? 'default' : 'outline'" size="sm"
+                                    type="button" :disabled="loading" class="text-xs px-2.5"
+                                    @click="toggleDay(day.value)">
                                     {{ day.short }}
                                 </Button>
                             </div>
@@ -94,16 +71,10 @@ id="daysAISuggestion" v-model="form.daysAISuggestion"
                         <div v-if="form.selectedDays.length > 0" class="grid gap-3">
                             <Label>Long run day</Label>
                             <div class="flex flex-wrap gap-2">
-                                <Button
-                                    v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
-                                    :key="day.value"
-                                    :variant="form.longRunDay === day.value ? 'default' : 'outline'"
-                                    size="sm"
-                                    type="button"
-                                    :disabled="loading"
-                                    class="text-xs px-2.5"
-                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value"
-                                >
+                                <Button v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
+                                    :key="day.value" :variant="form.longRunDay === day.value ? 'default' : 'outline'"
+                                    size="sm" type="button" :disabled="loading" class="text-xs px-2.5"
+                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value">
                                     {{ day.short }}
                                 </Button>
                             </div>
@@ -111,16 +82,10 @@ id="daysAISuggestion" v-model="form.daysAISuggestion"
                         <div class="grid gap-3">
                             <Label>Training goal</Label>
                             <div class="flex flex-wrap gap-2">
-                                <Button
-                                    v-for="goal in TRAINING_GOALS"
-                                    :key="goal.value"
-                                    :variant="form.trainingGoal === goal.value ? 'default' : 'outline'"
-                                    size="sm"
-                                    type="button"
-                                    :disabled="loading"
-                                    class="text-xs"
-                                    @click="form.trainingGoal = goal.value"
-                                >
+                                <Button v-for="goal in TRAINING_GOALS" :key="goal.value"
+                                    :variant="form.trainingGoal === goal.value ? 'default' : 'outline'" size="sm"
+                                    type="button" :disabled="loading" class="text-xs"
+                                    @click="form.trainingGoal = goal.value">
                                     {{ goal.label }}
                                 </Button>
                             </div>
@@ -131,8 +96,7 @@ id="daysAISuggestion" v-model="form.daysAISuggestion"
                             </Label>
                             <Popover>
                                 <PopoverTrigger as-child>
-                                    <Button
-variant="outline"
+                                    <Button variant="outline"
                                         :class="cn('w-[240px] justify-start text-left font-normal', !form.date && 'text-muted-foreground')"
                                         :disabled="loading">
                                         <CalendarIcon />
@@ -141,10 +105,10 @@ variant="outline"
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent class="w-auto p-0" align="start">
-                                    <Calendar
-v-model="form.date" :default-placeholder="defaultPlaceholder"
+                                    <Calendar :model-value="form.date ?? undefined" :default-placeholder="defaultPlaceholder"
+                                        @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }"
                                         layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                        :week-starts-on="1"/>
+                                        :week-starts-on="1" />
                                 </PopoverContent>
                             </Popover>
                         </div>
@@ -152,8 +116,7 @@ v-model="form.date" :default-placeholder="defaultPlaceholder"
                             <Label for="description">
                                 Description / Instructions for analysis
                             </Label>
-                            <Textarea
-id="description" v-model="form.description"
+                            <Textarea id="description" v-model="form.description"
                                 placeholder="Enter instructions for activity analysis..." :disabled="loading" />
                         </div>
 
@@ -167,9 +130,10 @@ id="description" v-model="form.description"
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button type="submit" :disabled="loading || !effectiveDistance || !form.date" @click="runAnalyze">
+                        <Button type="submit" :disabled="loading || !data.ready.value || !!pendingAnalysis || !effectiveDistance || !form.date"
+                            @click="runAnalyze">
                             <Spinner v-if="loading" />
-                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer"/>
+                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
                             Generate
                         </Button>
                     </DialogFooter>
@@ -179,42 +143,32 @@ id="description" v-model="form.description"
 
         <div v-if="analysis.length > 0" class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-3">
-                <Checkbox
-                    id="selectAll"
-                    :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
-                    @update:model-value="toggleSelectAll"
-                />
+                <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length"
+                    @update:model-value="toggleSelectAll" />
                 <Label for="selectAll" class="text-sm text-muted-foreground cursor-pointer">
                     Select all ({{ selectedIds.length }}/{{ analysis.length }})
                 </Label>
             </div>
-            <Button
-                v-if="selectedIds.length > 0"
-                variant="destructive"
-                size="sm"
-                @click="deleteSelected"
-            >
+            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" @click="deleteSelected">
                 <Icon icon="radix-icons:trash" class="size-4 mr-1" />
                 Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}
             </Button>
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 shadow-md backdrop-blur-sm overflow-hidden">
-            <Accordion v-if="analysis.length > 0" type="single" collapsible :default-value="analysis[0]?.id ?? undefined">
+            <Accordion v-if="analysis.length > 0" type="single" collapsible
+                :default-value="analysis[0]?.id ?? undefined">
                 <template v-for="(element, index) in analysis" :key="element.id ?? `legacy-${index}`">
-                    <AccordionItem
-:value="element.id ?? `legacy-${index}`"
+                    <AccordionItem :value="element.id ?? `legacy-${index}`"
                         class="bg-white dark:bg-transparent pl-4 pr-4 dark:border-white/10"
                         :class="{ 'border-b-0': index + 1 === analysis.length }">
                         <AccordionTrigger>
                             <div class="flex items-center gap-3 w-full">
-                                <Checkbox
-                                    :model-value="!!element.id && selectedIds.includes(element.id)"
+                                <Checkbox :model-value="!!element.id && selectedIds.includes(element.id)"
                                     @update:model-value="(val: boolean | 'indeterminate') => { if (element.id) toggleSelection(element.id, val) }"
-                                    @click.stop
-                                />
+                                    @click.stop />
                                 <p class="text-xl font-semibold tracking-tight dark:text-white md:text-2xl m-0 p-0">
-                                    {{ new Date(element.date).toLocaleString() }}
+                                    {{ new Date(element.date).toLocaleString('en-GB') }}
                                 </p>
                             </div>
                         </AccordionTrigger>
@@ -239,19 +193,16 @@ id="description" v-model="form.description"
                                 </template>
                             </div>
 
-                            <div
-v-if="element.analysis" class="border-t dark:border-white/10 mt-5 analysis pt-5"
-                                v-html="sanitizeHtml(element.analysis)"/>
+                            <ClientOnly>
+                                <div
+                                    v-if="element.analysis" lang="pl" class="border-t dark:border-white/10 mt-5 analysis pt-5"
+                                    v-html="sanitizeHtml(element.analysis)" />
+                            </ClientOnly>
 
                             <div class="border-t dark:border-white/10 mt-5 pt-3 flex justify-end">
-                                <Button
-                                    v-if="element.id"
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
+                                <Button v-if="element.id" type="button" variant="ghost" size="sm"
                                     class="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"
-                                    @click="deleteSingle(element.id)"
-                                >
+                                    @click="deleteSingle(element.id)">
                                     <Icon icon="radix-icons:trash" class="size-4 mr-1" />
                                     Delete
                                 </Button>
@@ -310,6 +261,7 @@ import {
 } from '@/components/ui/popover'
 
 const appStore = useAppStore();
+const data = useFirestoreData();
 const { analyze } = useAnalyze();
 const { toast } = useToast();
 
@@ -319,14 +271,15 @@ definePageMeta({
     layout: 'default'
 })
 const defaultPlaceholder = today(getLocalTimeZone())
-const df = new DateFormatter('en-US', {
+const df = new DateFormatter('en-GB', {
     dateStyle: 'full',
 })
 const loading = ref(false);
-const analysis = ref<AnalysisEntry[]>([]);
+const analysis = data.analyses;
+const pendingAnalysis = ref<AnalysisEntry | null>(null);
 const dialogOpen = ref(false);
 
-const form = ref<{
+const form = shallowRef<{
     days: number;
     daysAISuggestion: boolean;
     distance: string;
@@ -336,7 +289,7 @@ const form = ref<{
     selectedDays: Weekday[];
     longRunDay: Weekday | null;
     trainingGoal: TrainingGoal;
-}>({
+}>(shallowReactive({
     days: 3,
     daysAISuggestion: false,
     distance: "42.2km",
@@ -346,10 +299,17 @@ const form = ref<{
     selectedDays: [],
     longRunDay: null,
     trainingGoal: "race",
-});
+}));
 
-onMounted(() => {
-    getAnalysisHistory();
+let restoredPreferences = false;
+watch([data.ready, data.preferences, analysis], () => {
+    if (!data.ready.value || restoredPreferences) return;
+    restoredPreferences = true;
+    if (data.preferences.value) {
+        const saved = data.preferences.value;
+        form.value = { ...saved, date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null };
+        return;
+    }
 
     const firstAnalysis = analysis.value?.[0];
     if (!firstAnalysis) return;
@@ -376,7 +336,7 @@ onMounted(() => {
     if (firstAnalysis.selectedDays) form.value.selectedDays = firstAnalysis.selectedDays;
     if (firstAnalysis.longRunDay) form.value.longRunDay = firstAnalysis.longRunDay;
     if (firstAnalysis.trainingGoal) form.value.trainingGoal = firstAnalysis.trainingGoal;
-});
+}, { immediate: true });
 
 const effectiveDistance = computed(() => {
     if (form.value.distance === 'custom') {
@@ -388,43 +348,13 @@ const effectiveDistance = computed(() => {
 function toggleDay(day: Weekday) {
     const idx = form.value.selectedDays.indexOf(day);
     if (idx === -1) {
-        form.value.selectedDays.push(day);
+        form.value.selectedDays = [...form.value.selectedDays, day];
     } else {
-        form.value.selectedDays.splice(idx, 1);
+        form.value.selectedDays = form.value.selectedDays.filter((value) => value !== day);
         if (form.value.longRunDay === day) {
             form.value.longRunDay = null;
         }
     }
-}
-
-function ensureAnalysisIds(entries: AnalysisEntry[]): { list: AnalysisEntry[]; changed: boolean } {
-    let changed = false;
-    const list = entries.map((e) => {
-        if (e.id) return e;
-        changed = true;
-        return { ...e, id: crypto.randomUUID() };
-    });
-    return { list, changed };
-}
-
-function getAnalysisHistory() {
-    const raw = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    if (!Array.isArray(raw)) {
-        analysis.value = [];
-        return;
-    }
-    const { list, changed } = ensureAnalysisIds(raw);
-    if (changed) {
-        localStorage.setItem("strava_analysis_history", JSON.stringify(list));
-    }
-    analysis.value = list;
-}
-
-function saveAnalysis(entry: AnalysisEntry) {
-    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    const withId: AnalysisEntry = { ...entry, id: entry.id ?? crypto.randomUUID() };
-    history.unshift(withId);
-    localStorage.setItem("strava_analysis_history", JSON.stringify(history));
 }
 
 const selectedIds = ref<string[]>([]);
@@ -448,41 +378,39 @@ function toggleSelectAll(value: boolean | "indeterminate") {
     }
 }
 
-function deleteSingle(id: string) {
-    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    const next = history.filter((e) => e.id !== id);
-    localStorage.setItem("strava_analysis_history", JSON.stringify(next));
-    selectedIds.value = selectedIds.value.filter((i) => i !== id);
-    getAnalysisHistory();
-
-    toast({
-        title: "Analysis deleted",
-        description: "The analysis entry has been removed.",
-        variant: "success",
-    });
+async function deleteSingle(id: string) {
+    await removeEntries([id]);
 }
 
-function deleteSelected() {
-    if (selectedIds.value.length === 0) return;
+async function deleteSelected() {
+    await removeEntries([...selectedIds.value]);
+}
 
-    const remove = new Set(selectedIds.value);
-    const history: AnalysisEntry[] = JSON.parse(localStorage.getItem("strava_analysis_history") || "[]");
-    const next = history.filter((e) => !(e.id && remove.has(e.id)));
+async function removeEntries(ids: string[]) {
+    try {
+        await data.deleteAnalyses(ids);
+        selectedIds.value = selectedIds.value.filter((id) => !ids.includes(id));
+        toast({ title: "Analyses deleted", variant: "success" });
+    } catch {
+        toast({ title: "Deletion failed", description: "Could not delete the analyses. Please try again.", variant: "error" });
+    }
+}
 
-    localStorage.setItem("strava_analysis_history", JSON.stringify(next));
-
-    const count = selectedIds.value.length;
-    selectedIds.value = [];
-    getAnalysisHistory();
-
-    toast({
-        title: `${count} ${count === 1 ? "analysis" : "analyses"} deleted`,
-        description: "Selected entries have been removed.",
-        variant: "success",
-    });
+async function retrySave() {
+    if (!pendingAnalysis.value) return;
+    loading.value = true;
+    try {
+        await data.saveAnalysis(pendingAnalysis.value);
+        pendingAnalysis.value = null;
+        dialogOpen.value = false;
+        toast({ title: "Analiza zapisana", variant: "success" });
+    } catch {
+        toast({ title: "Save failed", description: "The analysis is still available. Please retry saving it.", variant: "error" });
+    } finally { loading.value = false; }
 }
 
 const runAnalyze = async () => {
+    if (!data.ready.value || pendingAnalysis.value) return;
     if (!appStore.activities.length) {
         toast({
             title: "No activities",
@@ -495,11 +423,13 @@ const runAnalyze = async () => {
     loading.value = true;
     newAnalysis.value = '';
 
+    try {
+    await data.savePreferences({ ...form.value });
     const res = await analyze(
         appStore.activities,
         form.value.description,
         form.value.date,
-        form.value.daysAISuggestion ? 0 : form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days,
+        form.value.daysAISuggestion ? undefined : form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days,
         effectiveDistance.value,
         form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined,
         form.value.longRunDay || undefined,
@@ -533,17 +463,20 @@ const runAnalyze = async () => {
         } else {
             newAnalysis.value = text;
 
-            saveAnalysis({
+            pendingAnalysis.value = {
+                id: crypto.randomUUID(),
                 date: new Date().toISOString(),
                 analysis: text,
                 description: form.value.description,
-                targetDate: form.value.date,
+                targetDate: form.value.date ?? undefined,
                 days: form.value.days,
                 targetDistance: effectiveDistance.value,
                 selectedDays: form.value.selectedDays,
                 longRunDay: form.value.longRunDay || undefined,
                 trainingGoal: form.value.trainingGoal,
-            });
+            };
+            await data.saveAnalysis(pendingAnalysis.value);
+            pendingAnalysis.value = null;
 
             toast({
                 title: "Analysis complete",
@@ -552,11 +485,12 @@ const runAnalyze = async () => {
             });
 
             dialogOpen.value = false;
-            getAnalysisHistory();
         }
     }
 
-    loading.value = false;
+    } catch {
+        toast({ title: "Save failed", description: pendingAnalysis.value ? "The analysis was generated. Use the Retry save button." : "Could not save preferences to Firestore. Please try again.", variant: "error" });
+    } finally { loading.value = false; }
 }
 </script>
 

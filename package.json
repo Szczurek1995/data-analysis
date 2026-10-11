@@ -2,11 +2,20 @@
   "name": "data-analysis",
   "type": "module",
   "private": true,
+  "overrides": {
+    "@firebase/app": "0.16.2",
+    "@firebase/app-compat": "0.5.18"
+  },
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "nuxt dev --host 127.0.0.1",
+    "start": "node --env-file=.env scripts/start-local.mjs",
+    "typecheck": "nuxt typecheck",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-data-analysis",
+    "test:firebase": "vitest run --config vitest.firebase.config.ts",
+    "test:emulators": "firebase emulators:exec --only auth,firestore --project demo-data-analysis \"npm run test:firebase\"",
     "generate": "nuxt generate",
-    "preview": "nuxt preview",
+    "preview": "nuxt preview --host 127.0.0.1",
     "postinstall": "nuxt prepare",
     "test": "vitest --run",
     "test:watch": "vitest",
@@ -21,6 +30,9 @@
     "@vueuse/motion": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dompurify": "^3.4.16",
+    "firebase": "^12.19.0",
+    "firebase-admin": "^14.5.0",
     "lucide-vue-next": "^0.555.0",
     "nuxt": "^4.2.1",
     "pinia": "^2.2.6",
@@ -33,6 +45,7 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@iconify-json/radix-icons": "^1.2.6",
     "@iconify/vue": "^5.0.0",
     "@nuxt/eslint": "^1.4.0",
@@ -42,7 +55,10 @@
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^24.10.1",
     "eslint": "^9.27.0",
+    "firebase-tools": "^15.33.0",
     "postcss": "^8.5.6",
-    "vitest": "^3.2.1"
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.1",
+    "vue-tsc": "~3.1.0"
   }
 }
