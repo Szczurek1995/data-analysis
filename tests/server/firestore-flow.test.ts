@@ -9,13 +9,18 @@ const memory = vi.hoisted(() => ({
   commitCount: 0,
   failAnalysis: false,
   unsubscribed: 0,
+  holdSnapshots: false,
+  deliveries: [] as Array<() => void>,
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  migration: vi.fn(),
   setActivities: vi.fn(),
   setNewData: vi.fn(),
 }));
 vi.mock("../../app/utils/stores/app", () => ({ useAppStore: () => memory }));
 vi.mock("firebase/app", () => ({ getApps: () => [], initializeApp: () => ({}) }));
 vi.mock("firebase/auth", () => ({
-  getAuth: () => ({}), connectAuthEmulator: vi.fn(), signInWithCustomToken: vi.fn(), signOut: vi.fn(),
+  getAuth: () => ({}), connectAuthEmulator: vi.fn(), signInWithCustomToken: memory.signIn, signOut: memory.signOut,
   inMemoryPersistence: {}, setPersistence: vi.fn(),
 }));
 vi.mock("firebase/firestore", () => {
@@ -29,13 +34,15 @@ vi.mock("firebase/firestore", () => {
     collection: (_db: unknown, ...parts: string[]) => parts.join("/"),
     doc: (_db: unknown, ...parts: string[]) => parts.join("/"),
     orderBy: vi.fn(), query: (path: string) => path,
-    getDocFromServer: async (path: string) => snapshot(path),
+    getDocFromServer: async (path: string) => memory.migration(path, snapshot(path)),
     onSnapshot: (path: string, options: unknown, callback?: (value: unknown) => void) => {
       const receive = typeof options === "function" ? options as (value: unknown) => void : callback!;
-      receive(path.includes("/settings/") ? snapshot(path) : {
+      const deliver = () => receive(path.includes("/settings/") ? snapshot(path) : {
         docs: [...memory.documents.entries()].filter(([key]) => key.startsWith(path + "/")).map(([, value]) => ({ data: () => value })),
         metadata: { fromCache: false, hasPendingWrites: false },
       });
+      memory.deliveries.push(deliver);
+      if (!memory.holdSnapshots) deliver();
       return () => { memory.unsubscribed++; };
     },
     setDoc: async (path: string, value: unknown) => {
@@ -62,6 +69,10 @@ vi.mock("firebase/firestore", () => {
 
 interface DataService {
   ready: Ref<boolean>;
+  uid: Ref<string | null>;
+  error: Ref<string>;
+  pendingAnalysis: Ref<AnalysisEntry | null>;
+  rememberAnalysis(entry: AnalysisEntry): void;
   analyses: Ref<AnalysisEntry[]>;
   migrationAvailable: Ref<boolean>;
   initialize(): Promise<void>;
@@ -80,6 +91,11 @@ beforeEach(() => {
   memory.failAnalysis = false;
   memory.unsubscribed = 0;
   vi.clearAllMocks();
+  memory.holdSnapshots = false;
+  memory.deliveries = [];
+  memory.signIn.mockReset().mockResolvedValue(undefined);
+  memory.signOut.mockReset().mockResolvedValue(undefined);
+  memory.migration.mockReset().mockImplementation((_path, snapshot) => snapshot);
   storage.clear();
   vi.stubGlobal("ref", ref);
   vi.stubGlobal("defineNuxtPlugin", (factory: unknown) => factory);
@@ -87,6 +103,11 @@ beforeEach(() => {
   vi.stubGlobal("$fetch", async () => ({ uid: "strava:42", token: "token" }));
   vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null });
 });
+
+async function createService() {
+  const factory = (await import("../../app/plugins/firestore.client")).default as unknown as () => { provide: { firestoreData: DataService } };
+  return factory().provide.firestoreData;
+}
 
 async function service() {
   const factory = (await import("../../app/plugins/firestore.client")).default as unknown as () => { provide: { firestoreData: DataService } };
@@ -165,5 +186,95 @@ describe("Firestore data flow", () => {
     await data.deleteAnalyses(["plan"]);
     expect(memory.documents.has("users/strava:42/analyses/plan")).toBe(false);
     await data.disconnect();
+  });
+});
+
+describe("Firebase initialization lifecycle", () => {
+  it("times out missing snapshots, detaches listeners and allows a fresh connection", async () => {
+    const data = await createService();
+    vi.useFakeTimers();
+    try {
+      memory.holdSnapshots = true;
+      const connecting = data.initialize();
+      await vi.waitFor(() => expect(memory.deliveries).toHaveLength(4));
+      const late = [...memory.deliveries];
+      await vi.advanceTimersByTimeAsync(20_000);
+      await connecting;
+      expect(data.ready.value).toBe(false);
+      expect(data.uid.value).toBeNull();
+      expect(data.error.value).toContain("timed out");
+      expect(memory.unsubscribed).toBe(4);
+      memory.holdSnapshots = false;
+      vi.stubGlobal("$fetch", async () => ({ uid: "strava:99", token: "new" }));
+      await data.initialize();
+      expect(data.ready.value).toBe(true);
+      memory.documents.set("users/strava:42/analyses/old", { id: "old", date: "2026-10-11", analysis: "Old account" });
+      late.forEach((deliver) => deliver());
+      expect(data.uid.value).toBe("strava:99");
+      expect(data.analyses.value).toEqual([]);
+      await data.disconnect();
+    } finally { vi.useRealTimers(); }
+  });
+  it("bounds the whole initialization including a stalled token request", async () => {
+    const data = await createService();
+    const oldToken = Promise.withResolvers<{ uid: string; token: string }>();
+    const fetch = vi.fn().mockReturnValueOnce(oldToken.promise).mockResolvedValue({ uid: "strava:99", token: "new" });
+    vi.stubGlobal("$fetch", fetch);
+    vi.useFakeTimers();
+    try {
+      const connecting = data.initialize();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(20_000);
+      await connecting;
+      expect(data.error.value).toContain("timed out");
+      await data.initialize();
+      oldToken.resolve({ uid: "strava:42", token: "stale" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(data.uid.value).toBe("strava:99");
+      expect(memory.signIn).toHaveBeenCalledTimes(1);
+      await data.disconnect();
+    } finally { vi.useRealTimers(); }
+  });
+  it("ignores a delayed migration lookup after logout", async () => {
+    const data = await createService();
+    const migration = Promise.withResolvers<unknown>();
+    memory.migration.mockReturnValueOnce(migration.promise);
+    const connecting = data.initialize();
+    await vi.waitFor(() => expect(memory.migration).toHaveBeenCalled());
+    await data.disconnect();
+    migration.resolve({ data: () => ({ completed: false }) });
+    await connecting;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(data.uid.value).toBeNull();
+    expect(data.ready.value).toBe(false);
+    expect(memory.deliveries).toHaveLength(0);
+  });
+  it("serializes a delayed sign-in and logout before a new account connects", async () => {
+    const data = await createService();
+    const signIn = Promise.withResolvers<undefined>();
+    memory.signIn.mockReturnValueOnce(signIn.promise);
+    const connecting = data.initialize();
+    await vi.waitFor(() => expect(memory.signIn).toHaveBeenCalledTimes(1));
+    const disconnecting = data.disconnect();
+    vi.stubGlobal("$fetch", async () => ({ uid: "strava:99", token: "new" }));
+    const reconnecting = data.initialize();
+    signIn.resolve(undefined);
+    await Promise.all([connecting, disconnecting, reconnecting]);
+    expect(data.ready.value).toBe(true);
+    expect(data.uid.value).toBe("strava:99");
+    expect(memory.signIn).toHaveBeenCalledTimes(2);
+    expect(memory.signOut.mock.invocationCallOrder.at(-1)).toBeLessThan(memory.signIn.mock.invocationCallOrder[1]!);
+    await data.disconnect();
+  });
+  it("clears pending drafts on logout and ignores old snapshot callbacks", async () => {
+    const data = await service();
+    data.rememberAnalysis({ id: "pending", date: "2026-10-11", analysis: "Plan" });
+    const late = [...memory.deliveries];
+    await data.disconnect();
+    memory.documents.set("users/strava:42/analyses/late", { id: "late", date: "2026-10-11", analysis: "Late plan" });
+    late.forEach((deliver) => deliver());
+    expect(data.analyses.value).toEqual([]);
+    expect(data.pendingAnalysis.value).toBeNull();
+    expect(data.ready.value).toBe(false);
   });
 });

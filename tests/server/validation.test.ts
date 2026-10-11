@@ -235,7 +235,7 @@ describe("estimatePayloadSize", () => {
     const body = { activities: [{ distance: 1000 }] };
     const size = estimatePayloadSize(body);
     expect(size).toBeGreaterThan(0);
-    expect(size).toBe(JSON.stringify(body).length);
+    expect(size).toBe(Buffer.byteLength(JSON.stringify(body), "utf8"));
   });
 
   it("returns 0 for circular references", () => {
@@ -248,5 +248,30 @@ describe("estimatePayloadSize", () => {
 describe("MAX_PAYLOAD_SIZE", () => {
   it("is 1MB", () => {
     expect(MAX_PAYLOAD_SIZE).toBe(1_000_000);
+  });
+});
+
+describe("Strict calendar dates and training days", () => {
+  it.each([
+    { day: 31, month: 2, year: 2026 }, { day: 29, month: 2, year: 2026 },
+    { day: 31, month: 4, year: 2026 }, { day: 1.5, month: 1, year: 2026 },
+    { day: 1, month: 1.5, year: 2026 }, { day: 1, month: 1, year: 2026.5 },
+    { day: Number.NaN, month: 1, year: 2026 }, { day: 1, month: Infinity, year: 2026 }, [],
+  ])("rejects invalid calendar date %j", (date) => {
+    expect(validateDateObject(date, "date")).not.toBeNull();
+  });
+  it("accepts leap days and optional dates", () => {
+    expect(validateDateObject({ day: 29, month: 2, year: 2024 }, "date")).toBeNull();
+    expect(validateDateObject(null, "date")).toBeNull();
+  });
+  it("requires whole training days without changing optional number handling", () => {
+    expect(validateNumber(2.5, "days", { min: 1, max: 7, integer: true })).not.toBeNull();
+    expect(validateNumber("3", "days", { min: 1, max: 7, integer: true })).toBeNull();
+    expect(validateNumber(undefined, "days", { integer: true })).toBeNull();
+  });
+  it("counts UTF-8 bytes rather than characters", () => {
+    const value = { text: "Zażółć 🏃" };
+    expect(estimatePayloadSize(value)).toBe(Buffer.byteLength(JSON.stringify(value)));
+    expect(estimatePayloadSize(value)).toBeGreaterThan(JSON.stringify(value).length);
   });
 });

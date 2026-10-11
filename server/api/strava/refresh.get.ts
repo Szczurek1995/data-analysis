@@ -1,27 +1,12 @@
 import { ensureValidStravaToken } from "../../utils/strava-token";
 
 export default defineEventHandler(async (event) => {
-  const refreshToken = getCookie(event, "strava_refresh_token");
-  const expiresAtRaw = getCookie(event, "strava_expires_at");
-
-  if (!refreshToken || !expiresAtRaw) {
-    return { isAuth: false };
-  }
-
-  const expiresAt = Number(expiresAtRaw);
-  if (!Number.isFinite(expiresAt)) {
-    // Corrupted cookie - clear everything
-    deleteCookie(event, "strava_access_token", { path: "/" });
-    deleteCookie(event, "strava_refresh_token", { path: "/" });
-    deleteCookie(event, "strava_expires_at", { path: "/" });
-    return { isAuth: false };
-  }
-
+  setHeader(event, "Cache-Control", "no-store");
   try {
-    // This will refresh automatically if token is expired
     await ensureValidStravaToken(event);
     return { isAuth: true };
-  } catch {
-    return { isAuth: false };
+  } catch (error) {
+    if ((error as { statusCode?: number })?.statusCode === 401) return { isAuth: false };
+    throw error;
   }
 });

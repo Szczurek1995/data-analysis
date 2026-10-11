@@ -85,6 +85,7 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 - Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
 - Polskie analizy i plany treningowe Gemini, z sanitizacją HTML.
 - Trwała historia aktywności i analiz w Firestore oraz ponawialny import dawnej historii `localStorage`.
+- Niezapisana analiza jest odzyskiwana po zmianie strony lub odświeżeniu w tej samej karcie dzięki kopii `sessionStorage` przypisanej do konta. Kopia znika po potwierdzonym zapisie lub wylogowaniu; zamknięcie karty kończy tę sesję przeglądarki.
 
 ## Struktura repozytorium
 

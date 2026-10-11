@@ -1,10 +1,12 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { validateArray, validateString, validateNumber, validateDateObject, collectErrors, estimatePayloadSize, MAX_PAYLOAD_SIZE, type ValidationError } from "../utils/validation";
+import { validateArray, validateString, validateNumber, validateDateObject, collectErrors, type ValidationError } from "../utils/validation";
 import { requireStravaUser } from "../utils/strava-user";
 import { firebaseAdmin } from "../utils/firebase";
 import { consumeAnalysisQuota } from "../utils/analysis-quota";
 import { loadPreviousAnalysis } from "../utils/analysis-history";
 import { createLogger } from "../utils/logger";
+
+import { readLimitedJsonBody } from "../utils/read-json-body";
 
 const log = createLogger("analyze");
 
@@ -184,11 +186,7 @@ function parsePreferences(body: AnalysisRequest): { preferences: AnalysisPrefere
 
 export default defineEventHandler(async (event) => {
   const { uid } = await requireStravaUser(event);
-  const rawBody: unknown = await readBody(event);
-  const payloadSize = estimatePayloadSize(rawBody);
-  if (payloadSize > MAX_PAYLOAD_SIZE) {
-    throw createError({ statusCode: 413, statusMessage: "Payload too large. Maximum allowed: 1MB" });
-  }
+  const rawBody = await readLimitedJsonBody(event);
   if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
     throw createError({ statusCode: 400, statusMessage: "Validation failed", data: { errors: [{ field: "body", message: "Must be an object" }] } });
   }
@@ -198,7 +196,7 @@ export default defineEventHandler(async (event) => {
     validateArray(body.activities, "activities", { maxLength: 100, minLength: 1 }),
     validateString(body.description, "description", { maxLength: 2000 }),
     validateDateObject(body.date, "date"),
-    validateNumber(body.days, "days", { min: 1, max: 7 }),
+    validateNumber(body.days, "days", { min: 1, max: 7, integer: true }),
     validateString(body.distance, "distance", { maxLength: 10 }),
   ]);
   const { preferences, errors: preferenceErrors } = parsePreferences(body);

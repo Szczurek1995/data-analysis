@@ -1,5 +1,6 @@
 import type { H3Event } from "h3";
 import { getSecureCookieOptions } from "./cookie-options";
+import { clearStravaSession } from "./strava-session";
 
 interface StravaTokenResponse {
   access_token: string;
@@ -52,14 +53,21 @@ export async function ensureValidStravaToken(
     setCookie(event, "strava_expires_at", String(refreshed.expires_at), getSecureCookieOptions());
 
     return { accessToken: refreshed.access_token, isRefreshed: true };
-  } catch {
-    // Refresh failed - clear all cookies and force re-auth
-    deleteCookie(event, "strava_access_token", { path: "/" });
-    deleteCookie(event, "strava_refresh_token", { path: "/" });
-    deleteCookie(event, "strava_expires_at", { path: "/" });
-    deleteCookie(event, "strava_last_sync", { path: "/" });
-    deleteCookie(event, "strava_oauth_state", { path: "/" });
-
+  } catch (error) {
+    const failure = error as { response?: { status?: number; _data?: { errors?: Array<{ resource?: string; field?: string; code?: string }> } } };
+    const status = failure?.response?.status;
+    const errors = failure?.response?._data?.errors;
+    const rejected = status === 401 || (status === 400 && Array.isArray(errors) && errors.some(
+      (item) => item?.resource === "RefreshToken" && item.field === "refresh_token" && item.code === "invalid",
+    ));
+    if (!rejected) {
+      throw createError({
+        statusCode: status === 429 ? 429 : 502,
+        statusMessage: "Strava is temporarily unavailable. Please try again.",
+        data: { retryable: true },
+      });
+    }
+    clearStravaSession(event);
     throw createError({
       statusCode: 401,
       statusMessage: "Strava token expired. Please re-authenticate.",
@@ -90,16 +98,20 @@ async function refreshStravaToken(
     "https://www.strava.com/oauth/token",
     {
       method: "POST",
+      timeout: 30_000,
+      retry: 0,
       body: {
         client_id: config.stravaClientId,
         client_secret: config.stravaClientSecret,
         grant_type: "refresh_token",
-        refresh_token: refreshToken, // Fixed: was 'refresh_toke' (typo)
+        refresh_token: refreshToken,
       },
     }
   );
 
-  if (!response?.access_token || !response?.refresh_token) {
+  if (typeof response?.access_token !== "string" || !response.access_token
+    || typeof response.refresh_token !== "string" || !response.refresh_token
+    || !Number.isFinite(response.expires_at)) {
     throw new Error("Invalid token response from Strava");
   }
 

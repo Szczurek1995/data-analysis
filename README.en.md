@@ -85,6 +85,7 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 - Synchronization of every page of new activities and refresh of a selected number of older records without duplicates.
 - Polish Gemini analyses and training plans, with HTML sanitization.
 - Persistent Firestore activity and analysis history, plus retryable imports of legacy `localStorage` history.
+- Unsaved analyses are recovered after navigation or reload in the same tab using an account-scoped `sessionStorage` copy. The copy is removed after a confirmed save or logout; closing the tab ends that browser session.
 
 ## Repository structure
 

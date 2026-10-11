@@ -2,7 +2,7 @@
     <div class="container w-full max-w-none">
         <div v-if="pendingAnalysis" class="p-3 border rounded mb-4">
             <p>The analysis was generated but has not been saved to Firestore.</p>
-            <Button :disabled="loading" @click="retrySave">Retry save</Button>
+            <Button :disabled="loading || !data.ready.value" @click="retrySave">Retry save</Button>
         </div>
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
@@ -122,7 +122,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { ActivityModel, ActivitySelection, AnalysisEntry, Weekday } from "../utils/types/types";
+import type { ActivityModel, ActivitySelection, Weekday } from "../utils/types/types";
 
 import { DISTANCE_PRESETS } from "../utils/types/types";
 import { sanitizeHtml } from "../utils/sanitize-html";
@@ -130,6 +130,7 @@ import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
 import type { AnalysisForm } from '~/utils/types/analysis-form';
+import { plainData } from "~/utils/firestore-data";
 import { toLocalBoundary, toLocalDate } from '~/utils/activity-dates';
 
 const appStore = useAppStore();
@@ -143,9 +144,9 @@ definePageMeta({
     layout: 'default'
 })
 const defaultPlaceholder = today(getLocalTimeZone())
-const loading = ref(false);
+const loading = data.analysisBusy;
 const analysis = data.analyses;
-const pendingAnalysis = ref<AnalysisEntry | null>(null);
+const pendingAnalysis = data.pendingAnalysis;
 const dialogOpen = ref(false);
 const editActivitiesOpen = ref(false);
 const criteriaChangeOpen = ref(false);
@@ -364,118 +365,86 @@ async function removeEntries(ids: string[]) {
 }
 
 async function retrySave() {
-    if (!pendingAnalysis.value) return;
-    loading.value = true;
+    if (!data.ready.value || !pendingAnalysis.value) return;
+    const operation = data.beginAnalysis();
+    if (!operation) return;
+    const entry = plainData(pendingAnalysis.value);
     try {
-        await data.saveAnalysis(pendingAnalysis.value);
-        pendingAnalysis.value = null;
+        await data.saveAnalysis(entry);
+        if (!operation.isCurrent()) return;
+        data.clearPendingAnalysis();
         dialogOpen.value = false;
-        toast({ title: "Analiza zapisana", variant: "success" });
+        toast({ title: "Analysis saved", variant: "success" });
     } catch {
-        toast({ title: "Save failed", description: "The analysis is still available. Please retry saving it.", variant: "error" });
-    } finally { loading.value = false; }
+        if (operation.isCurrent()) toast({ title: "Save failed", description: "The analysis is still available. Please retry saving it.", variant: "error" });
+    } finally { operation.finish(); }
 }
 
 const runAnalyze = async () => {
-    if (!data.ready.value || pendingAnalysis.value) return;
-    if (!appStore.activities.length) {
-        toast({
-            title: "No activities",
-            description: "Download activities from Strava before running analysis.",
-            variant: "error",
-        });
-        return;
-    }
-
-    loading.value = true;
+    if (!data.ready.value || pendingAnalysis.value || !canAnalyzeActivities.value || !activitySelection.value) return;
+    const operation = data.beginAnalysis();
+    if (!operation) return;
+    // Capture the exact request before the first await; form edits cannot change its history.
+    const request = plainData({
+        form, selection: activitySelection.value, activities: selectedActivities.value,
+        distance: effectiveDistance.value,
+    });
     newAnalysis.value = '';
-
     try {
-        const selection = activitySelection.value;
-        if (!selection || !canAnalyzeActivities.value) return;
+        const snapshot = request.form;
         await data.savePreferences({
-            days: form.days,
-            daysAISuggestion: form.daysAISuggestion,
-            distance: form.distance,
-            customDistance: form.customDistance,
-            date: form.date,
-            description: form.description,
-            selectedDays: form.selectedDays,
-            longRunDay: form.longRunDay,
-            trainingGoal: form.trainingGoal,
-            activitySelection: selection,
+            days: snapshot.days, daysAISuggestion: snapshot.daysAISuggestion,
+            distance: snapshot.distance, customDistance: snapshot.customDistance,
+            date: snapshot.date, description: snapshot.description,
+            selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay,
+            trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
         });
-        const selectedDays = form.selectedDays.length > 0 ? form.selectedDays : undefined;
-        const trainingDays = selectedDays?.length ?? (form.days > 7 || form.days < 1 ? 3 : form.days);
+        if (!operation.isCurrent()) return;
+        const selectedDays = snapshot.selectedDays.length > 0 ? snapshot.selectedDays : undefined;
+        const trainingDays = selectedDays?.length ?? snapshot.days;
         const res = await analyze(
-            selectedActivities.value,
-            selection,
-            form.description,
-            form.date,
-            form.daysAISuggestion ? undefined : trainingDays,
-            effectiveDistance.value,
-            selectedDays,
-            form.longRunDay || undefined,
-            form.trainingGoal
-        )
-
+            request.activities, request.selection, snapshot.description, snapshot.date,
+            snapshot.daysAISuggestion ? undefined : trainingDays,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal,
+        );
+        if (!operation.isCurrent()) return;
         if (res.error) {
             const error = res.error;
-            let errorMsg = error.statusMessage || error.message || 'Unknown error';
-
-            if (error.statusCode === 429 || error.status === 429) {
-                errorMsg = 'Rate limit exceeded. Please try again in a moment.';
-            }
-
             toast({
-                title: "Analysis failed",
-                description: errorMsg,
-                variant: "error",
+                title: "Analysis failed", description: error.statusCode === 429 || error.status === 429
+                    ? 'Rate limit exceeded. Please try again in a moment.'
+                    : error.statusMessage || error.message || 'Unknown error', variant: "error"
             });
-
-            newAnalysis.value = '';
-        } else {
-            const text = res.data?.analysis || '';
-
-            if (!text) {
-                toast({
-                    title: "No response",
-                    description: "The AI did not return any analysis. Please try again.",
-                    variant: "error",
-                });
-            } else {
-                newAnalysis.value = text;
-
-                pendingAnalysis.value = {
-                    id: crypto.randomUUID(),
-                    date: new Date().toISOString(),
-                    analysis: text,
-                    description: form.description,
-                    targetDate: form.date ?? undefined,
-                    days: form.days,
-                    targetDistance: effectiveDistance.value,
-                    selectedDays: form.selectedDays,
-                    longRunDay: form.longRunDay || undefined,
-                    trainingGoal: form.trainingGoal,
-                    activitySelection: selection,
-                };
-                await data.saveAnalysis(pendingAnalysis.value);
-                pendingAnalysis.value = null;
-
-                toast({
-                    title: "Analysis complete",
-                    description: "Your training plan has been generated successfully.",
-                    variant: "success",
-                });
-
-                dialogOpen.value = false;
-            }
+            return;
         }
-
+        const text = res.data?.analysis || '';
+        if (!text) {
+            toast({ title: "No response", description: "The AI did not return any analysis. Please try again.", variant: "error" });
+            return;
+        }
+        newAnalysis.value = text;
+        const entry = {
+            id: crypto.randomUUID(), date: new Date().toISOString(), analysis: text,
+            description: snapshot.description, targetDate: snapshot.date ?? undefined,
+            days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
+            selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay || undefined,
+            trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
+        };
+        data.rememberAnalysis(entry);
+        await data.saveAnalysis(entry);
+        if (!operation.isCurrent()) return;
+        data.clearPendingAnalysis();
+        toast({ title: "Analysis complete", description: "Your training plan has been generated successfully.", variant: "success" });
+        dialogOpen.value = false;
     } catch {
-        toast({ title: "Save failed", description: pendingAnalysis.value ? "The analysis was generated. Use the Retry save button." : "Could not save preferences to Firestore. Please try again.", variant: "error" });
-    } finally { loading.value = false; }
+        if (operation.isCurrent()) toast({
+            title: "Save failed", description: pendingAnalysis.value
+                ? "The analysis was generated. Use the Retry save button."
+                : "Could not save preferences to Firestore. Please try again.", variant: "error"
+        });
+    } finally { operation.finish(); }
 }
+
 </script>
 
 <style scoped>

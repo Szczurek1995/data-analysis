@@ -73,7 +73,7 @@ export function validateString(
 export function validateNumber(
   value: unknown,
   field: string,
-  options: { min?: number; max?: number; required?: boolean } = {}
+  options: { min?: number; max?: number; required?: boolean; integer?: boolean } = {}
 ): ValidationError | null {
   const { min, max, required = false } = options;
 
@@ -87,6 +87,10 @@ export function validateNumber(
   const num = Number(value);
   if (!Number.isFinite(num)) {
     return { field, message: `${field} must be a valid number` };
+  }
+
+  if (options.integer && !Number.isSafeInteger(num)) {
+    return { field, message: `${field} must be a whole number` };
   }
 
   if (min !== undefined && num < min) {
@@ -117,24 +121,28 @@ export function validateDateObject(
     return null;
   }
 
-  if (typeof value !== "object") {
+  if (typeof value !== "object" || Array.isArray(value)) {
     return { field, message: `${field} must be a date object` };
   }
 
   const date = value as Record<string, unknown>;
 
-  if (typeof date.day !== "number" || date.day < 1 || date.day > 31) {
+  if (typeof date.day !== "number" || !Number.isSafeInteger(date.day) || date.day < 1 || date.day > 31) {
     return { field, message: `${field}.day must be a number between 1 and 31` };
   }
 
-  if (typeof date.month !== "number" || date.month < 1 || date.month > 12) {
+  if (typeof date.month !== "number" || !Number.isSafeInteger(date.month) || date.month < 1 || date.month > 12) {
     return { field, message: `${field}.month must be a number between 1 and 12` };
   }
 
-  if (typeof date.year !== "number" || date.year < 2020 || date.year > 2100) {
+  if (typeof date.year !== "number" || !Number.isSafeInteger(date.year) || date.year < 2020 || date.year > 2100) {
     return { field, message: `${field}.year must be a number between 2020 and 2100` };
   }
 
+  const calendarDate = new Date(Date.UTC(date.year, date.month - 1, date.day));
+  if (calendarDate.getUTCFullYear() !== date.year || calendarDate.getUTCMonth() !== date.month - 1 || calendarDate.getUTCDate() !== date.day) {
+    return { field, message: `${field} must be a valid calendar date` };
+  }
   return null;
 }
 
@@ -190,7 +198,7 @@ export function collectErrors(errors: (ValidationError | null)[]): ValidationErr
  */
 export function estimatePayloadSize(body: unknown): number {
   try {
-    return JSON.stringify(body).length;
+    return Buffer.byteLength(JSON.stringify(body), "utf8");
   } catch {
     return 0;
   }

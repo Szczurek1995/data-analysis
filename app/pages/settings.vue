@@ -1,55 +1,23 @@
 <template>
-    <div class="container">
+    <div class="container w-full max-w-none">
         <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Settings</h2>
-        <div class="bg-white rounded-2xl border border-white/10 dark:bg-white/5 p-4 shadow-md backdrop-blur-sm mb-5">
-            <div class="grid gap-4">
-                <div class="grid gap-3">
-                    <Label for="stravaclientid">
-                        STRAVA CLIENT ID
-                    </Label>
-                    <Input
-                        id="stravaclientid" v-model="form.stravaclientid" type="text"
-                        class="dark:bg-slate-50/20 dark:border-white/10" />
-                </div>
-                <div class="grid gap-3">
-                    <Label for="stravaclientsecret">
-                        STRAVA CLIENT SECRET
-                    </Label>
-                    <Input
-                        id="stravaclientsecret" v-model="form.stravaclientsecret" type="text"
-                        class="dark:bg-slate-50/20 dark:border-white/10" />
-                </div>
-                <div class="grid gap-3">
-                    <Label for="geminiapikey">
-                        GEMINI API KEY
-                    </Label>
-                    <Input
-                        id="geminiapikey" v-model="form.geminiapikey" type="text"
-                        class="dark:bg-slate-50/20 dark:border-white/10" />
-                </div>
-
-                <div>
-                    <Button variant="outline">
-                        Save
-                    </Button>
-                </div>
-            </div>
+        <div class="grid gap-4 max-w-2xl">
+            <p>This app runs locally. Configure your credentials in the <code>.env</code> file in the project folder,
+                then restart the app.</p>
+            <ul class="list-disc pl-5 space-y-2">
+                <li><code>STRAVA_CLIENT_ID</code> and <code>STRAVA_CLIENT_SECRET</code>: your Strava application
+                    credentials.</li>
+                <li><code>GEMINI_API_KEY</code>: your Gemini API key for generating training plans.</li>
+                <li><code>NUXT_PUBLIC_FIREBASE_*</code>: your Firebase configuration.</li>
+                <li><code>NUXT_FIREBASE_SERVICE_ACCOUNT_PATH</code>: the path to your private Firebase service account
+                    file, stored outside this project. Not required with emulators.</li>
+            </ul>
+            <p>Use <code>.env.example</code> as a reference. See <code>README.en.md</code> and <code>FIREBASE.md</code>
+                for setup instructions. Keep private credentials out of the browser and repository.</p>
         </div>
     </div>
 </template>
 
-<script setup>
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-
-definePageMeta({
-    layout: 'default'
-})
-
-const form = ref({
-    stravaclientid: '',
-    stravaclientsecret: '',
-    geminiapikey: ''
-});
+<script setup lang="ts">
+definePageMeta({ layout: 'default' });
 </script>

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   body: {} as unknown,
+  readBody: vi.fn(),
   user: vi.fn(),
   quota: vi.fn(),
   generate: vi.fn(),
@@ -12,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   limit: vi.fn(),
   logWarn: vi.fn(),
 }));
+
+vi.mock("../../server/utils/read-json-body", () => ({ readLimitedJsonBody: mocks.readBody }));
 
 vi.mock("@google/generative-ai", () => ({
   GoogleGenerativeAI: class {
@@ -45,6 +48,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   mocks.body = validRequest();
+  mocks.readBody.mockImplementation(async () => mocks.body);
   mocks.user.mockResolvedValue({ uid: "strava:42" });
   mocks.quota.mockResolvedValue(undefined);
   mocks.historyGet.mockResolvedValue({ docs: [] });
@@ -70,7 +74,7 @@ describe("Analysis endpoint", () => {
   });
 
   it("rejects payloads over the 1 MB limit", async () => {
-    mocks.body = validRequest({ description: "x".repeat(1_000_001) });
+    mocks.readBody.mockRejectedValueOnce(Object.assign(new Error("Too large"), { statusCode: 413 }));
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 413 });
     expect(mocks.quota).not.toHaveBeenCalled();
   });

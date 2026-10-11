@@ -4,6 +4,8 @@ import type { ActivityModel, AnalysisEntry, CalendarDateValue, Weekday, Training
 import { plainData, legacyAnalysisId, readLegacyData } from "~/utils/firestore-data";
 import { useAppStore } from "~/utils/stores/app";
 
+import { createPendingAnalysis } from "~/utils/pending-analysis";
+
 export interface TrainingPreferences {
   days: number;
   daysAISuggestion: boolean;
@@ -19,6 +21,9 @@ export interface TrainingPreferences {
 
 export default defineNuxtPlugin(() => {
   const store = useAppStore();
+  let draftStorage: Storage | undefined;
+  try { draftStorage = window.sessionStorage; } catch { /* Browser storage can be blocked. */ }
+  const pending = createPendingAnalysis(draftStorage);
   const config = useRuntimeConfig().public.firebase;
   const uid = ref<string | null>(null);
   const ready = ref(false);
@@ -35,6 +40,13 @@ export default defineNuxtPlugin(() => {
   let connection: Promise<void> | null = null;
   let generation = 0;
   let cancelInitialization: (() => void) | null = null;
+  // A delayed sign-in must finish (and be signed out) before a new account signs in.
+  let authOperation: Promise<unknown> = Promise.resolve();
+  function serializeAuth<T>(operation: () => Promise<T>): Promise<T> {
+    const result = authOperation.catch(() => {}).then(operation);
+    authOperation = result;
+    return result;
+  }
 
   function stop() {
     subscriptions.forEach((unsubscribe) => unsubscribe());
@@ -60,74 +72,88 @@ export default defineNuxtPlugin(() => {
     if (connection) return connection;
     stop();
     const epoch = ++generation;
-    error.value = "";
-    connection = (async () => {
-      try {
-        if (!config.projectId || !config.apiKey || !config.appId) throw new Error("Complete the Firebase configuration in your .env file.");
-        const [{ initializeApp, getApps }, authSdk, firestoreSdk] = await Promise.all([
-          import("firebase/app"),
-          import("firebase/auth"),
-          import("firebase/firestore"),
-        ]);
-        firebaseAuth = authSdk;
-        firestore = firestoreSdk;
-        const existing = getApps().find((app) => app.name === "data-analysis-client");
-        const app = existing ?? initializeApp(config, "data-analysis-client");
-        auth = firebaseAuth.getAuth(app);
-        db = firestore.getFirestore(app);
-        if (!existing && String(config.useEmulators) === "true") {
-          firebaseAuth.connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-          firestore.connectFirestoreEmulator(db, "127.0.0.1", 8080);
-        }
-        await firebaseAuth.setPersistence(auth, firebaseAuth.inMemoryPersistence);
-        const session = await $fetch<{ uid: string; token: string }>("/api/firebase/token", { method: "POST" });
-        if (epoch !== generation) return;
-        await firebaseAuth.signInWithCustomToken(auth, session.token);
-        if (epoch !== generation) { await firebaseAuth.signOut(auth); return; }
-        uid.value = session.uid;
-        const migration = await firestore.getDocFromServer(userDoc("settings", "migration"));
-        if (epoch !== generation) return;
-        const legacyExists = Boolean(localStorage.getItem("strava_activities") || localStorage.getItem("strava_analysis_history"));
-        migrationAvailable.value = legacyExists && !migration.data()?.completed;
-        const onError = (cause: Error) => { ready.value = false; error.value = cause.message; };
-        // Resolve only after all first server snapshots; pending writes are never presented as saved.
-        const cancelled = new Promise<never>((_, reject) => {
-          cancelInitialization = () => reject(new Error("The connection was closed."));
-        });
-        await Promise.race([cancelled, Promise.all([
-          new Promise<void>((resolve, reject) => subscriptions.push(firestore.onSnapshot(firestore.query(firestore.collection(db, "users", session.uid, "activities"), firestore.orderBy("start_date", "desc")), { includeMetadataChanges: true }, (snapshot) => {
-            if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
-            store.setActivities(snapshot.docs.map((item) => item.data() as ActivityModel));
-            resolve();
-          }, (cause) => { onError(cause); reject(cause); }))),
-          new Promise<void>((resolve, reject) => subscriptions.push(firestore.onSnapshot(firestore.query(firestore.collection(db, "users", session.uid, "analyses"), firestore.orderBy("date", "desc")), { includeMetadataChanges: true }, (snapshot) => {
-            if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
-            analyses.value = snapshot.docs.map((item) => item.data() as AnalysisEntry);
-            resolve();
-          }, (cause) => { onError(cause); reject(cause); }))),
-          new Promise<void>((resolve, reject) => subscriptions.push(firestore.onSnapshot(userDoc("settings", "sync"), (snapshot) => {
-            if (snapshot.metadata.hasPendingWrites) return;
-            lastSync.value = snapshot.data()?.lastSync ?? null;
-            resolve();
-          }, (cause) => { onError(cause); reject(cause); }))),
-          new Promise<void>((resolve, reject) => subscriptions.push(firestore.onSnapshot(userDoc("settings", "training"), (snapshot) => {
-            if (snapshot.metadata.hasPendingWrites) return;
-            preferences.value = snapshot.exists() ? snapshot.data() as TrainingPreferences : null;
-            resolve();
-          }, (cause) => { onError(cause); reject(cause); }))),
-        ])]);
-        if (epoch === generation) ready.value = true;
-      } catch (cause) {
-        if (epoch === generation) {
-          subscriptions.forEach((unsubscribe) => unsubscribe());
-          subscriptions = [];
-          error.value = cause instanceof Error ? cause.message : "Could not connect to Firebase.";
-        }
-      } finally {
-        if (epoch === generation) { connection = null; cancelInitialization = null; }
+    let timer: ReturnType<typeof setTimeout>;
+    const cancelled = new Promise<never>((_, reject) => {
+      cancelInitialization = () => reject(new Error("The connection was closed."));
+      timer = setTimeout(() => reject(new Error("The Firebase connection timed out. Please retry connecting.")), 20_000);
+    });
+    const work = Promise.resolve().then(async () => {
+      if (!config.projectId || !config.apiKey || !config.appId) throw new Error("Complete the Firebase configuration in your .env file.");
+      const [{ initializeApp, getApps }, authSdk, firestoreSdk] = await Promise.all([
+        import("firebase/app"), import("firebase/auth"), import("firebase/firestore"),
+      ]);
+      if (epoch !== generation) return;
+      const existing = getApps().find((app) => app.name === "data-analysis-client");
+      const app = existing ?? initializeApp(config, "data-analysis-client");
+      const attemptAuth = authSdk.getAuth(app);
+      const attemptDb = firestoreSdk.getFirestore(app);
+      firebaseAuth = authSdk;
+      firestore = firestoreSdk;
+      auth = attemptAuth;
+      db = attemptDb;
+      if (!existing && String(config.useEmulators) === "true") {
+        authSdk.connectAuthEmulator(attemptAuth, "http://127.0.0.1:9099", { disableWarnings: true });
+        firestoreSdk.connectFirestoreEmulator(attemptDb, "127.0.0.1", 8080);
       }
-    })();
-    return connection;
+      const session = await $fetch<{ uid: string; token: string }>("/api/firebase/token", { method: "POST", retry: 0 });
+      if (epoch !== generation) return;
+      await serializeAuth(async () => {
+        if (epoch !== generation) return;
+        await authSdk.setPersistence(attemptAuth, authSdk.inMemoryPersistence);
+        if (epoch !== generation) return;
+        await authSdk.signInWithCustomToken(attemptAuth, session.token);
+        if (epoch !== generation) await authSdk.signOut(attemptAuth);
+      });
+      if (epoch !== generation) return;
+      uid.value = session.uid;
+      pending.activate(session.uid);
+      const doc = (id: string) => firestoreSdk.doc(attemptDb, "users", session.uid, "settings", id);
+      const migration = await firestoreSdk.getDocFromServer(doc("migration"));
+      if (epoch !== generation) return;
+      const legacyExists = Boolean(localStorage.getItem("strava_activities") || localStorage.getItem("strava_analysis_history"));
+      migrationAvailable.value = legacyExists && !migration.data()?.completed;
+      const onError = (cause: Error) => {
+        if (epoch !== generation) return;
+        ready.value = false;
+        error.value = cause.message;
+      };
+      // Resolve only after first server snapshots. Ignore callbacks from old attempts.
+      await Promise.all([
+        new Promise<void>((resolve, reject) => subscriptions.push(firestoreSdk.onSnapshot(firestoreSdk.query(firestoreSdk.collection(attemptDb, "users", session.uid, "activities"), firestoreSdk.orderBy("start_date", "desc")), { includeMetadataChanges: true }, (snapshot) => {
+          if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+          store.setActivities(snapshot.docs.map((item) => item.data() as ActivityModel));
+          resolve();
+        }, (cause) => { onError(cause); reject(cause); }))),
+        new Promise<void>((resolve, reject) => subscriptions.push(firestoreSdk.onSnapshot(firestoreSdk.query(firestoreSdk.collection(attemptDb, "users", session.uid, "analyses"), firestoreSdk.orderBy("date", "desc")), { includeMetadataChanges: true }, (snapshot) => {
+          if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+          analyses.value = snapshot.docs.map((item) => item.data() as AnalysisEntry);
+          resolve();
+        }, (cause) => { onError(cause); reject(cause); }))),
+        new Promise<void>((resolve, reject) => subscriptions.push(firestoreSdk.onSnapshot(doc("sync"), { includeMetadataChanges: true }, (snapshot) => {
+          if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+          lastSync.value = snapshot.data()?.lastSync ?? null;
+          resolve();
+        }, (cause) => { onError(cause); reject(cause); }))),
+        new Promise<void>((resolve, reject) => subscriptions.push(firestoreSdk.onSnapshot(doc("training"), { includeMetadataChanges: true }, (snapshot) => {
+          if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+          preferences.value = snapshot.exists() ? snapshot.data() as TrainingPreferences : null;
+          resolve();
+        }, (cause) => { onError(cause); reject(cause); }))),
+      ]);
+    });
+    const attempt = Promise.race([work, cancelled]).then(() => {
+      if (epoch === generation) ready.value = true;
+    }).catch((cause) => {
+      if (epoch !== generation) return;
+      ++generation;
+      stop();
+      error.value = cause instanceof Error ? cause.message : "Could not connect to Firebase.";
+    }).finally(() => {
+      clearTimeout(timer);
+      if (connection === attempt) { connection = null; cancelInitialization = null; }
+    });
+    connection = attempt;
+    return attempt;
   }
 
   async function batches<T>(items: T[], operation: (batch: WriteBatch, item: T) => void) {
@@ -150,7 +176,9 @@ export default defineNuxtPlugin(() => {
   }
 
   async function saveActivities(items: ActivityModel[], options: { advanceSync?: boolean } = {}) {
+    const epoch = generation;
     await batches(items, (batch, item) => batch.set(userDoc("activities", String(item.id)), plainData(item)));
+    if (epoch !== generation) throw new Error("The account has been logged out.");
     if (options.advanceSync === false) {
       store.setNewData(true);
       return;
@@ -188,16 +216,22 @@ export default defineNuxtPlugin(() => {
   }
 
   async function disconnect() {
+    pending.logout();
     ++generation;
     cancelInitialization?.();
     cancelInitialization = null;
     connection = null;
     stop();
-    if (auth) await firebaseAuth.signOut(auth);
+    if (auth) {
+      const previousAuth = auth;
+      await serializeAuth(() => firebaseAuth.signOut(previousAuth));
+    }
   }
 
   return { provide: { firestoreData: {
     uid, ready, error, analyses, lastSync, preferences, migrationAvailable,
+    pendingAnalysis: pending.entry, analysisBusy: pending.busy,
+    rememberAnalysis: pending.remember, clearPendingAnalysis: pending.clear, beginAnalysis: pending.begin,
     initialize, disconnect, saveActivities, saveAnalysis, deleteAnalyses, importLegacy,
     savePreferences: (value: TrainingPreferences) => acknowledged(firestore.setDoc(userDoc("settings", "training"), plainData(value))),
   } } };
