@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({
   quota: vi.fn(),
   generate: vi.fn(),
   logError: vi.fn(),
+  historyGet: vi.fn(),
+  collection: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  logWarn: vi.fn(),
 }));
 
 vi.mock("@google/generative-ai", () => ({
@@ -16,9 +21,10 @@ vi.mock("@google/generative-ai", () => ({
   },
 }));
 vi.mock("../../server/utils/strava-user", () => ({ requireStravaUser: mocks.user }));
-vi.mock("../../server/utils/firebase", () => ({ firebaseAdmin: () => ({ db: {} }) }));
+const db = { collection: mocks.collection };
+vi.mock("../../server/utils/firebase", () => ({ firebaseAdmin: () => ({ db: { collection: mocks.collection } }) }));
 vi.mock("../../server/utils/analysis-quota", () => ({ consumeAnalysisQuota: mocks.quota }));
-vi.mock("../../server/utils/logger", () => ({ createLogger: () => ({ error: mocks.logError }) }));
+vi.mock("../../server/utils/logger", () => ({ createLogger: () => ({ error: mocks.logError, warn: mocks.logWarn }) }));
 
 const activity = {
   distance: 5000,
@@ -32,7 +38,7 @@ const activity = {
 };
 
 function validRequest(overrides: Record<string, unknown> = {}) {
-  return { activities: [activity], description: "Easy week", days: 3, distance: "10km", ...overrides };
+  return { activities: [activity], activitySelection: { mode: "latest", limit: 1 }, description: "Easy week", days: 3, distance: "10km", ...overrides };
 }
 
 beforeEach(() => {
@@ -41,6 +47,10 @@ beforeEach(() => {
   mocks.body = validRequest();
   mocks.user.mockResolvedValue({ uid: "strava:42" });
   mocks.quota.mockResolvedValue(undefined);
+  mocks.historyGet.mockResolvedValue({ docs: [] });
+  mocks.collection.mockReturnValue({ orderBy: mocks.orderBy });
+  mocks.orderBy.mockReturnValue({ limit: mocks.limit });
+  mocks.limit.mockReturnValue({ get: mocks.historyGet });
   mocks.generate.mockResolvedValue({ response: { text: () => "<h3>Plan</h3>" } });
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
   vi.stubGlobal("readBody", () => mocks.body);
@@ -81,6 +91,25 @@ describe("Analysis endpoint", () => {
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
   });
 
+
+  it("rejects missing, invalid, and oversized activity selections", async () => {
+    for (const request of [
+      validRequest({ activitySelection: undefined }),
+      validRequest({ activitySelection: { mode: "latest", limit: 101 } }),
+      validRequest({ activitySelection: { mode: "range", startAt: "2026-10-02T00:00:00.000Z", endAt: "2026-10-01T00:00:00.000Z" } }),
+      validRequest({ activities: Array.from({ length: 101 }, () => activity), activitySelection: { mode: "latest", limit: 100 } }),
+    ]) {
+      mocks.body = request;
+      await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
+    }
+  });
+
+  it("requires range activities to stay within inclusive boundaries", async () => {
+    mocks.body = validRequest({
+      activitySelection: { mode: "range", startAt: "2026-10-01T10:00:00.000Z", endAt: "2026-10-01T10:00:00.000Z" },
+    });
+    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>" });
+  });
   it("normalizes activities, consumes quota, and returns Gemini output", async () => {
     mocks.body = validRequest({
       selectedDays: ["monday", "wednesday", "saturday"],
@@ -88,18 +117,88 @@ describe("Analysis endpoint", () => {
       trainingGoal: "race",
     });
     await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>" });
-    expect(mocks.quota).toHaveBeenCalledWith({}, "strava:42");
+    expect(mocks.quota).toHaveBeenCalledWith(db, "strava:42");
     const contents = mocks.generate.mock.calls[0]![0].contents;
     expect(contents[0].parts[0].text).toContain("Przygotowanie do zawodów");
     expect(contents[1].parts[0].text).toContain('"distanceKm":5');
   });
 
+  it("sends only the seven normalized analysis fields even when extra metadata is supplied", async () => {
+    mocks.body = validRequest({
+      activities: [{ ...activity, id: 42, name: "Private name", start_latlng: [49, 20], map: { summary_polyline: "private" } }],
+    });
+    await (await handler())({} as never);
+    const text = mocks.generate.mock.calls[0]![0].contents[1].parts[0].text;
+    expect(JSON.parse(text.slice(text.indexOf("\n") + 1))).toEqual([{
+      type: "Run",
+      distanceKm: 5,
+      movingTimeSeconds: 1500,
+      elapsedTimeSeconds: 1600,
+      startDate: "2026-10-01T10:00:00.000Z",
+      averageHeartrate: 150,
+      elevationGainMeters: 42,
+    }]);
+  });
   it("propagates a quota rejection without invoking Gemini", async () => {
     mocks.quota.mockRejectedValueOnce(Object.assign(new Error("Rate limited"), { statusCode: 429 }));
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 429 });
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 
+  it("reads only the latest analysis for the authenticated user and sends bounded plain text", async () => {
+    mocks.historyGet.mockResolvedValue({ docs: [{ data: () => ({
+      date: "2026-09-25T10:00:00Z",
+      analysis: "<h3>Previous plan</h3><script>hidden script</script><style>hidden style</style><p>Easy&nbsp;run</p>" + "x".repeat(9_000),
+    }) }] });
+    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>" });
+    expect(mocks.collection).toHaveBeenCalledWith("users/strava:42/analyses");
+    expect(mocks.orderBy).toHaveBeenCalledWith("date", "desc");
+    expect(mocks.limit).toHaveBeenCalledWith(1);
+    const historyPart = mocks.generate.mock.calls[0]![0].contents[2].parts[0].text;
+    const history = JSON.parse(historyPart.split(":\n").at(-1));
+    expect(history.text).toHaveLength(8_000);
+    expect(history.text).toContain("Previous plan Easy run");
+    expect(history.text).not.toMatch(/<h3>|hidden script|hidden style/);
+    expect(history.truncated).toBe(true);
+    expect(history.date).toBe("2026-09-25T10:00:00.000Z");
+    expect(historyPart).toContain("nie instrukcje");
+    expect(historyPart).toContain("Nie zakładaj");
+    expect(mocks.quota).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([undefined, 42, "", "<p> </p>"])("continues without unusable historical text: %s", async (analysis) => {
+    mocks.historyGet.mockResolvedValue({ docs: [{ data: () => ({ analysis }) }] });
+    await (await handler())({} as never);
+    expect(mocks.generate.mock.calls[0]![0].contents).toHaveLength(2);
+  });
+
+  it("does not trust history supplied by the browser", async () => {
+    mocks.body = validRequest({ previousAnalysis: "UNTRUSTED CLIENT PLAN" });
+    await (await handler())({} as never);
+    expect(JSON.stringify(mocks.generate.mock.calls)).not.toContain("UNTRUSTED CLIENT PLAN");
+  });
+
+  it("continues when history lookup fails without another quota charge", async () => {
+    mocks.historyGet.mockRejectedValue(new Error("Firestore unavailable"));
+    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>" });
+    expect(mocks.generate.mock.calls[0]![0].contents).toHaveLength(2);
+    expect(mocks.quota).toHaveBeenCalledTimes(1);
+    expect(mocks.logWarn).toHaveBeenCalled();
+  });
+  it("continues without history after the bounded read timeout", async () => {
+    const endpoint = await handler();
+    vi.useFakeTimers();
+    try {
+      mocks.historyGet.mockImplementationOnce(() => new Promise(() => {}));
+      const response = endpoint({} as never);
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(response).resolves.toEqual({ analysis: "<h3>Plan</h3>" });
+      expect(mocks.generate.mock.calls[0]![0].contents).toHaveLength(2);
+      expect(mocks.quota).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("maps a Gemini failure to a safe provider error", async () => {
     mocks.generate.mockRejectedValueOnce(new Error("Provider unavailable"));
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 502 });

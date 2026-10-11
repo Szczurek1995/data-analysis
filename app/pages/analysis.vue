@@ -6,140 +6,19 @@
         </div>
         <div class="flex items-center justify-between gap-4">
             <h2 class="text-3xl font-semibold tracking-tight dark:text-white md:text-4xl mb-4">Analysis</h2>
-            <Dialog v-model:open="dialogOpen">
-                <DialogTrigger as-child>
-                    <Button v-if="appStore.activities.length" variant="outline">
-                        <Icon icon="radix-icons:download" class="size-6 cursor-pointer" />
-                        Generate analysis
-                    </Button>
-                </DialogTrigger>
-                <DialogContent class="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>Generate analysis</DialogTitle>
-                        <DialogDescription v-if="analysis.length > 0" class="m-0 p-0">
-                            Data was loaded from the last analysis.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div class="grid gap-4">
-                        <div class="grid gap-3">
-                            <Label for="distance">Distance</Label>
-                            <div class="flex flex-wrap gap-2">
-                                <Button v-for="preset in DISTANCE_PRESETS" :key="preset.value"
-                                    :variant="form.distance === preset.value ? 'default' : 'outline'" size="sm"
-                                    type="button" :disabled="loading" class="text-xs"
-                                    @click="form.distance = preset.value; form.customDistance = ''">
-                                    {{ preset.label }}
-                                </Button>
-                                <Button :variant="form.distance === 'custom' ? 'default' : 'outline'" size="sm"
-                                    type="button" :disabled="loading" class="text-xs" @click="form.distance = 'custom'">
-                                    Custom
-                                </Button>
-                            </div>
-                            <Input v-if="form.distance === 'custom'" id="customDistance" v-model="form.customDistance"
-                                type="text" name="customDistance" placeholder="e.g. 15km, 30km" :disabled="loading"
-                                class="mt-1" />
-                        </div>
-                        <div class="grid gap-3">
-                            <Label for="days">Days a week</Label>
-                            <Input id="days" v-model="form.days" type="number" name="days" default-value="1" :max="7"
-                                :min="1" :disabled="form.daysAISuggestion || loading" />
-                        </div>
-                        <div class="grid gap-3">
-                            <div class="flex items-start gap-3">
-                                <Checkbox id="daysAISuggestion" v-model="form.daysAISuggestion" :default-value="false"
-                                    :disabled="loading" />
-                                <div class="grid">
-                                    <Label for="daysAISuggestion">Days a week - AI Suggestion</Label>
-                                    <p class="text-muted-foreground text-sm mt-1">
-                                        AI will adjust the number of days based on your activities.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="grid gap-3">
-                            <Label>Training days</Label>
-                            <p class="text-muted-foreground text-xs -mt-1">Select which days you want to train</p>
-                            <div class="flex flex-wrap gap-2">
-                                <Button v-for="day in WEEKDAYS" :key="day.value"
-                                    :variant="form.selectedDays.includes(day.value) ? 'default' : 'outline'" size="sm"
-                                    type="button" :disabled="loading" class="text-xs px-2.5"
-                                    @click="toggleDay(day.value)">
-                                    {{ day.short }}
-                                </Button>
-                            </div>
-                        </div>
-                        <div v-if="form.selectedDays.length > 0" class="grid gap-3">
-                            <Label>Long run day</Label>
-                            <div class="flex flex-wrap gap-2">
-                                <Button v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
-                                    :key="day.value" :variant="form.longRunDay === day.value ? 'default' : 'outline'"
-                                    size="sm" type="button" :disabled="loading" class="text-xs px-2.5"
-                                    @click="form.longRunDay = form.longRunDay === day.value ? null : day.value">
-                                    {{ day.short }}
-                                </Button>
-                            </div>
-                        </div>
-                        <div class="grid gap-3">
-                            <Label>Training goal</Label>
-                            <div class="flex flex-wrap gap-2">
-                                <Button v-for="goal in TRAINING_GOALS" :key="goal.value"
-                                    :variant="form.trainingGoal === goal.value ? 'default' : 'outline'" size="sm"
-                                    type="button" :disabled="loading" class="text-xs"
-                                    @click="form.trainingGoal = goal.value">
-                                    {{ goal.label }}
-                                </Button>
-                            </div>
-                        </div>
-                        <div class="grid gap-3">
-                            <Label for="date">
-                                Competition date
-                            </Label>
-                            <Popover>
-                                <PopoverTrigger as-child>
-                                    <Button variant="outline"
-                                        :class="cn('w-[240px] justify-start text-left font-normal', !form.date && 'text-muted-foreground')"
-                                        :disabled="loading">
-                                        <CalendarIcon />
-                                        {{ form.date ? df.format(form.date.toDate(getLocalTimeZone())) : "Pick a date"
-                                        }}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent class="w-auto p-0" align="start">
-                                    <Calendar :model-value="form.date ?? undefined"
-                                        :default-placeholder="defaultPlaceholder" layout="month-and-year" initial-focus
-                                        :min-value="defaultPlaceholder" :week-starts-on="1"
-                                        @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }" />
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                        <div class="grid gap-3">
-                            <Label for="description">
-                                Description / Instructions for analysis
-                            </Label>
-                            <Textarea id="description" v-model="form.description"
-                                placeholder="Enter instructions for activity analysis..." :disabled="loading" />
-                        </div>
+            <AnalysisGenerateDialog v-model:open="dialogOpen" :form="form" :loading="loading"
+                :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
+                :selected-count="selectedActivities.length"
+                :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
+                :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
+                :can-generate="data.ready.value && !pendingAnalysis && !!effectiveDistance && !!form.date && canAnalyzeActivities"
+                :new-analysis="newAnalysis" @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
+                @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
+                @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
+            <ActivityListEditorDialog v-model:open="editActivitiesOpen" :activities="candidateActivities"
+                :excluded-ids="draftExcludedActivityIds" @update:excluded-ids="draftExcludedActivityIds = $event"
+                @apply="applyActivityEdits" />
 
-                        <div>
-                            {{ newAnalysis }}
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <DialogClose as-child>
-                            <Button variant="outline" :disabled="loading">
-                                Cancel
-                            </Button>
-                        </DialogClose>
-                        <Button type="submit"
-                            :disabled="loading || !data.ready.value || !!pendingAnalysis || !effectiveDistance || !form.date"
-                            @click="runAnalyze">
-                            <Spinner v-if="loading" />
-                            <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
-                            Generate
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </div>
 
         <div v-if="analysis.length > 0" class="flex items-center justify-between gap-2 mb-3">
@@ -186,9 +65,19 @@
                                 </template>
 
                                 <template v-if="element.days">
-                                    Days a week: {{ element.days }}
+                                    Days a week: {{ element.days }}<br>
                                 </template>
 
+                                <template v-if="element.activitySelection">
+                                    Activities analyzed:
+                                    <template v-if="element.activitySelection.mode === 'latest'">
+                                        Latest {{ element.activitySelection.limit }}
+                                    </template>
+                                    <template v-else>
+                                        {{ new Date(element.activitySelection.startAt).toLocaleDateString('en-GB') }} –
+                                        {{ new Date(element.activitySelection.endAt).toLocaleDateString('en-GB') }}
+                                    </template><br>
+                                </template>
                                 <template v-if="element.description">
                                     Description: {{ element.description }}
                                 </template>
@@ -229,37 +118,19 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion'
 
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Textarea } from '@/components/ui/textarea'
-import { Spinner } from '@/components/ui/spinner'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { AnalysisEntry, Weekday, TrainingGoal } from "../utils/types/types";
-import { WEEKDAYS, TRAINING_GOALS, DISTANCE_PRESETS } from "../utils/types/types";
+import type { ActivityModel, ActivitySelection, AnalysisEntry, Weekday } from "../utils/types/types";
+
+import { DISTANCE_PRESETS } from "../utils/types/types";
 import { sanitizeHtml } from "../utils/sanitize-html";
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
-import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
-import { CalendarIcon } from 'lucide-vue-next'
-import { cn } from '@/lib/utils'
-import Calendar from '@/components/ui/calendar/Calendar.vue'
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover'
+import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
+import type { AnalysisForm } from '~/utils/types/analysis-form';
+import { toLocalBoundary, toLocalDate } from '~/utils/activity-dates';
 
 const appStore = useAppStore();
 const data = useFirestoreData();
@@ -272,25 +143,17 @@ definePageMeta({
     layout: 'default'
 })
 const defaultPlaceholder = today(getLocalTimeZone())
-const df = new DateFormatter('en-GB', {
-    dateStyle: 'full',
-})
 const loading = ref(false);
 const analysis = data.analyses;
 const pendingAnalysis = ref<AnalysisEntry | null>(null);
 const dialogOpen = ref(false);
+const editActivitiesOpen = ref(false);
+const criteriaChangeOpen = ref(false);
+const excludedActivityIds = ref<number[]>([]);
+const draftExcludedActivityIds = ref<number[]>([]);
+const acceptedSelection = ref<ActivitySelection | null>(null);
 
-const form = shallowRef<{
-    days: number;
-    daysAISuggestion: boolean;
-    distance: string;
-    customDistance: string;
-    date: CalendarDate | null;
-    description: string;
-    selectedDays: Weekday[];
-    longRunDay: Weekday | null;
-    trainingGoal: TrainingGoal;
-}>(shallowReactive({
+const form = shallowReactive<AnalysisForm>({
     days: 3,
     daysAISuggestion: false,
     distance: "42.2km",
@@ -300,7 +163,11 @@ const form = shallowRef<{
     selectedDays: [],
     longRunDay: null,
     trainingGoal: "race",
-}));
+    activitySelectionMode: "latest",
+    activityLimit: 30,
+    activityRangeStart: "",
+    activityRangeEnd: "",
+});
 
 let restoredPreferences = false;
 watch([data.ready, data.preferences, analysis], () => {
@@ -308,7 +175,8 @@ watch([data.ready, data.preferences, analysis], () => {
     restoredPreferences = true;
     if (data.preferences.value) {
         const saved = data.preferences.value;
-        form.value = { ...saved, date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null };
+        Object.assign(form, saved, { date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+        restoreActivitySelection(saved.activitySelection);
         return;
     }
 
@@ -322,38 +190,136 @@ watch([data.ready, data.preferences, analysis], () => {
         description
     } = firstAnalysis;
 
-    if (days) form.value.days = days;
+    if (days) form.days = days;
     if (targetDistance) {
         const isPreset = DISTANCE_PRESETS.some(p => p.value === targetDistance);
         if (isPreset) {
-            form.value.distance = targetDistance;
+            form.distance = targetDistance;
         } else {
-            form.value.distance = 'custom';
-            form.value.customDistance = targetDistance;
+            form.distance = 'custom';
+            form.customDistance = targetDistance;
         }
     }
-    if (targetDate) form.value.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
-    if (description) form.value.description = description;
-    if (firstAnalysis.selectedDays) form.value.selectedDays = firstAnalysis.selectedDays;
-    if (firstAnalysis.longRunDay) form.value.longRunDay = firstAnalysis.longRunDay;
-    if (firstAnalysis.trainingGoal) form.value.trainingGoal = firstAnalysis.trainingGoal;
+    if (targetDate) form.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
+    if (description) form.description = description;
+    if (firstAnalysis.selectedDays) form.selectedDays = firstAnalysis.selectedDays;
+    if (firstAnalysis.longRunDay) form.longRunDay = firstAnalysis.longRunDay;
+    if (firstAnalysis.trainingGoal) form.trainingGoal = firstAnalysis.trainingGoal;
+    restoreActivitySelection(firstAnalysis.activitySelection);
 }, { immediate: true });
 
 const effectiveDistance = computed(() => {
-    if (form.value.distance === 'custom') {
-        return form.value.customDistance || '';
+    if (form.distance === 'custom') {
+        return form.customDistance || '';
     }
-    return form.value.distance;
+    return form.distance;
 });
 
-function toggleDay(day: Weekday) {
-    const idx = form.value.selectedDays.indexOf(day);
-    if (idx === -1) {
-        form.value.selectedDays = [...form.value.selectedDays, day];
+function restoreActivitySelection(selection?: ActivitySelection) {
+    if (!selection) return;
+    form.activitySelectionMode = selection.mode;
+    if (selection.mode === "latest") {
+        form.activityLimit = selection.limit;
     } else {
-        form.value.selectedDays = form.value.selectedDays.filter((value) => value !== day);
-        if (form.value.longRunDay === day) {
-            form.value.longRunDay = null;
+        form.activityRangeStart = toLocalDate(selection.startAt);
+        form.activityRangeEnd = toLocalDate(selection.endAt);
+    }
+}
+
+
+const activitySelection = computed<ActivitySelection | null>(() => {
+    if (form.activitySelectionMode === "latest") {
+        const limit = Number(form.activityLimit);
+        return Number.isSafeInteger(limit) && limit >= 1 && limit <= 100 ? { mode: "latest", limit } : null;
+    }
+    const maximumDate = today(getLocalTimeZone()).toString();
+    if (form.activityRangeStart > maximumDate || form.activityRangeEnd > maximumDate) return null;
+    const startAt = toLocalBoundary(form.activityRangeStart);
+    const endAt = toLocalBoundary(form.activityRangeEnd, true);
+    return startAt && endAt && startAt <= endAt ? { mode: "range", startAt, endAt } : null;
+});
+
+const candidateActivities = computed<ActivityModel[]>(() => {
+    const selection = activitySelection.value;
+    if (!selection) return [];
+    const activities = [...appStore.activities].sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
+    if (selection.mode === "latest") return activities.slice(0, selection.limit);
+    return activities.filter((activity) => {
+        const start = Date.parse(activity.start_date);
+        return Number.isFinite(start) && start >= Date.parse(selection.startAt) && start <= Date.parse(selection.endAt);
+    });
+});
+
+const selectedActivities = computed(() => {
+    const excluded = new Set(excludedActivityIds.value);
+    return candidateActivities.value.filter((activity) => !excluded.has(activity.id));
+});
+
+const activitySelectionError = computed(() => {
+    if (!activitySelection.value) return form.activitySelectionMode === "latest" ? "Enter a whole number from 1 to 100." : "Choose a valid start and end date on or before today.";
+    if (candidateActivities.value.length === 0) return "No activities match this selection.";
+    if (selectedActivities.value.length === 0) return "Select at least one activity for analysis.";
+    if (candidateActivities.value.length > 100) return "Narrow the date range to 100 activities or fewer.";
+    return "";
+});
+const canAnalyzeActivities = computed(() => !activitySelectionError.value && !criteriaChangeOpen.value);
+
+function openActivityEditor() {
+    draftExcludedActivityIds.value = excludedActivityIds.value.filter((id) => candidateActivities.value.some((activity) => activity.id === id));
+    editActivitiesOpen.value = true;
+}
+
+
+function applyActivityEdits() {
+    excludedActivityIds.value = [...draftExcludedActivityIds.value];
+    editActivitiesOpen.value = false;
+}
+
+function restoreSelection(selection: ActivitySelection) {
+    form.activitySelectionMode = selection.mode;
+    if (selection.mode === "latest") {
+        form.activityLimit = selection.limit;
+    } else {
+        form.activityRangeStart = toLocalDate(selection.startAt);
+        form.activityRangeEnd = toLocalDate(selection.endAt);
+    }
+}
+
+watch(activitySelection, (selection) => {
+    if (!selection) return;
+    if (!acceptedSelection.value) {
+        acceptedSelection.value = selection;
+        return;
+    }
+    if (JSON.stringify(selection) === JSON.stringify(acceptedSelection.value)) {
+        criteriaChangeOpen.value = false;
+        return;
+    }
+    if (excludedActivityIds.value.length === 0) {
+        acceptedSelection.value = selection;
+        return;
+    }
+    criteriaChangeOpen.value = true;
+}, { immediate: true });
+
+function overwriteActivityEdits() {
+    excludedActivityIds.value = [];
+    acceptedSelection.value = activitySelection.value;
+    criteriaChangeOpen.value = false;
+}
+
+function keepCurrentCriteria() {
+    if (acceptedSelection.value) restoreSelection(acceptedSelection.value);
+    criteriaChangeOpen.value = false;
+}
+function toggleDay(day: Weekday) {
+    const idx = form.selectedDays.indexOf(day);
+    if (idx === -1) {
+        form.selectedDays = [...form.selectedDays, day];
+    } else {
+        form.selectedDays = form.selectedDays.filter((value) => value !== day);
+        if (form.longRunDay === day) {
+            form.longRunDay = null;
         }
     }
 }
@@ -425,18 +391,32 @@ const runAnalyze = async () => {
     newAnalysis.value = '';
 
     try {
-        await data.savePreferences({ ...form.value });
-        const selectedDays = form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined;
-        const trainingDays = selectedDays?.length ?? (form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days);
+        const selection = activitySelection.value;
+        if (!selection || !canAnalyzeActivities.value) return;
+        await data.savePreferences({
+            days: form.days,
+            daysAISuggestion: form.daysAISuggestion,
+            distance: form.distance,
+            customDistance: form.customDistance,
+            date: form.date,
+            description: form.description,
+            selectedDays: form.selectedDays,
+            longRunDay: form.longRunDay,
+            trainingGoal: form.trainingGoal,
+            activitySelection: selection,
+        });
+        const selectedDays = form.selectedDays.length > 0 ? form.selectedDays : undefined;
+        const trainingDays = selectedDays?.length ?? (form.days > 7 || form.days < 1 ? 3 : form.days);
         const res = await analyze(
-            appStore.activities,
-            form.value.description,
-            form.value.date,
-            form.value.daysAISuggestion ? undefined : trainingDays,
+            selectedActivities.value,
+            selection,
+            form.description,
+            form.date,
+            form.daysAISuggestion ? undefined : trainingDays,
             effectiveDistance.value,
             selectedDays,
-            form.value.longRunDay || undefined,
-            form.value.trainingGoal
+            form.longRunDay || undefined,
+            form.trainingGoal
         )
 
         if (res.error) {
@@ -470,13 +450,14 @@ const runAnalyze = async () => {
                     id: crypto.randomUUID(),
                     date: new Date().toISOString(),
                     analysis: text,
-                    description: form.value.description,
-                    targetDate: form.value.date ?? undefined,
-                    days: form.value.days,
+                    description: form.description,
+                    targetDate: form.date ?? undefined,
+                    days: form.days,
                     targetDistance: effectiveDistance.value,
-                    selectedDays: form.value.selectedDays,
-                    longRunDay: form.value.longRunDay || undefined,
-                    trainingGoal: form.value.trainingGoal,
+                    selectedDays: form.selectedDays,
+                    longRunDay: form.longRunDay || undefined,
+                    trainingGoal: form.trainingGoal,
+                    activitySelection: selection,
                 };
                 await data.saveAnalysis(pendingAnalysis.value);
                 pendingAnalysis.value = null;

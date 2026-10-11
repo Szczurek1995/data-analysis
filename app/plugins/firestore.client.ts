@@ -1,6 +1,6 @@
 import type { Auth } from "firebase/auth";
 import type { Firestore, Unsubscribe, WriteBatch } from "firebase/firestore";
-import type { ActivityModel, AnalysisEntry, CalendarDateValue, Weekday, TrainingGoal } from "~/utils/types/types";
+import type { ActivityModel, AnalysisEntry, CalendarDateValue, Weekday, TrainingGoal, ActivitySelection } from "~/utils/types/types";
 import { plainData, legacyAnalysisId, readLegacyData } from "~/utils/firestore-data";
 import { useAppStore } from "~/utils/stores/app";
 
@@ -14,6 +14,7 @@ export interface TrainingPreferences {
   selectedDays: Weekday[];
   longRunDay: Weekday | null;
   trainingGoal: TrainingGoal;
+  activitySelection?: ActivitySelection;
 }
 
 export default defineNuxtPlugin(() => {

@@ -1,3 +1,13 @@
+/** Only these activity fields are sent to the analysis API. */
+export interface AnalysisActivityInput {
+  sport_type: string;
+  start_date: string;
+  distance: number;
+  moving_time: number;
+  elapsed_time: number;
+  average_heartrate: number | null;
+  total_elevation_gain: number | null;
+}
 export interface ActivityModel {
   id: number;
   name: string;
@@ -71,7 +81,12 @@ export interface AnalysisEntry {
   selectedDays?: Weekday[];
   longRunDay?: Weekday;
   trainingGoal?: TrainingGoal;
+  activitySelection?: ActivitySelection;
 }
+
+export type ActivitySelection =
+  | { mode: "latest"; limit: number }
+  | { mode: "range"; startAt: string; endAt: string };
 
 /** Response from the /api/analyze endpoint */
 export interface AnalyzeResponse {
