@@ -18,8 +18,14 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
   ],
 
+  // Barrel files are imported explicitly. Excluding them from component discovery
+  // prevents a component and its barrel export from receiving the same name.
+  components: [{ path: "~/components", ignore: ["**/index.ts"] }],
+
   vite: {
     plugins: [tailwindcss()],
+    // Firestore is a separately lazy-loaded vendor chunk (~550 kB minified).
+    build: { chunkSizeWarningLimit: 600 },
   },
 
   app: {

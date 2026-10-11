@@ -105,10 +105,10 @@
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent class="w-auto p-0" align="start">
-                                    <Calendar :model-value="form.date ?? undefined" :default-placeholder="defaultPlaceholder"
-                                        @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }"
-                                        layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                        :week-starts-on="1" />
+                                    <Calendar :model-value="form.date ?? undefined"
+                                        :default-placeholder="defaultPlaceholder" layout="month-and-year" initial-focus
+                                        :min-value="defaultPlaceholder" :week-starts-on="1"
+                                        @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }" />
                                 </PopoverContent>
                             </Popover>
                         </div>
@@ -130,7 +130,8 @@
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button type="submit" :disabled="loading || !data.ready.value || !!pendingAnalysis || !effectiveDistance || !form.date"
+                        <Button type="submit"
+                            :disabled="loading || !data.ready.value || !!pendingAnalysis || !effectiveDistance || !form.date"
                             @click="runAnalyze">
                             <Spinner v-if="loading" />
                             <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
@@ -194,8 +195,8 @@
                             </div>
 
                             <ClientOnly>
-                                <div
-                                    v-if="element.analysis" lang="pl" class="border-t dark:border-white/10 mt-5 analysis pt-5"
+                                <div v-if="element.analysis" lang="pl"
+                                    class="border-t dark:border-white/10 mt-5 analysis pt-5"
                                     v-html="sanitizeHtml(element.analysis)" />
                             </ClientOnly>
 
@@ -253,7 +254,7 @@ import { useToast } from '~/composables/useToast';
 import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date'
 import { CalendarIcon } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
-import { Calendar } from '@/components/ui/calendar'
+import Calendar from '@/components/ui/calendar/Calendar.vue'
 import {
     Popover,
     PopoverContent,
@@ -424,69 +425,71 @@ const runAnalyze = async () => {
     newAnalysis.value = '';
 
     try {
-    await data.savePreferences({ ...form.value });
-    const res = await analyze(
-        appStore.activities,
-        form.value.description,
-        form.value.date,
-        form.value.daysAISuggestion ? undefined : form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days,
-        effectiveDistance.value,
-        form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined,
-        form.value.longRunDay || undefined,
-        form.value.trainingGoal
-    )
+        await data.savePreferences({ ...form.value });
+        const selectedDays = form.value.selectedDays.length > 0 ? form.value.selectedDays : undefined;
+        const trainingDays = selectedDays?.length ?? (form.value.days > 7 || form.value.days < 1 ? 3 : form.value.days);
+        const res = await analyze(
+            appStore.activities,
+            form.value.description,
+            form.value.date,
+            form.value.daysAISuggestion ? undefined : trainingDays,
+            effectiveDistance.value,
+            selectedDays,
+            form.value.longRunDay || undefined,
+            form.value.trainingGoal
+        )
 
-    if (res.error) {
-        const error = res.error;
-        let errorMsg = error.statusMessage || error.message || 'Unknown error';
+        if (res.error) {
+            const error = res.error;
+            let errorMsg = error.statusMessage || error.message || 'Unknown error';
 
-        if (error.statusCode === 429 || error.status === 429) {
-            errorMsg = 'Rate limit exceeded. Please try again in a moment.';
-        }
+            if (error.statusCode === 429 || error.status === 429) {
+                errorMsg = 'Rate limit exceeded. Please try again in a moment.';
+            }
 
-        toast({
-            title: "Analysis failed",
-            description: errorMsg,
-            variant: "error",
-        });
-
-        newAnalysis.value = '';
-    } else {
-        const text = res.data?.analysis || '';
-
-        if (!text) {
             toast({
-                title: "No response",
-                description: "The AI did not return any analysis. Please try again.",
+                title: "Analysis failed",
+                description: errorMsg,
                 variant: "error",
             });
+
+            newAnalysis.value = '';
         } else {
-            newAnalysis.value = text;
+            const text = res.data?.analysis || '';
 
-            pendingAnalysis.value = {
-                id: crypto.randomUUID(),
-                date: new Date().toISOString(),
-                analysis: text,
-                description: form.value.description,
-                targetDate: form.value.date ?? undefined,
-                days: form.value.days,
-                targetDistance: effectiveDistance.value,
-                selectedDays: form.value.selectedDays,
-                longRunDay: form.value.longRunDay || undefined,
-                trainingGoal: form.value.trainingGoal,
-            };
-            await data.saveAnalysis(pendingAnalysis.value);
-            pendingAnalysis.value = null;
+            if (!text) {
+                toast({
+                    title: "No response",
+                    description: "The AI did not return any analysis. Please try again.",
+                    variant: "error",
+                });
+            } else {
+                newAnalysis.value = text;
 
-            toast({
-                title: "Analysis complete",
-                description: "Your training plan has been generated successfully.",
-                variant: "success",
-            });
+                pendingAnalysis.value = {
+                    id: crypto.randomUUID(),
+                    date: new Date().toISOString(),
+                    analysis: text,
+                    description: form.value.description,
+                    targetDate: form.value.date ?? undefined,
+                    days: form.value.days,
+                    targetDistance: effectiveDistance.value,
+                    selectedDays: form.value.selectedDays,
+                    longRunDay: form.value.longRunDay || undefined,
+                    trainingGoal: form.value.trainingGoal,
+                };
+                await data.saveAnalysis(pendingAnalysis.value);
+                pendingAnalysis.value = null;
 
-            dialogOpen.value = false;
+                toast({
+                    title: "Analysis complete",
+                    description: "Your training plan has been generated successfully.",
+                    variant: "success",
+                });
+
+                dialogOpen.value = false;
+            }
         }
-    }
 
     } catch {
         toast({ title: "Save failed", description: pendingAnalysis.value ? "The analysis was generated. Use the Retry save button." : "Could not save preferences to Firestore. Please try again.", variant: "error" });

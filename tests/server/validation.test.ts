@@ -239,7 +239,7 @@ describe("estimatePayloadSize", () => {
   });
 
   it("returns 0 for circular references", () => {
-    const obj: any = {};
+    const obj: { self?: unknown } = {};
     obj.self = obj;
     expect(estimatePayloadSize(obj)).toBe(0);
   });

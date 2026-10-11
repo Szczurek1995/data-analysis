@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss'
+import tailwindcssAnimate from 'tailwindcss-animate'
 
 export default <Partial<Config>>{
     darkMode: ['class'],
@@ -83,7 +84,7 @@ export default <Partial<Config>>{
   		}
   	}
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
   // Disable important in utilities so custom styles have higher priority
   important: false,
 }

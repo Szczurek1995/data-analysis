@@ -26,6 +26,8 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { useAppStore } from '~/utils/stores/app';
+
+const ActivitiesCalendar = defineAsyncComponent(() => import('~/components/ActivitiesCalendar.vue'));
 const viewActive = ref('table');
 const appStore = useAppStore();
 

@@ -34,7 +34,7 @@ describe("createLogger", () => {
       log.info("Token refreshed");
 
       expect(console.log).toHaveBeenCalledOnce();
-      const output = (console.log as any).mock.calls[0][0];
+      const output = vi.mocked(console.log).mock.calls[0]![0];
       expect(output).toContain("[INFO]");
       expect(output).toContain("[strava-auth]");
       expect(output).toContain("Token refreshed");
@@ -44,7 +44,7 @@ describe("createLogger", () => {
       const log = createLogger("api");
       log.error("Failed", { statusCode: 500 });
 
-      const output = (console.error as any).mock.calls[0][0];
+      const output = vi.mocked(console.error).mock.calls[0]![0];
       expect(output).toContain("[ERROR]");
       expect(output).toContain("500");
     });
@@ -66,7 +66,7 @@ describe("createLogger", () => {
       const log = createLogger("analyze");
       log.info("Processing");
 
-      const output = (console.log as any).mock.calls[0][0];
+      const output = vi.mocked(console.log).mock.calls[0]![0];
       const parsed = JSON.parse(output);
       expect(parsed.level).toBe("info");
       expect(parsed.message).toBe("Processing");
@@ -78,7 +78,7 @@ describe("createLogger", () => {
       const log = createLogger("api");
       log.error("Gemini API error", { message: "timeout", status: 500 });
 
-      const output = (console.error as any).mock.calls[0][0];
+      const output = vi.mocked(console.error).mock.calls[0]![0];
       const parsed = JSON.parse(output);
       expect(parsed.data).toEqual({ message: "timeout", status: 500 });
     });

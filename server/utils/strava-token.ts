@@ -52,7 +52,7 @@ export async function ensureValidStravaToken(
     setCookie(event, "strava_expires_at", String(refreshed.expires_at), getSecureCookieOptions());
 
     return { accessToken: refreshed.access_token, isRefreshed: true };
-  } catch (error: any) {
+  } catch {
     // Refresh failed - clear all cookies and force re-auth
     deleteCookie(event, "strava_access_token", { path: "/" });
     deleteCookie(event, "strava_refresh_token", { path: "/" });

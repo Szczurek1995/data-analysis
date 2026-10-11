@@ -79,7 +79,7 @@ v-if="activityCount[formatDate(date)]"
 
 <script setup lang="ts">
 import { useAppStore } from '~/utils/stores/app';
-import { Calendar } from "@/components/ui/calendar"
+import Calendar from "@/components/ui/calendar/Calendar.vue"
 import type { DateValue } from "@internationalized/date"
 import { today, getLocalTimeZone } from "@internationalized/date"
 import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr } from '../utils/types/types';

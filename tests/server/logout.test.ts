@@ -31,6 +31,18 @@ describe("Strava logout and disconnection", () => {
     expect(mocks.token).not.toHaveBeenCalled();
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
+  it("rejects cross-origin local logout", async () => {
+    vi.stubGlobal("getHeader", () => "https://other.example");
+    const handler = (await import("../../server/api/strava/logout.post")).default;
+    let error: unknown;
+    try {
+      handler({} as never);
+    } catch (cause) {
+      error = cause;
+    }
+    expect(error).toMatchObject({ statusCode: 403 });
+    expect(mocks.deleteCookie).not.toHaveBeenCalled();
+  });
   it("clears the session only after confirmed deauthorization", async () => {
     mocks.token.mockResolvedValue({ accessToken: "refreshed-token" });
     mocks.fetch.mockResolvedValue({});
