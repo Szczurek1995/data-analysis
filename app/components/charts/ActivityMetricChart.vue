@@ -8,9 +8,7 @@
       <Bar v-if="active" :data="chartData" :options="options" role="img" :aria-label="title" :aria-describedby="descriptionId" />
     </div>
     <p v-else class="flex h-64 items-center justify-center text-muted-foreground">{{ metric === 'distance' ? 'No distance data in this period.' : 'No time data in this period.' }}</p>
-    <details class="mt-5 border-t border-border pt-4">
-      <summary class="cursor-pointer text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4">View data</summary>
-      <div class="mt-3 overflow-x-auto">
+    <ChartDataDetails :title="title" :description="`${monthly ? 'Monthly' : 'Weekly'} totals · ${metric === 'distance' ? 'Kilometres' : 'Hours'}. Missing values are excluded.`" :active="active">
         <table class="activity-data-table w-full text-sm">
           <caption class="sr-only">{{ title }}</caption>
           <thead><tr><th scope="col">Period</th><th scope="col" class="text-right">Activities</th><th scope="col" class="text-right">{{ metric === 'distance' ? 'Distance' : 'Time' }}</th></tr></thead>
@@ -20,13 +18,13 @@
             <td class="text-right whitespace-nowrap tabular-nums">{{ formatValue(bucket[metric]) }}</td>
           </tr></tbody>
         </table>
-      </div>
-    </details>
+    </ChartDataDetails>
   </section>
 </template>
 <script setup lang="ts">
 import { computed, useId } from 'vue';
 import { Bar } from 'vue-chartjs';
+import ChartDataDetails from './ChartDataDetails.vue';
 import { Chart as ChartJS, BarElement, CategoryScale, LinearScale, Tooltip, type ChartOptions, type ChartData } from 'chart.js';
 import type { ActivityChartBucket } from '~/utils/activity-charts';
 import { formatDistance, formatDuration, formatActivityDate } from '~/utils/ui';

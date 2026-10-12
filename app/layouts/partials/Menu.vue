@@ -13,13 +13,19 @@
                         Open menu
                     </Button>
                 </DialogTrigger>
-                <DialogContent
-                    class="mobile-navigation-panel left-0 top-0 h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 rounded-none sm:rounded-none p-0 pt-10 block overflow-y-auto">
-                    <DialogTitle class="sr-only">Navigation menu</DialogTitle>
-                    <DialogDescription class="sr-only">Choose a page or manage your account.</DialogDescription>
+                <DialogContent size="sm">
+                    <template #header>
+                        <DialogHeader>
+                            <DialogTitle>Navigation menu</DialogTitle>
+                            <DialogDescription>Choose a page or manage your account.</DialogDescription>
+                        </DialogHeader>
+                    </template>
                     <NavigationContent
                         :logout-busy="logoutBusy" :logout-error="logoutError"
                         @navigate="mobileOpen = false" @logout="logoutHandler" />
+                    <template #footer>
+                        <DialogClose as-child><Button type="button" variant="outline">Close</Button></DialogClose>
+                    </template>
                 </DialogContent>
             </Dialog>
         </div>
@@ -29,7 +35,7 @@
 import { Icon } from '@iconify/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
-import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '~/components/ui/dialog';
+import { Dialog, DialogClose, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '~/components/ui/dialog';
 import NavigationContent from './NavigationContent.vue';
 const mobileOpen = ref(false);
 const desktop = useMediaQuery('(min-width: 640px)');
@@ -52,23 +58,3 @@ const logoutHandler = async (disconnectStrava = false) => {
     }
 };
 </script>
-
-<style>
-.mobile-navigation-panel[data-state="open"] {
-    animation: mobile-navigation-enter 200ms ease-out both;
-}
-.mobile-navigation-panel[data-state="closed"] {
-    animation: mobile-navigation-exit 200ms ease-in both;
-}
-@keyframes mobile-navigation-enter {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(0); }
-}
-@keyframes mobile-navigation-exit {
-    from { transform: translateX(0); }
-    to { transform: translateX(-100%); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .mobile-navigation-panel[data-state] { animation-duration: 1ms; }
-}
-</style>

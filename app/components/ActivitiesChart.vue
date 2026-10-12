@@ -47,9 +47,7 @@
             </li>
           </ul>
         </div>
-        <details class="mt-5 border-t border-border pt-4">
-          <summary class="cursor-pointer text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4">View data</summary>
-          <div class="mt-3 min-w-0 max-w-full overflow-x-auto">
+        <ChartDataDetails title="Activity types" description="Activity counts and percentages in the selected period." :active="active">
             <table id="activity-types-data" class="activity-data-table w-full text-sm">
               <caption class="sr-only">Activity types: counts and percentages</caption>
               <thead><tr><th scope="col">Type</th><th scope="col" class="text-right">Activities</th><th scope="col" class="text-right">Share</th></tr></thead>
@@ -58,8 +56,7 @@
                 <td class="text-right tabular-nums">{{ type.count }}</td><td class="text-right tabular-nums">{{ type.percentage.toFixed(1) }}%</td>
               </tr></tbody>
             </table>
-          </div>
-        </details>
+        </ChartDataDetails>
       </section>
     </template>
   </div>
@@ -73,6 +70,7 @@ import { Doughnut } from 'vue-chartjs';
 import { Chart as ChartJS, ArcElement, Tooltip, type ChartOptions } from 'chart.js';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import ActivityMetricChart from './charts/ActivityMetricChart.vue';
+import ChartDataDetails from './charts/ChartDataDetails.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { activityType, buildActivityChartData, type ChartPeriod } from '~/utils/activity-charts';
 import { formatDistance, formatDuration } from '~/utils/ui';

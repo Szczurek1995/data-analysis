@@ -1,125 +1,270 @@
-<template>
-    <div class="flex gap-5 flex-wrap lg:flex-nowrap">
-        <div class="activity-card shrink-0 self-start p-1">
-            <!-- Reka offsets the first weekday of en-GB; zero starts on Monday. -->
-            <Calendar v-model="selectedDate" :week-starts-on="0" weekday-format="short" prevent-deselect>
-                <template #day="{ date }">
-                    <div class="relative flex items-center justify-center w-10 h-10">
-                        <span>{{ date.day }}</span>
-
-                        <span
-                            v-if="activityCount[formatDate(date)]"
-                            class="absolute -top-1 right-0 bg-primary text-primary-foreground text-[10px] font-bold rounded-full min-w-4 px-1 ring-2 ring-card">
-                            {{ activityCount[formatDate(date)] }}
-                        </span>
-                    </div>
-                </template>
-            </Calendar>
-        </div>
-
-        <div class="activity-card p-3 sm:p-5 min-w-0 w-full">
-            <div v-if="filteredActivities.length" class="overflow-x-auto min-w-full">
-                <table class="min-w-full text-sm">
-                    <thead>
-                        <tr class="bg-muted/60">
-                            <template v-for="column in columnsHr" :key="column.name">
-                                <th
-v-if="column.show" :width="column.width" class="px-3 py-3 border-b border-border text-xs font-semibold text-muted-foreground whitespace-nowrap"
-                                    :class="isNumericColumn(column.name) ? 'text-right' : 'text-left'">
-                                    {{ column.label }}
-                                </th>
-                            </template>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <tr v-for="(act, index) in filteredActivities" :key="act.id">
-                            <td v-if="showColumnHr(ColumnsHr.LP)" class="px-2 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ index + 1 }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.DATE)" class="px-4 py-2 border-b whitespace-nowrap">
-                                {{ formatActivityDate(act.start_date) }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.NAME)" class="px-4 py-2 border-b">
-                                <strong>{{ act.name }}</strong>
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b">
-                                {{ act.type || act.sport_type }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.DISTANCE)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ formatDistance(act.distance) }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ formatActivityTime(act) }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.PACE)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ calculatePace(act) }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.AVG_MAX_HR)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ formatHeartrate(act.average_heartrate, act.max_heartrate) }}
-                            </td>
-                            <td v-if="showColumnHr(ColumnsHr.ELEV_GAIN)" class="px-4 py-2 border-b text-right whitespace-nowrap tabular-nums">
-                                {{ formatMetric(act.total_elevation_gain) }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div v-else>
-                No activity on the selected day.
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue';
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
+import { storeToRefs } from 'pinia';
+import { endOfMonth, getLocalTimeZone, isSameDay, today, type DateValue } from '@internationalized/date';
+import {
+  CalendarRoot, CalendarHeader, CalendarHeading, CalendarPrev, CalendarNext,
+  CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
+  CalendarHeadCell, CalendarCell, CalendarCellTrigger,
+} from 'reka-ui';
+import { Activity, Bike, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves } from 'lucide-vue-next';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAppStore } from '~/utils/stores/app';
-import Calendar from "@/components/ui/calendar/Calendar.vue"
-import type { DateValue } from "@internationalized/date"
-import { today, getLocalTimeZone } from "@internationalized/date"
-import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr } from '../utils/types/types';
-import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
+import type { ActivityModel } from '~/utils/types/types';
 import { groupActivitiesByLocalDay } from '~/utils/activity-dates';
+import { calculatePace, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '~/utils/ui';
 
-const appStore = useAppStore();
-const { activities } = storeToRefs(appStore);
+const { activities } = storeToRefs(useAppStore());
+const desktop = useMediaQuery('(min-width: 640px)');
+const dayDialogOpen = ref(false);
+const dayDialogTrigger = shallowRef<HTMLElement | null>(null);
+const [DefineDayActivities, DayActivities] = createReusableTemplate();
+watch(desktop, (isDesktop) => {
+  if (isDesktop) dayDialogOpen.value = false;
+});
+const timeZone = getLocalTimeZone();
+const selectedDate = shallowRef<DateValue>(today(timeZone));
+const visibleDate = shallowRef<DateValue>(selectedDate.value.copy());
+const dateFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone });
+const timeFormatter = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone });
+const selectedDayLabel = computed(() => dateFormatter.format(selectedDate.value.toDate(timeZone)));
+const activitiesByDay = computed(() => {
+  const grouped = groupActivitiesByLocalDay(activities.value);
+  for (const rows of Object.values(grouped)) {
+    rows.sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date) || a.id - b.id);
+  }
+  return grouped;
+});
+const selectedActivities = computed(() => dayActivities(selectedDate.value));
 
-const selectedDate = shallowRef<DateValue>(today(getLocalTimeZone()))
-
-const formatDate = (d: DateValue): string =>
-    `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`
-
-const activitiesByDay = computed(() => groupActivitiesByLocalDay(activities.value));
-const activityCount = computed(() => Object.fromEntries(
-    Object.entries(activitiesByDay.value).map(([day, rows]) => [day, rows.length])
-));
-const filteredActivities = computed(() => activitiesByDay.value[formatDate(selectedDate.value)] ?? []);
-
-const defaultColumnsHr: TableColumnsHr[] = [
-    { name: ColumnsHr.LP, label: ColumnsHrLabels[ColumnsHr.LP], width: 20, show: true },
-    { name: ColumnsHr.DATE, label: ColumnsHrLabels[ColumnsHr.DATE], width: 110, show: true },
-    { name: ColumnsHr.NAME, label: ColumnsHrLabels[ColumnsHr.NAME], show: true },
-    { name: ColumnsHr.TYPE, label: ColumnsHrLabels[ColumnsHr.TYPE], show: true },
-    { name: ColumnsHr.DISTANCE, label: ColumnsHrLabels[ColumnsHr.DISTANCE], width: 90, show: true },
-    { name: ColumnsHr.TIME, label: ColumnsHrLabels[ColumnsHr.TIME], show: true },
-    { name: ColumnsHr.PACE, label: ColumnsHrLabels[ColumnsHr.PACE], show: true },
-    { name: ColumnsHr.AVG_MAX_HR, label: ColumnsHrLabels[ColumnsHr.AVG_MAX_HR], show: true },
-    { name: ColumnsHr.ELEV_GAIN, label: ColumnsHrLabels[ColumnsHr.ELEV_GAIN], show: true },
-]
-
-const columnsHr = ref<TableColumnsHr[]>(structuredClone(defaultColumnsHr));
-
-const columnsHrMap = computed(() =>
-    Object.fromEntries(
-        columnsHr.value.map(col => [col.name, col])
-    ) as Record<ColumnsHr, TableColumnsHr>
-);
-
-function showColumnHr(name: ColumnsHr): boolean {
-    return columnsHrMap.value[name]?.show ?? false;
+function dayActivities(date: DateValue): ActivityModel[] {
+  return activitiesByDay.value[date.toString()] ?? [];
 }
-function isNumericColumn(name: ColumnsHr): boolean {
-    return [ColumnsHr.LP, ColumnsHr.DISTANCE, ColumnsHr.TIME, ColumnsHr.PACE, ColumnsHr.AVG_MAX_HR, ColumnsHr.ELEV_GAIN].includes(name);
+function isDateUnavailable(date: DateValue): boolean {
+  return date.compare(endOfMonth(today(timeZone))) > 0
+    || (!isSameDay(date, today(timeZone)) && dayActivities(date).length === 0);
+}
+function selectDate(date: DateValue | undefined) {
+  if (date && !isDateUnavailable(date)) selectedDate.value = date;
+}
+function openDayDetails(date: DateValue, event: Event) {
+  if (desktop.value || isDateUnavailable(date)) return;
+  selectedDate.value = date;
+  dayDialogTrigger.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  dayDialogOpen.value = true;
+}
+function restoreDayFocus(event: Event) {
+  if (dayDialogTrigger.value?.getClientRects().length) {
+    event.preventDefault();
+    dayDialogTrigger.value.focus();
+  }
+}
+function goToToday() {
+  selectedDate.value = today(timeZone);
+  visibleDate.value = selectedDate.value.copy();
+}
+function sport(activity: ActivityModel) {
+  const type = activity.type || activity.sport_type || 'Activity';
+  if (/run|walk|hike/i.test(type)) return { type, icon: Footprints, className: 'sport-foot' };
+  if (/ride|cycl/i.test(type)) return { type, icon: Bike, className: 'sport-bike' };
+  if (/swim/i.test(type)) return { type, icon: Waves, className: 'sport-swim' };
+  if (/weight|workout|strength/i.test(type)) return { type, icon: Dumbbell, className: 'sport-strength' };
+  return { type, icon: Activity, className: 'sport-other' };
+}
+function startTime(activity: ActivityModel): string {
+  const date = new Date(activity.start_date);
+  return Number.isNaN(date.getTime()) ? '-' : timeFormatter.format(date);
+}
+function metrics(activity: ActivityModel) {
+  return [
+    { label: 'Distance', value: formatDistance(activity.distance) },
+    { label: 'Time', value: formatActivityTime(activity) },
+    { label: 'Pace', value: calculatePace(activity) },
+    { label: 'Heart rate (avg/max)', value: formatHeartrate(activity.average_heartrate, activity.max_heartrate) },
+    { label: 'Elevation gain', value: formatMetric(activity.total_elevation_gain) },
+  ];
 }
 </script>
+
+<template>
+  <div class="training-calendar-layout">
+    <DefineDayActivities>
+      <div v-if="selectedActivities.length" class="space-y-3">
+        <article v-for="activity in selectedActivities" :key="activity.id" class="rounded-xl border border-border p-4">
+          <div class="flex items-start gap-3">
+            <span class="sport-symbol" :class="sport(activity).className" aria-hidden="true"><component :is="sport(activity).icon" class="size-5" /></span>
+            <div class="min-w-0 flex-1">
+              <h3 class="break-words text-sm font-semibold leading-snug">{{ activity.name || sport(activity).type }}</h3>
+              <p class="mt-1 break-words text-xs text-muted-foreground">{{ sport(activity).type }} · {{ startTime(activity) }}</p>
+            </div>
+          </div>
+          <dl class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3">
+            <div v-for="metric in metrics(activity)" :key="metric.label" class="min-w-0">
+              <dt class="text-[11px] text-muted-foreground">{{ metric.label }}</dt>
+              <dd class="mt-1 break-words text-sm font-semibold tabular-nums">{{ metric.value }}</dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+      <div v-else class="flex flex-col items-center rounded-xl bg-muted/50 px-4 py-10 text-center">
+        <Activity class="mb-3 size-7 text-muted-foreground" aria-hidden="true" />
+        <p class="text-sm font-medium">No activities on this day</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted-foreground">Select another day to explore your training.</p>
+      </div>
+    </DefineDayActivities>
+    <!-- With en-GB, Reka's zero weekday offset starts the week on Monday. -->
+    <CalendarRoot
+      v-slot="{ grid, weekDays }"
+      v-model:placeholder="visibleDate"
+      :model-value="selectedDate"
+      :week-starts-on="0"
+      :is-date-unavailable="isDateUnavailable"
+      :max-value="endOfMonth(today(timeZone))"
+      locale="en-GB"
+      weekday-format="short"
+      calendar-label="Training activities"
+      prevent-deselect
+      class="activity-card training-calendar min-w-0"
+      @update:model-value="selectDate">
+      <CalendarHeader class="flex flex-wrap items-center justify-between gap-3 px-3 py-4 sm:px-5 sm:py-5">
+        <div class="min-w-0">
+          <p class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Training calendar</p>
+          <CalendarHeading class="text-lg font-semibold tracking-tight sm:text-xl" />
+        </div>
+        <div class="flex items-center gap-1">
+          <Button variant="outline" size="sm" class="mr-1" @click="goToToday">Today</Button>
+          <CalendarPrev class="calendar-navigation" aria-label="Previous month">
+            <ChevronLeft class="size-4" aria-hidden="true" />
+          </CalendarPrev>
+          <CalendarNext class="calendar-navigation" aria-label="Next month">
+            <ChevronRight class="size-4" aria-hidden="true" />
+          </CalendarNext>
+        </div>
+      </CalendarHeader>
+
+      <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="month-grid">
+        <CalendarGridHead>
+          <CalendarGridRow>
+            <CalendarHeadCell v-for="day in weekDays" :key="day" class="weekday-heading">{{ day }}</CalendarHeadCell>
+          </CalendarGridRow>
+        </CalendarGridHead>
+        <CalendarGridBody>
+          <CalendarGridRow v-for="(week, index) in month.rows" :key="index">
+            <CalendarCell v-for="date in week" :key="date.toString()" :date="date" class="day-cell">
+              <CalendarCellTrigger
+                v-slot="{ today: isToday, outsideView }"
+                :day="date"
+                :month="month.value"
+                class="day-trigger"
+                :aria-label="`${dateFormatter.format(date.toDate(timeZone))}, ${dayActivities(date).length} activities`"
+                :aria-controls="desktop ? 'selected-day-activities' : undefined"
+                :aria-haspopup="desktop || isDateUnavailable(date) ? undefined : 'dialog'"
+                @click="openDayDetails(date, $event)"
+                @keydown.enter.space="openDayDetails(date, $event)">
+                <span class="day-number" :class="{ 'day-number-today': isToday }">{{ date.day }}</span>
+                <span class="desktop-activities" :class="{ 'outside-activities': outsideView }" aria-hidden="true">
+                  <span
+                    v-for="activity in dayActivities(date).slice(0, 2)"
+                    :key="activity.id"
+                    class="calendar-entry"
+                    :class="sport(activity).className"
+                    :title="`${activity.name} · ${sport(activity).type} · ${formatDistance(activity.distance)}`">
+                    <span class="entry-title">
+                      <component :is="sport(activity).icon" class="size-3 shrink-0" />
+                      <span class="truncate">{{ activity.name || sport(activity).type }}</span>
+                    </span>
+                    <span class="entry-distance">{{ formatDistance(activity.distance) }}</span>
+                  </span>
+                  <span v-if="dayActivities(date).length > 2" class="more-activities">+{{ dayActivities(date).length - 2 }} more</span>
+                </span>
+                <span v-if="dayActivities(date).length" class="mobile-activities" aria-hidden="true">
+                  <component :is="sport(activity).icon" v-for="activity in dayActivities(date).slice(0, 2)" :key="activity.id" class="size-3 shrink-0 text-primary" />
+                  <span class="tabular-nums">{{ dayActivities(date).length }}</span>
+                </span>
+              </CalendarCellTrigger>
+            </CalendarCell>
+          </CalendarGridRow>
+        </CalendarGridBody>
+      </CalendarGrid>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-3 py-3 text-xs text-muted-foreground sm:px-5">
+        <span class="flex items-center gap-2"><span class="size-3 rounded-full border border-primary" aria-hidden="true" />Today</span>
+        <span class="flex items-center gap-2"><span class="size-3 rounded-sm border border-primary bg-primary/10" aria-hidden="true" />Selected day</span>
+        <span class="ml-auto">Select a day to see its activities</span>
+      </div>
+    </CalendarRoot>
+
+    <section id="selected-day-activities" class="activity-card day-details hidden min-w-0 self-start p-4 sm:block sm:p-5" aria-labelledby="selected-day-heading">
+      <header class="mb-5 border-b border-border pb-4" aria-live="polite" aria-atomic="true">
+        <p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Day details</p>
+        <h2 id="selected-day-heading" class="text-lg font-semibold leading-snug">{{ selectedDayLabel }}</h2>
+        <p class="mt-2 text-sm text-muted-foreground">{{ selectedActivities.length }} {{ selectedActivities.length === 1 ? 'activity' : 'activities' }}</p>
+      </header>
+      <DayActivities />
+    </section>
+
+    <Dialog v-model:open="dayDialogOpen">
+      <DialogContent @close-auto-focus="restoreDayFocus">
+        <template #header>
+        <DialogHeader>
+          <DialogTitle>{{ selectedDayLabel }}</DialogTitle>
+          <DialogDescription>{{ selectedActivities.length }} {{ selectedActivities.length === 1 ? 'activity' : 'activities' }}</DialogDescription>
+        </DialogHeader>
+        </template>
+        <DayActivities />
+        <template #footer>
+          <DialogClose as-child><Button type="button" variant="outline">Close</Button></DialogClose>
+        </template>
+      </DialogContent>
+    </Dialog>
+  </div>
+</template>
+
+<style scoped>
+.training-calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.training-calendar { overflow: hidden; }
+.calendar-navigation { display: inline-flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border: 1px solid hsl(var(--border)); border-radius: 0.5rem; }
+.calendar-navigation:disabled { cursor: default; opacity: 0.4; }
+.calendar-navigation:not(:disabled):hover { background: hsl(var(--muted)); }
+.calendar-navigation:focus-visible, .day-trigger:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; }
+.month-grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.weekday-heading { padding: 0.75rem 0.25rem; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.5); font-size: 0.6875rem; font-weight: 500; color: hsl(var(--muted-foreground)); text-align: center; }
+.day-cell { padding: 0; border-top: 1px solid hsl(var(--border)); border-right: 1px solid hsl(var(--border)); vertical-align: top; }
+.day-cell:last-child { border-right: 0; }
+.day-trigger { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; min-height: 4.5rem; height: 100%; padding: 0.375rem 0.125rem; cursor: pointer; }
+.day-trigger:not([data-unavailable]):hover { background: hsl(var(--muted) / 0.6); }
+.day-trigger[data-outside-view] { color: hsl(var(--muted-foreground)); background: hsl(var(--muted) / 0.3); }
+.day-trigger[data-unavailable] { cursor: default; color: hsl(var(--muted-foreground)); }
+.day-trigger[data-selected] { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 0 0 1px hsl(var(--primary)); }
+.day-number { display: flex; align-items: center; justify-content: center; align-self: center; width: 1.625rem; height: 1.625rem; border: 1px solid transparent; border-radius: 50%; font-size: 0.75rem; font-weight: 500; }
+.day-number-today { border-color: hsl(var(--primary)); color: hsl(var(--primary)); font-weight: 700; }
+.desktop-activities { display: none; }
+.mobile-activities { display: flex; justify-content: center; align-items: center; gap: 0.125rem; font-size: 0.625rem; }
+.day-trigger[data-outside-view] .mobile-activities, .outside-activities { opacity: 0.5; }
+.calendar-entry, .sport-symbol { color: hsl(var(--sport-color)); background: hsl(var(--sport-color) / 0.1); }
+.sport-foot { --sport-color: 17 88% 40%; }
+.sport-bike { --sport-color: 173 75% 28%; }
+.sport-swim { --sport-color: 210 80% 42%; }
+.sport-strength { --sport-color: 270 55% 45%; }
+.sport-other { --sport-color: var(--muted-foreground); }
+.dark .sport-foot { --sport-color: 25 95% 65%; }
+.dark .sport-bike { --sport-color: 173 65% 60%; }
+.dark .sport-swim { --sport-color: 210 85% 70%; }
+.dark .sport-strength { --sport-color: 270 75% 75%; }
+.sport-symbol { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; }
+@media (min-width: 640px) {
+  .weekday-heading { text-align: left; padding-left: 0.75rem; font-size: 0.75rem; }
+  .day-trigger { min-height: 10rem; padding: 0.5rem; }
+  .day-number { align-self: flex-start; font-size: 0.8125rem; }
+  .desktop-activities { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+  .mobile-activities { display: none; }
+  .calendar-entry { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; padding: 0.375rem; border-radius: 0.375rem; font-size: 0.6875rem; line-height: 1.25; }
+  .entry-title { display: flex; align-items: center; gap: 0.25rem; min-width: 0; font-weight: 600; }
+  .entry-distance { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.625rem; font-variant-numeric: tabular-nums; }
+  .more-activities { font-size: 0.625rem; color: hsl(var(--muted-foreground)); padding-left: 0.25rem; }
+}
+@media (min-width: 1280px) {
+  .training-calendar-layout { grid-template-columns: minmax(0, 1fr) 20rem; }
+}
+</style>

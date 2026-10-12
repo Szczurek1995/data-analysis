@@ -3,11 +3,13 @@
         <DialogTrigger as-child>
             <Button v-if="hasActivities" class="absolute top-3 right-3 z-10 w-9 px-0 sm:static sm:z-auto sm:w-auto sm:px-4" type="button" aria-label="Generate analysis" title="Generate analysis"><Icon icon="radix-icons:magic-wand" aria-hidden="true" /><span class="hidden sm:inline">Generate analysis</span></Button>
         </DialogTrigger>
-        <DialogScrollContent class="analysis-generation-dialog w-[calc(100%_-_1.5rem)] max-w-[760px] max-h-[90dvh] overflow-y-auto rounded-xl p-4 sm:p-6">
-            <DialogHeader class="pr-6 text-left">
+        <DialogContent size="lg">
+            <template #header>
+            <DialogHeader>
                 <DialogTitle>Generate analysis</DialogTitle>
-                <DialogDescription class="m-0">{{ hasHistory ? 'Your latest saved analysis will be used to keep the plan consistent.' : 'Choose your activities, goal and training schedule.' }}</DialogDescription>
+                <DialogDescription>{{ hasHistory ? 'Your latest saved analysis will be used to keep the plan consistent.' : 'Choose your activities, goal and training schedule.' }}</DialogDescription>
             </DialogHeader>
+            </template>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
@@ -167,18 +169,18 @@
                 </div>
                 </fieldset>
             </div>
-            <DialogFooter class="sticky -bottom-4 z-10 -mx-4 -mb-4 gap-2 border-t border-border bg-background px-4 py-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+            <template #footer>
                 <DialogClose as-child><Button type="button" variant="outline" :disabled="loading">Cancel</Button></DialogClose>
                 <Button type="button" :disabled="loading || !canGenerate" @click="emit('generate')"><Spinner v-if="loading" /><Icon v-else icon="radix-icons:magic-wand" aria-hidden="true" />{{ loading ? 'Generating analysis…' : 'Generate' }}</Button>
                 <span v-if="loading" class="sr-only" role="status">Generating analysis…</span>
-            </DialogFooter>
-        </DialogScrollContent>
+            </template>
+        </DialogContent>
     </Dialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Dialog, DialogClose, DialogScrollContent, DialogFooter, DialogHeader, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ActivityDateRangePicker from '~/components/ActivityDateRangePicker.vue';
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -226,7 +228,3 @@ const form = computed(() => new Proxy(props.form, {
 const defaultPlaceholder = today(getLocalTimeZone());
 const df = new DateFormatter('en-GB', { dateStyle: 'short' });
 </script>
-
-<style scoped>
-.analysis-generation-dialog p { margin-block: 0; }
-</style>

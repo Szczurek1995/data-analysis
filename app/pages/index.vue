@@ -16,11 +16,13 @@
                         <span class="hidden sm:inline">Refresh older activities</span>
                     </Button>
                 </div>
-                <DialogContent id="activity-download-dialog" class="sm:max-w-[425px]" @close-auto-focus="restoreDownloadFocus">
+                <DialogContent id="activity-download-dialog" size="sm" @close-auto-focus="restoreDownloadFocus">
+                    <template #header>
                     <DialogHeader>
                         <DialogTitle>{{ historyMode ? 'Refresh older activities' : 'Sync new activities' }}
                         </DialogTitle>
                     </DialogHeader>
+                    </template>
                     <div class="grid gap-4">
                         <p v-if="!historyMode" class="text-sm">
                             Download all activities since the last sync. The first sync downloads your entire
@@ -35,7 +37,7 @@
                                 max="10000" step="1" />
                         </div>
                     </div>
-                    <DialogFooter>
+                    <template #footer>
                         <DialogClose as-child>
                             <Button variant="outline" :disabled="loading">
                                 Cancel
@@ -49,7 +51,7 @@
                             <Icon v-else icon="radix-icons:download" class="size-6 cursor-pointer" />
                             Download
                         </Button>
-                    </DialogFooter>
+                    </template>
                 </DialogContent>
             </Dialog>
         </div>
@@ -75,7 +77,6 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog'

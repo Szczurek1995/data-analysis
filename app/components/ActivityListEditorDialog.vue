@@ -1,10 +1,12 @@
 <template>
     <Dialog v-model:open="open">
-        <DialogScrollContent class="max-w-5xl max-h-[85vh] overflow-y-auto py-8">
+        <DialogContent size="xl">
+            <template #header>
             <DialogHeader>
                 <DialogTitle>Edit activity list</DialogTitle>
                 <DialogDescription>Select the activities that should be sent to the analysis.</DialogDescription>
             </DialogHeader>
+            </template>
             <div class="flex items-center justify-between gap-3">
                 <p class="text-sm text-muted-foreground">{{ activities.length - excludedIds.length }} selected of {{
                     activities.length }}</p>
@@ -47,17 +49,17 @@
                     </tbody>
                 </table>
             </div>
-            <DialogFooter class="sticky -bottom-8 z-10 -mx-6 -mb-8 gap-2 border-t bg-background px-6 py-4">
+            <template #footer>
                 <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                 <Button type="button" :disabled="activities.length === excludedIds.length" @click="emit('apply')">Apply
                     changes</Button>
-            </DialogFooter>
-        </DialogScrollContent>
+            </template>
+        </DialogContent>
     </Dialog>
 </template>
 
 <script setup lang="ts">
-import { Dialog, DialogScrollContent, DialogFooter, DialogHeader, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import type { ActivityModel } from '~/utils/types/types';
