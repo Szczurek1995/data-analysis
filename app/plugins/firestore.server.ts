@@ -1,12 +1,20 @@
 import type { ActivityModel, AnalysisEntry } from "~/utils/types/types";
 import type { AnalysisOperation } from "~/utils/pending-analysis";
 import type { TrainingPreferences } from "./firestore.client";
+import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
+import type { InterfacePreferences, PreferencePatch } from '~/utils/interface-preferences';
 
 // SSR exposes only empty view state. The Web SDK and authentication run in the browser.
 export default defineNuxtPlugin(() => {
   const unavailable = async () => { throw new Error("Firestore writes are only available in the browser."); };
-  return { provide: { firestoreData: {
-    uid: ref<string | null>(null),
+  const uid = ref<string | null>(null);
+  const interfacePreferences = ref<InterfacePreferences | null>(null);
+  const interfaceLoaded = ref(false);
+  const interfaceError = ref('');
+  const saveInterfacePreferences = async (_patch: PreferencePatch): Promise<InterfacePreferences> => unavailable();
+  return { provide: { interfacePreferences: createInterfacePreferencesController({ uid, remote: interfacePreferences, loaded: interfaceLoaded, loadError: interfaceError, save: saveInterfacePreferences }), firestoreData: {
+    uid, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
+    reloadInterfacePreferences: async () => {},
     ready: ref(false),
     error: ref(""),
     analyses: ref<AnalysisEntry[]>([]),

@@ -12,7 +12,7 @@
                 </li>
                 <li class="pt-5">
                     <NuxtLink
-                        to="/" class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
+                        to="/" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:home" class="size-6 cursor-pointer" />
                         <span>Activities</span>
@@ -64,15 +64,18 @@
 </template>
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import { isActivityPath } from '#shared/utils/activity-views';
 import ModeToggle from '~/components/ModeToggle.vue';
 import FirestoreStatus from '~/components/FirestoreStatus.vue';
+const route = useRoute();
 defineProps<{ logoutBusy: boolean; logoutError: string }>();
 const emit = defineEmits<{ navigate: []; logout: [disconnectStrava: boolean] }>();
 </script>
 <style scoped>
 .nav-link:hover { background-color: hsl(var(--muted)); }
 .nav-link { transition: background-color 150ms, color 150ms; }
-.nav-link.router-link-exact-active {
+.nav-link.router-link-exact-active,
+.nav-link.activity-nav-active {
     background-color: hsl(var(--primary) / 0.12);
     color: hsl(var(--primary));
     box-shadow: inset 3px 0 0 hsl(var(--primary));

@@ -19,7 +19,7 @@
                         all</Button>
                 </div>
             </div>
-            <div class="overflow-x-auto border rounded-md">
+            <StickyTableScroll class="border rounded-md">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50">
                         <tr>
@@ -48,7 +48,7 @@
                         </tr>
                     </tbody>
                 </table>
-            </div>
+            </StickyTableScroll>
             <template #footer>
                 <Button type="button" variant="outline" @click="open = false">Cancel</Button>
                 <Button type="button" :disabled="activities.length === excludedIds.length" @click="emit('apply')">Apply
@@ -62,6 +62,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import StickyTableScroll from '~/components/StickyTableScroll.vue';
 import type { ActivityModel } from '~/utils/types/types';
 import { calculatePace, formatActivityDate, formatActivityTime, formatDistance } from '~/utils/ui';
 

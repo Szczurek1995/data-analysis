@@ -3,6 +3,9 @@ import { toLocalDate, localISOWeekKey } from './activity-dates';
 import { getActivitySeconds } from './ui';
 
 export type ChartPeriod = 4 | 12 | 52 | 'all';
+export function chartAxisTickLimit(width: number): number {
+  return width > 0 ? Math.max(2, Math.min(18, Math.floor(width / 75))) : 6;
+}
 export interface ActivityChartBucket {
   key: string;
   label: string;
@@ -90,7 +93,7 @@ export function buildActivityChartData(activities: ActivityModel[], period: Char
       cursor.setTime(next.getTime());
     }
   }
-  const types = [...typeCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({
+  const types = [...typeCounts.entries()].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b)).map(([type, count]) => ({
     type, count, percentage: count / rows.length * 100, color: activityTypeColor(type),
   }));
   // Empty buckets must not turn a completely missing metric into a valid total.

@@ -3,6 +3,8 @@ import { validateString, collectErrors } from "../../utils/validation";
 import { createLogger } from "../../utils/logger";
 import { getSecureCookieOptions } from "../../utils/cookie-options";
 
+import { activityReturnTo } from '#shared/utils/activity-views';
+
 const log = createLogger("strava-callback");
 
 export default defineEventHandler(async (event) => {
@@ -10,6 +12,8 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const code = query.code;
   const state = query.state;
+  const returnTo = activityReturnTo(getCookie(event, "strava_oauth_return_to"));
+  deleteCookie(event, "strava_oauth_return_to", { path: "/" });
   const expectedState = getCookie(event, "strava_oauth_state");
   const stateErrors = collectErrors([validateString(state, "state", { required: true, maxLength: 100 })]);
   const stateBuffer = typeof state === "string" ? Buffer.from(state) : null;
@@ -38,7 +42,7 @@ export default defineEventHandler(async (event) => {
     setCookie(event, "strava_access_token", tokenResp.access_token, getSecureCookieOptions());
     setCookie(event, "strava_refresh_token", tokenResp.refresh_token, getSecureCookieOptions());
     setCookie(event, "strava_expires_at", String(tokenResp.expires_at), getSecureCookieOptions());
-    return sendRedirect(event, "/", 302);
+    return sendRedirect(event, returnTo, 302);
   } catch (error: unknown) {
     log.error("Token exchange failed", { message: error instanceof Error ? error.message : "Unknown error" });
     throw createError({ statusCode: 502, statusMessage: "Failed to exchange authorization code" });

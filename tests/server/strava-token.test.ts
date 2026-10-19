@@ -33,7 +33,8 @@ describe("Strava session refresh", () => {
   ])("clears credentials after confirmed token rejection %j", async (response) => {
     fetch.mockRejectedValueOnce({ response });
     await expect(ensureValidStravaToken({} as never)).rejects.toMatchObject({ statusCode: 401, data: { requiresReAuth: true } });
-    expect(remove).toHaveBeenCalledTimes(5);
+    expect(remove).toHaveBeenCalledTimes(6);
+    expect(remove).toHaveBeenCalledWith({}, "strava_oauth_return_to", { path: "/" });
   });
   it("rotates cookies with bounded, non-retried token exchange", async () => {
     fetch.mockResolvedValueOnce({ access_token: "new", refresh_token: "rotated", expires_at: 2_000_000_000 });

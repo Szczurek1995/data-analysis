@@ -128,11 +128,8 @@ function metrics(activity: ActivityModel) {
       prevent-deselect
       class="activity-card training-calendar min-w-0"
       @update:model-value="selectDate">
-      <CalendarHeader class="flex flex-wrap items-center justify-between gap-3 px-3 py-4 sm:px-5 sm:py-5">
-        <div class="min-w-0">
-          <p class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Training calendar</p>
-          <CalendarHeading class="text-lg font-semibold tracking-tight sm:text-xl" />
-        </div>
+      <Teleport defer to="#calendarControls">
+      <CalendarHeader class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-1">
           <Button variant="outline" size="sm" class="mr-1" @click="goToToday">Today</Button>
           <CalendarPrev class="calendar-navigation" aria-label="Previous month">
@@ -142,7 +139,11 @@ function metrics(activity: ActivityModel) {
             <ChevronRight class="size-4" aria-hidden="true" />
           </CalendarNext>
         </div>
+        <div class="min-w-0">
+          <CalendarHeading class="text-sm font-semibold tracking-tight" />
+        </div>
       </CalendarHeader>
+      </Teleport>
 
       <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="month-grid">
         <CalendarGridHead>

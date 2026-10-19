@@ -3,8 +3,12 @@ import { sendRedirect } from "h3";
 import { randomUUID } from "node:crypto";
 import { getSecureCookieOptions } from "../../utils/cookie-options";
 
+import { activityReturnTo } from '#shared/utils/activity-views';
+
 export default defineEventHandler(async (event: H3Event) => {
   const config = useRuntimeConfig();
+  const returnTo = activityReturnTo(getQuery(event).returnTo);
+  setCookie(event, "strava_oauth_return_to", returnTo, getSecureCookieOptions({ maxAge: 600 }));
   const state = randomUUID();
   setCookie(event, "strava_oauth_state", state, getSecureCookieOptions({ maxAge: 600 }));
 

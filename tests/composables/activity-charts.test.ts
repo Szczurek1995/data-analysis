@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { buildActivityChartData, activityTypeColor } from '../../app/utils/activity-charts';
+import { buildActivityChartData, activityTypeColor, chartAxisTickLimit } from '../../app/utils/activity-charts';
 import { getActivitySeconds, formatDuration } from '../../app/utils/ui';
 import type { ActivityModel } from '../../app/utils/types/types';
 
@@ -12,6 +12,13 @@ const activity = (id: number, start_date: string, fields: Partial<ActivityModel>
 } as ActivityModel);
 
 describe('Activity chart aggregation', () => {
+  it('shows more axis labels when a chart has more actual space', () => {
+    expect(chartAxisTickLimit(375)).toBe(5);
+    expect(chartAxisTickLimit(900)).toBe(12);
+    expect(chartAxisTickLimit(1800)).toBe(18);
+    expect(chartAxisTickLimit(100)).toBe(2);
+    expect(chartAxisTickLimit(0)).toBe(6);
+  });
   it('includes four local Monday weeks and both date boundaries through today', () => {
     const data = buildActivityChartData([
       activity(1, '2026-09-13T22:00:00Z'), activity(2, '2026-09-13T21:59:59Z'),

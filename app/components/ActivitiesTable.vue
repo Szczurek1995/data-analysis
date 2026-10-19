@@ -1,9 +1,10 @@
 <template>
     <div>
         <Teleport defer to="#filterByType">
-            <div v-show="active" class="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-5">
-                <div class="min-w-0 sm:w-55">
-                    <Select v-model="selectedType" @update:model-value="filterByType">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div v-show="active" class="grid w-96 max-w-full grid-cols-2 items-center gap-2 sm:gap-3">
+                <div class="min-w-0">
+                    <Select v-model="selectedType" :disabled="!prefs.canEdit.value">
                         <SelectTrigger class="w-full min-w-0 px-2 sm:px-3" aria-label="Activity type">
                             <SelectValue
                                 :placeholder="`Select a type - all (${activitiesStore.length})`"
@@ -11,6 +12,7 @@
                             <span class="min-w-0 truncate sm:hidden">{{ !selectedType || selectedType === 'all' ? `All (${activitiesStore.length})` : selectedType }}</span>
                         </SelectTrigger>
                         <SelectContent>
+                            <SelectItem v-if="selectedType !== 'all' && !activityTypes.some(item => item.type === selectedType)" :value="selectedType">{{ selectedType }} (0)</SelectItem>
                             <SelectItem v-if="selectedType" value="all">
                                 All ({{ activitiesStore.length }})
                             </SelectItem>
@@ -21,8 +23,8 @@
                     </Select>
                 </div>
                 <div class="min-w-0">
-                    <Select v-model="selectedColumnsHr" multiple>
-                        <SelectTrigger class="w-full min-w-0 px-2 sm:w-[240px] sm:px-3" :aria-label="`Columns (${selectedColumnsHr.length} selected)`">
+                    <Select v-model="selectedColumnsHr" multiple :disabled="!prefs.canEdit.value">
+                        <SelectTrigger class="w-full min-w-0 px-2 sm:px-3" :aria-label="`Columns (${selectedColumnsHr.length} selected)`">
                             <SelectValue placeholder="Select columns" class="hidden text-black dark:text-white sm:inline" />
                             <span class="min-w-0 truncate sm:hidden">Columns ({{ selectedColumnsHr.length }})</span>
                         </SelectTrigger>
@@ -40,58 +42,11 @@
                     </Select>
                 </div>
             </div>
+            <SavedActivityViews view="table" quick-target="#tableSavedViews" @applied="goToPage(1)" />
+          </div>
         </Teleport>
-        <details :open="desktop || weeklyExpanded" class="activity-card p-4 sm:p-5 mb-5" @toggle="onWeeklyToggle">
-            <summary class="flex cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/60 p-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 sm:cursor-default" @click="desktop && $event.preventDefault()">
-                Weekly distance
-                <Icon :icon="weeklyExpanded ? 'radix-icons:chevron-up' : 'radix-icons:chevron-down'" class="size-4 sm:hidden" aria-hidden="true" />
-            </summary>
-            <div class="mt-3">
-                <Dragscrollrow>
-                    <template v-for="(items, weekKey) in grouped" :key="weekKey">
-                        <div class="rounded-xl border border-border bg-muted/30 p-3 text-center">
-                            <div class="mt-1 dark:text-white">
-                                <b>{{ weekKey === UNDATED_WEEK ? '-' : weekKey }}</b>
-                            </div>
-                            <template v-for="(act, indexInner) in items" :key="act.id">
-                                <template v-if="indexInner === 0">
-                                    <div class="mt-1 w-24">
-                                        {{ formatDistance(getTotalSummary(items.summary)) }}
-                                    </div>
-                                    <div v-if="selectedType && selectedType !== 'all'">
-                                        <template v-for="(distance, type) in items.summary" :key="type">
-                                            <div class="flex items-center gap-1 justify-center">
-                                                {{ getProgress(distance, weekKey, act.sport_type)?.percentageLabel
-                                                }}
-                                                <svg
-                                                    v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
-                                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                                    stroke-width="1.5" stroke="currentColor" class="size-3 text-green-700">
-                                                    <path
-                                                        stroke-linecap="round" stroke-linejoin="round"
-                                                        d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
-                                                </svg>
-                                                <svg
-                                                    v-else xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                                                    class="size-3 text-red-700">
-                                                    <path
-                                                        stroke-linecap="round" stroke-linejoin="round"
-                                                        d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
-                                                </svg>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </template>
-                            </template>
-                        </div>
-                    </template>
-                </Dragscrollrow>
-            </div>
-        </details>
-
         <div class="activity-card p-3 sm:p-5">
-            <div class="overflow-x-auto min-w-full">
+            <StickyTableScroll>
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="bg-muted/60">
@@ -224,7 +179,7 @@
                         </template>
                     </tbody>
                 </table>
-            </div>
+            </StickyTableScroll>
             <ListPagination
                 v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
                 aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:"
@@ -234,14 +189,14 @@
 </template>
 
 <script setup lang="ts">
-import { Icon } from '@iconify/vue';
-import { useMediaQuery } from '@vueuse/core';
 import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr } from '../utils/types/types';
 import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
 import { groupActivitiesByWeek, UNDATED_WEEK } from '~/utils/activity-dates';
 import ListPagination from '~/components/ListPagination.vue';
+import StickyTableScroll from '~/components/StickyTableScroll.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { usePagination } from '~/composables/usePagination';
+import { preferredTableColumns } from '~/utils/interface-preferences';
 import {
     Select,
     SelectContent,
@@ -250,18 +205,12 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-import { Dragscrollrow } from '@/components/ui/dragscrollrow';
-
 withDefaults(defineProps<{ active?: boolean }>(), { active: true });
 
-const desktop = useMediaQuery('(min-width: 640px)');
-const weeklyExpanded = ref(false);
-function onWeeklyToggle(event: Event) {
-    if (!desktop.value) weeklyExpanded.value = (event.target as HTMLDetailsElement).open;
-}
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
-const selectedType = ref<string | undefined>(undefined);
+const prefs = useInterfacePreferences();
+const selectedType = computed({ get: () => prefs.state.value.table.type, set: value => prefs.update({ 'table.type': value }) });
 
 const editableColumnsHr = computed(() => columnsHr.value.filter(c => c.edit));
 const selectedColumnsHr = computed<ColumnsHr[]>({
@@ -271,10 +220,9 @@ const selectedColumnsHr = computed<ColumnsHr[]>({
             .map(c => c.name)
     },
     set(next) {
-        const nextSet = new Set(next)
-        columnsHr.value.forEach(c => {
-            if (c.edit) c.show = nextSet.has(c.name)
-        })
+        const editable = new Set(editableColumnsHr.value.map(column => column.name));
+        const unavailable = prefs.state.value.table.columns.filter(id => !editable.has(id as ColumnsHr));
+        prefs.update({ 'table.columns': [...unavailable, ...next] });
     },
 });
 
@@ -293,7 +241,7 @@ const defaultColumnsHr: TableColumnsHr[] = [
     { name: ColumnsHr.ELEV_GAIN, label: ColumnsHrLabels[ColumnsHr.ELEV_GAIN], show: true, edit: true },
 ]
 
-const columnsHr = ref<TableColumnsHr[]>(structuredClone(defaultColumnsHr));
+const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr, selectedType.value, prefs.state.value.table.columns));
 
 const activities = computed(() => {
     if (!selectedType.value || selectedType.value === 'all') {
@@ -309,6 +257,8 @@ const grouped = computed(() => groupActivitiesByWeek(activities.value));
 const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
 const orderedActivities = computed(() => Object.values(tableGroups.value).flat());
 const { pageSize, currentPage, pageItems, goToPage } = usePagination(orderedActivities);
+watch(() => prefs.state.value.table.pageSize, value => { pageSize.value = value; }, { immediate: true, flush: 'sync' });
+watch(pageSize, value => { if (value !== prefs.state.value.table.pageSize) prefs.update({ 'table.pageSize': value }); }, { flush: 'sync' });
 const paginatedGrouped = computed(() => {
     const buckets = groupActivitiesByWeek(pageItems.value, true);
     // Weekly totals and progress always use the complete filtered history.
@@ -353,50 +303,6 @@ function getActivityTypes(): ActivityTypeWithCount[] {
         .sort((a, b) => a.type.localeCompare(b.type));
 }
 
-function applyActivityVisibilityRules(column: TableColumnsHr, type: string) {
-    const showOnly = column.showOnlyForActivities
-    const hideOnly = column.hideOnlyForActivities
-
-    const hasShowOnly = !!showOnly?.length
-    const hasHideOnly = !!hideOnly?.length
-
-    if (!hasShowOnly && !hasHideOnly) return
-
-    let allowed = true
-
-    if (hasShowOnly) {
-        allowed = showOnly!.includes(type)
-    }
-
-    if (hasHideOnly) {
-        allowed = allowed && !hideOnly!.includes(type)
-    }
-
-    column.show = allowed
-    column.edit = allowed
-}
-
-function normalizeType(value: unknown): string | undefined {
-    if (typeof value !== 'string') return undefined;
-    const v = value.trim();
-    return v ? v : undefined;
-}
-
-function filterByType(value: unknown) {
-    const type = normalizeType(value)
-
-    selectedType.value = type;
-
-    if (!type) {
-        columnsHr.value = structuredClone(defaultColumnsHr)
-        return
-    }
-
-    for (const column of columnsHr.value) {
-        applyActivityVisibilityRules(column, type)
-    }
-}
-
 function getProgress(currentDistance: number, currentWeekKey: string, type: string): { percentage: number; percentageLabel: string; isIncrease: boolean } | null {
     let isIncrease = false;
     let changePercent = 0;
@@ -422,11 +328,7 @@ function showColumnHr(name: ColumnsHr): boolean {
 }
 
 function toggleAllEditable() {
-    const next = !allEditableSelected.value;
-
-    columnsHr.value.forEach(c => {
-        if (c.edit) c.show = next;
-    })
+    selectedColumnsHr.value = allEditableSelected.value ? [] : editableColumnsHr.value.map(column => column.name);
 }
 function isNumericColumn(name: ColumnsHr): boolean {
     return [ColumnsHr.LP, ColumnsHr.DISTANCE, ColumnsHr.TIME, ColumnsHr.PACE, ColumnsHr.AVG_MAX_HR, ColumnsHr.ELEV_GAIN].includes(name);

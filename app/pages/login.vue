@@ -46,7 +46,7 @@ v-motion
                     <!-- OAuth entry point -->
                     <a
 v-motion
-                        href="/api/strava/auth"
+                        :href="stravaAuthUrl"
                         class="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-orange-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950" :initial="{
                             scale: 1,
                         }" :visible="{
@@ -261,6 +261,9 @@ v-motion-fade
 </template>
 
 <script setup lang="ts">
+import { activityReturnTo } from '#shared/utils/activity-views';
+const route = useRoute();
+const stravaAuthUrl = computed(() => '/api/strava/auth?returnTo=' + encodeURIComponent(activityReturnTo(route.query.returnTo)));
 definePageMeta({
     layout: 'login'
 })

@@ -99,3 +99,39 @@
 }
 
 @layer components { .activity-card p { margin-block: 0; } }
+
+/* Shared vertical and horizontal scrollbars, including the page viewport. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.75) transparent;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background: hsl(var(--primary) / 0.75);
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-button {
+      display: none;
+    }
+  }
+}

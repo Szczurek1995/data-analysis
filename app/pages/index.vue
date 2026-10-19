@@ -55,7 +55,9 @@
                 </DialogContent>
             </Dialog>
         </div>
-        <ActivitiesMain v-if="activities.length > 0" />
+        <ActivitiesMain v-if="activities.length > 0 && (route.path !== '/' || interfacePrefs.loaded.value)" />
+        <p v-else-if="activities.length > 0 && !interfacePrefs.loadError.value" class="text-sm text-muted-foreground" role="status">Loading your preferences…</p>
+        <InterfacePreferencesStatus v-else-if="interfacePrefs.loadError.value" />
         <div v-else>
             No activity, download from strava.
 
@@ -86,9 +88,15 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
+import { activityEntryPath } from '~/utils/interface-preferences';
 
 const appStore = useAppStore()
 const data = useFirestoreData();
+const interfacePrefs = useInterfacePreferences();
+const route = useRoute();
+watch([() => route.path, interfacePrefs.loaded], ([path, loaded]) => {
+    if (loaded && path === '/') void navigateTo(activityEntryPath(path, interfacePrefs.state.value), { replace: true });
+}, { immediate: true });
 const { fetchActivities } = useStrava();
 const { activities } = storeToRefs(appStore);
 const { toast } = useToast();
@@ -117,7 +125,9 @@ const form = ref({
 const validQuantity = computed(() => Number.isSafeInteger(Number(form.value.quantity)) && Number(form.value.quantity) >= 1 && Number(form.value.quantity) <= 10000);
 
 definePageMeta({
-    layout: 'default'
+    layout: 'default',
+    key: 'activities',
+    scrollToTop: (_to, from) => from.meta.key !== 'activities'
 })
 
 const openHistoryDownload = (event?: MouseEvent) => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, type Ref } from "vue";
 import type { ActivityModel, AnalysisEntry } from "../../app/utils/types/types";
+import type { InterfacePreferences, PreferencePatch } from '../../app/utils/interface-preferences';
 
 const memory = vi.hoisted(() => ({
   documents: new Map<string, unknown>(),
@@ -81,6 +82,9 @@ interface DataService {
   saveAnalysis(entry: AnalysisEntry): Promise<void>;
   deleteAnalyses(ids: string[]): Promise<void>;
   importLegacy(): Promise<void>;
+  interfacePreferences: Ref<InterfacePreferences | null>;
+  interfaceLoaded: Ref<boolean>;
+  saveInterfacePreferences(patch: PreferencePatch): Promise<InterfacePreferences>;
 }
 const storage = new Map<string, string>();
 beforeEach(() => {
@@ -119,6 +123,36 @@ async function service() {
 const activity = (id: number, date: string) => ({ id, start_date: date, distance: 1000, moving_time: 300, elapsed_time: 300 }) as ActivityModel;
 
 describe("Firestore data flow", () => {
+  it('loads account personalization and transactionally merges changes from different sessions', async () => {
+    const path = 'users/strava:42/settings/interface';
+    memory.documents.set(path, { tabs: { defaultView: 'calendar' }, table: { type: 'Run' } });
+    const data = await service();
+    expect(data.interfaceLoaded.value).toBe(true);
+    expect(data.interfacePreferences.value?.tabs.defaultView).toBe('calendar');
+    // Another session saves a preset after our initial snapshot.
+    memory.documents.set(path, { ...(memory.documents.get(path) as object), presets: { remote: { name: 'Remote', view: 'table', table: { type: 'Ride' } } } });
+    const saved = await data.saveInterfacePreferences({ 'charts.period': 52 });
+    expect(saved.presets.remote?.name).toBe('Remote');
+    expect(saved.table.type).toBe('Run');
+    await data.disconnect();
+    expect(data.interfaceLoaded.value).toBe(false);
+    expect(data.interfacePreferences.value).toBeNull();
+    await data.initialize();
+    expect(data.interfacePreferences.value?.charts.period).toBe(52);
+    await data.disconnect();
+  });
+  it('does not restore previous-account preferences from delayed callbacks', async () => {
+    const data = await service();
+    const late = [...memory.deliveries];
+    await data.disconnect();
+    vi.stubGlobal('$fetch', async () => ({ uid: 'strava:99', token: 'other' }));
+    await data.initialize();
+    memory.documents.set('users/strava:42/settings/interface', { tabs: { defaultView: 'charts' } });
+    late.forEach(deliver => deliver());
+    expect(data.interfacePreferences.value?.tabs.defaultView).toBe('table');
+    expect(data.uid.value).toBe('strava:99');
+    await data.disconnect();
+  });
   it("does not advance the cursor after a later batch fails and retries without duplicates", async () => {
     const data = await service();
     const items = Array.from({ length: 401 }, (_, index) => activity(index + 1, "2026-10-11"));
@@ -180,7 +214,7 @@ describe("Firestore data flow", () => {
     await data.saveAnalysis({ id: "plan", date: "2026-10-11", analysis: "<p>Polski plan treningowy</p>" });
     await data.disconnect();
     expect(data.analyses.value).toEqual([]);
-    expect(memory.unsubscribed).toBe(4);
+    expect(memory.unsubscribed).toBe(5);
     await data.initialize();
     expect(data.analyses.value[0]?.analysis).toContain("Polski plan");
     await data.deleteAnalyses(["plan"]);
@@ -196,14 +230,14 @@ describe("Firebase initialization lifecycle", () => {
     try {
       memory.holdSnapshots = true;
       const connecting = data.initialize();
-      await vi.waitFor(() => expect(memory.deliveries).toHaveLength(4));
+      await vi.waitFor(() => expect(memory.deliveries).toHaveLength(5));
       const late = [...memory.deliveries];
       await vi.advanceTimersByTimeAsync(20_000);
       await connecting;
       expect(data.ready.value).toBe(false);
       expect(data.uid.value).toBeNull();
       expect(data.error.value).toContain("timed out");
-      expect(memory.unsubscribed).toBe(4);
+      expect(memory.unsubscribed).toBe(5);
       memory.holdSnapshots = false;
       vi.stubGlobal("$fetch", async () => ({ uid: "strava:99", token: "new" }));
       await data.initialize();

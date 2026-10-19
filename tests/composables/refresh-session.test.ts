@@ -48,6 +48,27 @@ describe("Session transport and route middleware", () => {
     const handler = (await import("../../app/middleware/auth.global")).default;
     await handler({ path: "/analysis" } as never, {} as never);
     expect(store.setIsAuth).toHaveBeenCalledWith(false);
-    expect(navigate).toHaveBeenCalledWith("/login", { redirectCode: 302 });
+    expect(navigate).toHaveBeenCalledWith({ path: "/login", query: { returnTo: "/" } }, { redirectCode: 302 });
+  });
+  it.each(['/activities/table', '/activities/calendar', '/activities/charts'])('preserves the requested view %s before login', async (path) => {
+    vi.stubGlobal('$fetch', { raw: vi.fn().mockResolvedValue({ _data: { isAuth: false }, headers: new Headers() }) });
+    const navigate = vi.fn();
+    vi.stubGlobal('navigateTo', navigate);
+    const handler = (await import('../../app/middleware/auth.global')).default;
+    await handler({ path } as never, {} as never);
+    expect(navigate).toHaveBeenCalledWith({ path: '/login', query: { returnTo: path } }, { redirectCode: 302 });
+  });
+  it.each([
+    ['/activities/calendar', '/activities/calendar'],
+    [undefined, '/'],
+    ['https://evil.example', '/'],
+    [['/activities/charts', '/activities/calendar'], '/'],
+  ])('resolves the login destination %j for an authenticated user', async (returnTo, destination) => {
+    vi.stubGlobal('$fetch', { raw: vi.fn().mockResolvedValue({ _data: { isAuth: true }, headers: new Headers() }) });
+    const navigate = vi.fn();
+    vi.stubGlobal('navigateTo', navigate);
+    const handler = (await import('../../app/middleware/auth.global')).default;
+    await handler({ path: '/login', query: { returnTo } } as never, {} as never);
+    expect(navigate).toHaveBeenCalledWith(destination, { redirectCode: 302 });
   });
 });

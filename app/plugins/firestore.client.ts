@@ -5,6 +5,8 @@ import { plainData, legacyAnalysisId, readLegacyData } from "~/utils/firestore-d
 import { useAppStore } from "~/utils/stores/app";
 
 import { createPendingAnalysis } from "~/utils/pending-analysis";
+import { applyPreferencePatch, normalizeInterfacePreferences, type InterfacePreferences, type PreferencePatch } from '~/utils/interface-preferences';
+import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
 
 export interface TrainingPreferences {
   days: number;
@@ -31,6 +33,9 @@ export default defineNuxtPlugin(() => {
   const analyses = ref<AnalysisEntry[]>([]);
   const lastSync = ref<string | null>(null);
   const preferences = ref<TrainingPreferences | null>(null);
+  const interfacePreferences = ref<InterfacePreferences | null>(null);
+  const interfaceLoaded = ref(false);
+  const interfaceError = ref('');
   const migrationAvailable = ref(false);
   let db: Firestore;
   let auth: Auth;
@@ -40,6 +45,7 @@ export default defineNuxtPlugin(() => {
   let connection: Promise<void> | null = null;
   let generation = 0;
   let cancelInitialization: (() => void) | null = null;
+  let reloadInterface: (() => Promise<void>) | null = null;
   // A delayed sign-in must finish (and be signed out) before a new account signs in.
   let authOperation: Promise<unknown> = Promise.resolve();
   function serializeAuth<T>(operation: () => Promise<T>): Promise<T> {
@@ -57,6 +63,10 @@ export default defineNuxtPlugin(() => {
     analyses.value = [];
     lastSync.value = null;
     preferences.value = null;
+    interfacePreferences.value = null;
+    interfaceLoaded.value = false;
+    interfaceError.value = '';
+    reloadInterface = null;
     migrationAvailable.value = false;
     store.setActivities([]);
     store.setNewData(false);
@@ -118,7 +128,27 @@ export default defineNuxtPlugin(() => {
         error.value = cause.message;
       };
       // Resolve only after first server snapshots. Ignore callbacks from old attempts.
+      let interfaceUnsubscribe: Unsubscribe | undefined;
+      reloadInterface = () => new Promise<void>((resolve) => {
+        interfaceUnsubscribe?.();
+        interfaceError.value = '';
+        interfaceUnsubscribe = firestoreSdk.onSnapshot(doc('interface'), { includeMetadataChanges: true }, snapshot => {
+          if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
+          interfacePreferences.value = normalizeInterfacePreferences(snapshot.data());
+          interfaceLoaded.value = true;
+          interfaceError.value = '';
+          resolve();
+        }, () => {
+          if (epoch === generation) {
+            interfaceLoaded.value = false;
+            interfaceError.value = 'Could not load personalization.';
+          }
+          resolve();
+        });
+      });
+      subscriptions.push(() => interfaceUnsubscribe?.());
       await Promise.all([
+        reloadInterface(),
         new Promise<void>((resolve, reject) => subscriptions.push(firestoreSdk.onSnapshot(firestoreSdk.query(firestoreSdk.collection(attemptDb, "users", session.uid, "activities"), firestoreSdk.orderBy("start_date", "desc")), { includeMetadataChanges: true }, (snapshot) => {
           if (epoch !== generation || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
           store.setActivities(snapshot.docs.map((item) => item.data() as ActivityModel));
@@ -228,8 +258,22 @@ export default defineNuxtPlugin(() => {
     }
   }
 
-  return { provide: { firestoreData: {
-    uid, ready, error, analyses, lastSync, preferences, migrationAvailable,
+  async function saveInterfacePreferences(patch: PreferencePatch): Promise<InterfacePreferences> {
+    const epoch = generation;
+    const reference = userDoc('settings', 'interface');
+    let saved = normalizeInterfacePreferences(null);
+    await acknowledged(firestore.runTransaction(db, async transaction => {
+      if (epoch !== generation) throw new Error('The account has changed.');
+      saved = applyPreferencePatch((await transaction.get(reference)).data(), patch);
+      transaction.set(reference, plainData(saved));
+    }));
+    if (epoch !== generation) throw new Error('The account has changed.');
+    return saved;
+  }
+  const interfaceController = createInterfacePreferencesController({ uid, remote: interfacePreferences, loaded: interfaceLoaded, loadError: interfaceError, save: saveInterfacePreferences });
+  return { provide: { interfacePreferences: interfaceController, firestoreData: {
+    uid, ready, error, analyses, lastSync, preferences, migrationAvailable, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
+    reloadInterfacePreferences: async () => { await reloadInterface?.(); },
     pendingAnalysis: pending.entry, analysisBusy: pending.busy,
     rememberAnalysis: pending.remember, clearPendingAnalysis: pending.clear, beginAnalysis: pending.begin,
     initialize, disconnect, saveActivities, saveAnalysis, deleteAnalyses, importLegacy,

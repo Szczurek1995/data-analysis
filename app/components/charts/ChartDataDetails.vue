@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import StickyTableScroll from '~/components/StickyTableScroll.vue';
 import { useMediaQuery } from '@vueuse/core';
 import { ChevronRight } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,8 @@ watch([desktop, () => props.active], ([isDesktop, isActive]) => {
   <div class="mt-5 border-t border-border pt-4">
     <details v-if="desktop">
       <summary class="cursor-pointer text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4">View data</summary>
-      <div class="mt-3 min-w-0 max-w-full overflow-x-auto"><slot /></div>
+      <!-- Header (2.5rem + border) and six rows (2.75rem + border each). -->
+      <div class="[scrollbar-gutter:stable] mt-3 min-w-0 max-h-[calc(19rem+7px)] max-w-full overflow-auto"><StickyTableScroll><slot /></StickyTableScroll></div>
     </details>
     <Dialog v-else v-model:open="open">
       <DialogTrigger as-child>
@@ -32,7 +34,7 @@ watch([desktop, () => props.active], ([isDesktop, isActive]) => {
             <DialogDescription>{{ description }}</DialogDescription>
           </DialogHeader>
         </template>
-        <div class="min-w-0 max-w-full overflow-x-auto"><slot /></div>
+        <div class="[scrollbar-gutter:stable] min-w-0 max-h-[calc(19rem+7px)] max-w-full overflow-auto"><StickyTableScroll><slot /></StickyTableScroll></div>
         <template #footer>
           <DialogClose as-child><Button type="button" variant="outline">Close</Button></DialogClose>
         </template>

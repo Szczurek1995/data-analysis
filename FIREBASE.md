@@ -43,6 +43,7 @@ Run `npm run emulators`, then `npm run dev` in another terminal. Emulator UI: ht
 - `users/{uid}/activities/{id}`: activities, merged by Strava ID.
 - `users/{uid}/analyses/{id}`: generated analysis history; HTML is sanitized before rendering.
 - `users/{uid}/settings/training`: preferences used to generate a plan.
+- `users/{uid}/settings/interface`: account personalization, including the default tab, tab order, table/chart filters, chart layout and named saved views.
 - `users/{uid}/settings/sync`: latest saved activity date; advanced only after all writes are confirmed.
 - `users/{uid}/settings/migration`: import completion marker.
 - `analysisLimits/{uid}`: server-only counter, five Gemini calls per ten minutes. Rules deny client access.
@@ -52,6 +53,26 @@ When legacy history is detected, the app offers to import it into the displayed 
 An unconfirmed write never produces a success message or advances the cursor. Generated analyses support **Retry save** without calling Gemini again. After a prolonged network outage, Firestore may finish a queued write when connectivity returns; retries use the same ID. Firebase sessions are stored in browser memory and recreated from Strava when the app starts. Logout removes sessions and view state but does not delete database history.
 
 Cloud costs include reads, writes, and storage. Current views subscribe to all of the user's activities and analyses, just as they previously loaded the full local history. Table pagination limits displayed rows, not Firestore reads.
+
+## Activity personalization
+
+Deploy the updated `firestore.rules` before releasing the personalization UI. The new `settings/interface` document is accessible only to its owner; existing accounts use defaults until their first change and require no migration. Training preferences are stored separately.
+
+Settings → Personalization controls the default activity tab and tab order independently. The default is used by the logo, Activities navigation and `/`; explicit activity URLs and browser history retain their requested tab. Table and chart filters are remembered after 500 ms of inactivity. Table page numbers and calendar dates are not persisted.
+
+Activity tabs can also be reordered directly on their toolbar by dragging, or with Alt + Shift + Left/Right while a link is focused. Normal clicks still navigate. Dragging saves the same tab order as Settings without changing the active or default view; Escape cancels a drag.
+
+Charts → Customize view lets users hide and reorder summary tiles and charts in separate groups. Changes are drafts until Save; Cancel discards them. Drag handles support pointer/touch input and move buttons provide a keyboard alternative. Saved views are separate for Table and Charts. Chart presets restore activity type and period plus the default chart layout unless **Include chart layout** links the preset to a captured custom layout. Existing presets without this flag also use the default layout when applied. Manual filter changes and the filter-reset button preserve the current layout. Table presets restore filters, columns and page size. Later adjustments do not overwrite presets automatically.
+
+Each chart can span both columns on wide screens only when its Full width option is enabled. This applies equally to Activity types, including when it is the only visible chart. Linked chart presets restore widths as part of their layout; older layouts default to one column. Time-axis labels adapt to the actual chart width without changing the selected period or underlying data.
+
+Chart headers also provide drag handles and width toggles. Dragging highlights the drop target and saves the new order on release; Escape cancels. Focused handles support the Up and Down keys. These controls share the same layout preferences as Customize view and preserve hidden tiles and width settings.
+
+**Compact summaries** replaces the three large summary cards with one low bar showing the same labels and values. It respects summary order and visibility, adapts to narrow screens and is saved as part of the layout. Existing accounts keep the large cards until this option is enabled.
+
+Quick reset buttons appear only when their settings differ from defaults. The reset beside Saved views restores chart filters to all activities / 12 weeks (or table activity type and columns) without changing the chart layout or saved presets. The reset beside Customize view restores tile order, visibility, widths and summary display without changing filters. Table page size is preserved.
+
+Preferences synchronize through the account's Firestore document. Partial updates are merged transactionally so filter changes preserve unrelated layout settings and saved views. Concurrent changes to the same setting use the last committed write. Failed changes remain in memory with a Retry action; they are discarded on logout or account change. A preference-read failure offers Retry without blocking activity downloads or analysis data.
 
 ## Synchronization and history refresh
 

@@ -17,7 +17,7 @@ service cloud.firestore {
         && request.resource.data.analysis is string && request.resource.data.date is string;
     }
     match /users/{uid}/settings/{id} {
-      allow read, write: if owns(uid) && id in ['training', 'sync', 'migration'];
+      allow read, write: if owns(uid) && id in ['training', 'sync', 'migration', 'interface'];
     }
     match /{document=**} {
       allow read, write: if false;

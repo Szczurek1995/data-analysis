@@ -1,6 +1,8 @@
 import { useAppStore } from "~/utils/stores/app";
 import { refreshSession, forwardSessionCookies } from "~/utils/refresh-session";
 
+import { activityReturnTo } from '#shared/utils/activity-views';
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const store = useAppStore();
   const headers = import.meta.server ? useRequestHeaders(["cookie"]) : undefined;
@@ -21,6 +23,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     });
   }
   store.setIsAuth(session.isAuth);
-  if (!session.isAuth && to.path !== "/login") return navigateTo("/login", { redirectCode: 302 });
-  if (session.isAuth && to.path === "/login") return navigateTo("/", { redirectCode: 302 });
+  if (!session.isAuth && to.path !== "/login") return navigateTo({ path: "/login", query: { returnTo: activityReturnTo(to.path) } }, { redirectCode: 302 });
+  if (session.isAuth && to.path === "/login") return navigateTo(activityReturnTo(to.query.returnTo), { redirectCode: 302 });
 });

@@ -1,6 +1,6 @@
 <template>
     <div
-        ref="el" class="flex gap-3 overflow-x-auto select-none cursor-grab active:cursor-grabbing touch-pan-y scrollbar-hide"
+        ref="el" class="flex gap-3 overflow-x-auto select-none cursor-grab active:cursor-grabbing touch-pan-y"
         @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
         @pointerleave="onPointerLeave">
         <slot />
@@ -61,16 +61,3 @@ function onPointerLeave() {
     // We don't forcibly disable here.
 }
 </script>
-
-<style scopped>
-.scrollbar-hide {
-    -ms-overflow-style: none;
-    /* IE, Edge */
-    scrollbar-width: none;
-    /* Firefox */
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-    display: none;
-}
-</style>

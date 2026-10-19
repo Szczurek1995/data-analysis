@@ -5,6 +5,16 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
 
+  hooks: {
+    'pages:extend'(pages) {
+      const activities = pages.find(page => page.path === '/');
+      if (!activities?.file) throw new Error('Activities page was not found');
+      for (const view of ['table', 'calendar', 'charts']) {
+        pages.push({ name: 'activities-' + view, path: '/activities/' + view, file: activities.file });
+      }
+    },
+  },
+
   devtools: { enabled: true },
   devServer: { host: "127.0.0.1" },
   // Local installation keeps node_modules; a portable deployment bundle is unnecessary.

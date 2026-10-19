@@ -26,7 +26,7 @@ describe("Strava logout and disconnection", () => {
     const handler = (await import("../../server/api/strava/logout.post")).default;
     expect(await handler({} as never)).toEqual({ success: true });
     expect(mocks.deleteCookie.mock.calls.map((call) => call[1])).toEqual([
-      "strava_access_token", "strava_refresh_token", "strava_expires_at", "strava_last_sync", "strava_oauth_state",
+      "strava_access_token", "strava_refresh_token", "strava_expires_at", "strava_last_sync", "strava_oauth_state", "strava_oauth_return_to",
     ]);
     expect(mocks.token).not.toHaveBeenCalled();
     expect(mocks.fetch).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ describe("Strava logout and disconnection", () => {
     const [url, options] = mocks.fetch.mock.calls[0]!;
     expect(url).toBe("https://www.strava.com/oauth/deauthorize");
     expect(options.body.get("access_token")).toBe("refreshed-token");
-    expect(mocks.deleteCookie).toHaveBeenCalledTimes(5);
+    expect(mocks.deleteCookie).toHaveBeenCalledTimes(6);
   });
   it("reports Strava failure and preserves credentials for retry", async () => {
     mocks.token.mockResolvedValue({ accessToken: "token" });

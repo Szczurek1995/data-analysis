@@ -42,10 +42,21 @@ describe("Firestore ownership", () => {
     const db = env.authenticatedContext("strava:42").firestore();
     await assertSucceeds(db.doc("users/strava:42/activities/1").set({ id: 1, distance: 1000, start_date: "2026-10-11" }));
     await assertFails(db.doc("users/strava:42/activities/2").set({ id: 1, distance: 1000, start_date: "2026-10-11" }));
-    for (const id of ["sync", "training", "migration"]) await assertSucceeds(db.doc("users/strava:42/settings/" + id).set({ test: true }));
+    for (const id of ["sync", "training", "migration", "interface"]) await assertSucceeds(db.doc("users/strava:42/settings/" + id).set({ test: true }));
     await assertFails(db.doc("users/strava:42/settings/secret").set({}));
     await assertFails(db.doc("analysisLimits/strava:42").set({ count: 0 }));
     await assertFails(db.doc("analysisLimits/strava:42").get());
+  });
+  it('isolates interface preferences between accounts and rejects anonymous access', async () => {
+    const path = 'users/strava:42/settings/interface';
+    const owner = env.authenticatedContext('strava:42').firestore();
+    await assertSucceeds(owner.doc(path).set({ version: 1, tabs: { defaultView: 'charts' } }));
+    expect((await assertSucceeds(owner.doc(path).get())).data()?.tabs.defaultView).toBe('charts');
+    for (const db of [env.unauthenticatedContext().firestore(), env.authenticatedContext('strava:99').firestore()]) {
+      await assertFails(db.doc(path).get());
+      await assertFails(db.doc(path).set({ version: 1 }));
+      await assertFails(db.doc(path).delete());
+    }
   });
 });
 
