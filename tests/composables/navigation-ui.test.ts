@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from 'vue';
 import DefaultLayout from '../../app/layouts/default.vue';
+import type { ActivityView } from '../../shared/utils/activity-views';
 
 vi.mock('../../app/components/ModeToggle.vue', () => ({ default: { render: () => h('button', { 'aria-label': 'Toggle theme' }, 'Theme') } }));
 vi.mock('../../app/components/FirestoreStatus.vue', () => ({ default: { render: () => h('p', 'Connected') } }));
@@ -9,6 +10,7 @@ let app: App | undefined;
 let host: HTMLDivElement;
 let viewport = 1440;
 const sidebarCollapsed = ref(false);
+const preferences = ref({ tabs: { defaultView: 'table' as ActivityView, order: ['table', 'calendar', 'charts'] as ActivityView[] } });
 const route = reactive({ path: '/activities/charts', fullPath: '/activities/charts' });
 const media = new Map<string, { matches: boolean; listeners: Set<(event: { matches: boolean }) => void> }>();
 function resize(width: number) {
@@ -26,10 +28,12 @@ function button(label: string) {
 }
 beforeEach(() => {
   sidebarCollapsed.value = false;
+  preferences.value = { tabs: { defaultView: 'table', order: ['table', 'calendar', 'charts'] } };
   viewport = 1440;
   route.path = route.fullPath = '/activities/charts';
   media.clear();
   vi.stubGlobal('useRoute', () => route);
+  vi.stubGlobal('useInterfacePreferences', () => ({ state: preferences }));
   vi.stubGlobal('useState', (key: string) => {
     if (key !== 'sidebar-collapsed') throw new Error(`Unexpected state: ${key}`);
     return sidebarCollapsed;
@@ -56,6 +60,60 @@ function mount() {
   app.mount(host);
 }
 describe('Responsive navigation', () => {
+  it('shows the current default view below Activities and updates it when preferences change', async () => {
+    mount(); await settle();
+    const activityLink = () => document.querySelector('[aria-label="Main navigation"] a.activity-nav-active')!;
+    expect(activityLink().textContent).toContain('(Table)');
+    preferences.value.tabs.defaultView = 'charts'; await settle();
+    expect(activityLink().textContent).toContain('(Charts)');
+    expect(activityLink().getAttribute('href')).toBe('/activities/charts');
+  });
+  it('keeps the activity submenu in sync with the tab order and highlights only the current view', async () => {
+    mount(); await settle();
+    const submenu = () => document.querySelector('[aria-label="Main navigation"] [aria-label="Activity views"]')!;
+    const links = () => [...submenu().querySelectorAll('a')];
+    expect(links().map(link => link.textContent?.trim())).toEqual(['Table', 'Calendar', 'Charts']);
+    preferences.value.tabs.order = ['charts', 'table', 'calendar']; await settle();
+    expect(links().map(link => link.getAttribute('href'))).toEqual(['/activities/charts', '/activities/table', '/activities/calendar']);
+    expect(links().filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent?.trim())).toEqual(['Charts']);
+    route.path = route.fullPath = '/activities/calendar'; await settle();
+    expect(links().filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent?.trim())).toEqual(['Calendar']);
+  });
+  it('includes ordered submenu links in the mobile menu and closes it after selection', async () => {
+    viewport = 390;
+    preferences.value.tabs.order = ['charts', 'table', 'calendar'];
+    mount(); await settle();
+    button('Open menu').click(); await settle();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] [aria-label="Activity views"] a')];
+    expect(links.map(link => link.textContent?.trim())).toEqual(['Charts', 'Table', 'Calendar']);
+    links[1]!.click(); await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('links Activities and logos directly to the default tab and reacts to preference changes', async () => {
+    mount(); await settle();
+    const activityLinks = () => [...document.querySelectorAll<HTMLAnchorElement>('a')].filter(link =>
+      link.getAttribute('aria-label') === 'Data Analysis Application'
+      || link.getAttribute('aria-label') === 'Activities'
+      || link.classList.contains('activity-nav-active'));
+    expect(activityLinks()).toHaveLength(4);
+    expect(activityLinks().every(link => link.getAttribute('href') === '/activities/table')).toBe(true);
+    for (const view of ['charts', 'calendar'] as const) {
+      preferences.value.tabs.defaultView = view; await settle();
+      expect(activityLinks().every(link => link.getAttribute('href') === `/activities/${view}`)).toBe(true);
+      expect(document.querySelector('a[aria-label="Activities"]')?.getAttribute('aria-current')).toBe('page');
+      expect(route.path).toBe('/activities/charts');
+    }
+  });
+  it('uses the configured default tab in the phone menu', async () => {
+    viewport = 390;
+    preferences.value.tabs.defaultView = 'charts';
+    mount(); await settle();
+    button('Open menu').click(); await settle();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a')]
+      .filter(link => link.classList.contains('activity-nav-active') || link.getAttribute('aria-label') === 'Data Analysis Application');
+    expect(links).toHaveLength(2);
+    expect(links.every(link => link.getAttribute('href') === '/activities/charts')).toBe(true);
+  });
   it('starts expanded on desktop and shares collapse state with the content area', async () => {
     mount(); await settle();
     expect(sidebarCollapsed.value).toBe(false);

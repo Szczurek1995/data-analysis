@@ -3,7 +3,7 @@
         <div class="relative min-h-full flex flex-col px-4 py-6 overflow-y-auto">
             <ul class="flex flex-1 flex-col p-0 font-medium list-none gap-3">
                 <li>
-                    <NuxtLink to="/" aria-label="Data Analysis Application" class="flex items-center px-2 py-1.5" active-class="brand-link" exact-active-class="brand-link" @click="emit('navigate')">
+                    <NuxtLink :to="activityHref" aria-label="Data Analysis Application" class="flex items-center px-2 py-1.5" active-class="brand-link" exact-active-class="brand-link" @click="emit('navigate')">
                         <img src="/logo.png" alt="Data Analysis Application" class="h-12 w-12 object-contain">
                         <span class="ms-3">
                             Data Analysis<br>Application
@@ -12,11 +12,27 @@
                 </li>
                 <li class="pt-5">
                     <NuxtLink
-                        to="/" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
+                        :to="activityHref" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:home" class="size-6 cursor-pointer" />
-                        <span>Activities</span>
+                        <span>
+                            <span class="block">Activities</span>
+                            <span class="block text-xs font-normal text-muted-foreground">({{ defaultViewLabel }})</span>
+                        </span>
                     </NuxtLink>
+                    <ul aria-label="Activity views" class="m-0 ml-6 mt-2 list-none space-y-1 border-l border-border pl-3">
+                        <li v-for="view in activityViews" :key="view.id">
+                            <NuxtLink
+                                :to="activityViewPaths[view.id]"
+                                :aria-current="route.path === activityViewPaths[view.id] ? 'page' : undefined"
+                                :class="route.path === activityViewPaths[view.id] ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
+                                class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors"
+                                @click="emit('navigate')">
+                                <Icon :icon="view.icon" class="size-4 shrink-0" aria-hidden="true" />
+                                <span>{{ view.label }}</span>
+                            </NuxtLink>
+                        </li>
+                    </ul>
                 </li>
                 <li>
                     <NuxtLink
@@ -64,10 +80,21 @@
 </template>
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
-import { isActivityPath } from '#shared/utils/activity-views';
+import { computed } from 'vue';
+import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
 import ModeToggle from '~/components/ModeToggle.vue';
+import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 import FirestoreStatus from '~/components/FirestoreStatus.vue';
 const route = useRoute();
+const activityHref = useDefaultActivityHref();
+const preferences = useInterfacePreferences();
+const viewDefinitions = {
+    table: { label: 'Table', icon: 'radix-icons:table' },
+    charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
+    calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
+};
+const activityViews = computed(() => preferences.state.value.tabs.order.map(id => ({ id, ...viewDefinitions[id] })));
+const defaultViewLabel = computed(() => viewDefinitions[preferences.state.value.tabs.defaultView].label);
 defineProps<{ logoutBusy: boolean; logoutError: string }>();
 const emit = defineEmits<{ navigate: []; logout: [disconnectStrava: boolean] }>();
 </script>
