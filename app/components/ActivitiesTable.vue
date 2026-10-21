@@ -2,27 +2,8 @@
     <div>
         <Teleport v-if="!embedded" defer to="#filterByType">
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div v-show="active" class="grid w-96 max-w-full grid-cols-2 items-center gap-2 sm:gap-3">
-                <div class="min-w-0">
-                    <Select v-model="selectedType" :disabled="!prefs.canEdit.value">
-                        <SelectTrigger class="w-full min-w-0 px-2 sm:px-3" aria-label="Activity type">
-                            <SelectValue
-                                :placeholder="`Select a type - all (${activitiesStore.length})`"
-                                class="hidden text-black dark:text-white sm:inline" />
-                            <span class="min-w-0 truncate sm:hidden">{{ !selectedType || selectedType === 'all' ? `All (${activitiesStore.length})` : selectedType }}</span>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem v-if="selectedType !== 'all' && !activityTypes.some(item => item.type === selectedType)" :value="selectedType">{{ selectedType }} (0)</SelectItem>
-                            <SelectItem v-if="selectedType" value="all">
-                                All ({{ activitiesStore.length }})
-                            </SelectItem>
-                            <SelectItem v-for="typeItem in activityTypes" :key="typeItem.type" :value="typeItem.type">
-                                {{ typeItem.type }} ({{ typeItem.count }})
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div class="min-w-0">
+            <div class="flex w-48 min-w-0 max-w-full items-center gap-2">
+                <div class="min-w-0 flex-1">
                     <Select v-model="selectedColumnsHr" multiple :disabled="!prefs.canEdit.value">
                         <SelectTrigger class="w-full min-w-0 px-2 sm:px-3" :aria-label="`Columns (${selectedColumnsHr.length} selected)`">
                             <SelectValue placeholder="Select columns" class="hidden text-black dark:text-white sm:inline" />
@@ -41,11 +22,12 @@
                         </SelectContent>
                     </Select>
                 </div>
+                <PreferenceResetButton scope="table" />
             </div>
-            <SavedActivityViews view="table" quick-target="#tableSavedViews" @applied="goToPage(1)" />
           </div>
         </Teleport>
         <div class="activity-card p-3 sm:p-5">
+            <p v-if="!activities.length" class="p-3 text-sm text-muted-foreground" role="status">No activities match the selected sport and period.</p>
             <StickyTableScroll>
                 <table class="min-w-full text-sm">
                     <thead>
@@ -171,12 +153,14 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { useNow } from '@vueuse/core';
+import { activityType, filterActivitiesByPeriod } from '~/utils/activity-charts';
+import PreferenceResetButton from './PreferenceResetButton.vue';
 import { weeklyActivityProgress } from '~/utils/activity-progress';
 import { storeToRefs } from 'pinia';
-import SavedActivityViews from './SavedActivityViews.vue';
-import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr, type ActivityModel } from '../utils/types/types';
+import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr, type ActivityModel } from '../utils/types/types';
 import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
-import { groupActivitiesByWeek, UNDATED_WEEK } from '~/utils/activity-dates';
+import { groupActivitiesByWeek, UNDATED_WEEK, toLocalDate } from '~/utils/activity-dates';
 import ListPagination from '~/components/ListPagination.vue';
 import StickyTableScroll from '~/components/StickyTableScroll.vue';
 import { useAppStore } from '~/utils/stores/app';
@@ -191,13 +175,16 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; settings?: TablePreferences; filterKey?: string }>(), { active: true, embedded: false, records: undefined, settings: undefined, filterKey: '' });
+const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; comparisonRecords?: ActivityModel[]; settings?: TablePreferences; filterKey?: string }>(), { active: true, embedded: false, records: undefined, comparisonRecords: undefined, settings: undefined, filterKey: '' });
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
 const prefs = useInterfacePreferences();
 const tableSettings = computed(() => props.embedded && props.settings ? props.settings : prefs.state.value.table);
-const selectedType = computed({ get: () => tableSettings.value.type, set: value => { if (!props.embedded) prefs.update({ 'table.type': value }); } });
+const selectedType = computed(() => prefs.state.value.activityFilters.type);
+const period = computed(() => prefs.state.value.activityFilters.period);
+const now = useNow({ interval: 60_000 });
+const today = computed(() => toLocalDate(now.value.toISOString()));
 
 const editableColumnsHr = computed(() => columnsHr.value.filter(c => c.edit));
 const selectedColumnsHr = computed<ColumnsHr[]>({
@@ -216,7 +203,7 @@ const selectedColumnsHr = computed<ColumnsHr[]>({
 const defaultColumnsHr: TableColumnsHr[] = [
     { name: ColumnsHr.WEEK, label: ColumnsHrLabels[ColumnsHr.WEEK], width: 20, show: true, edit: false },
     { name: ColumnsHr.WEEK_DISTANCE, label: ColumnsHrLabels[ColumnsHr.WEEK_DISTANCE], width: 20, show: true, edit: false, hideOnlyForActivities: ['WeightTraining'] },
-    { name: ColumnsHr.PROGRESS, label: ColumnsHrLabels[ColumnsHr.PROGRESS], width: 90, show: false, edit: false, showOnlyForActivities: ['Run'] },
+    { name: ColumnsHr.PROGRESS, label: ColumnsHrLabels[ColumnsHr.PROGRESS], width: 90, show: true, edit: true, hideOnlyForActivities: ['all'] },
     { name: ColumnsHr.LP, label: ColumnsHrLabels[ColumnsHr.LP], width: 20, show: true, edit: false },
     { name: ColumnsHr.DATE, label: ColumnsHrLabels[ColumnsHr.DATE], width: 110, show: true, edit: true },
     { name: ColumnsHr.NAME, label: ColumnsHrLabels[ColumnsHr.NAME], show: true, edit: false },
@@ -230,15 +217,11 @@ const defaultColumnsHr: TableColumnsHr[] = [
 
 const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr, selectedType.value, tableSettings.value.columns));
 
-const activities = computed(() => {
-    if (!selectedType.value || selectedType.value === 'all') {
-        return props.records ?? activitiesStore.value;
-    }
-
-    return (props.records ?? activitiesStore.value).filter((item) => {
-        return (item.type || item.sport_type) === selectedType.value;
-    });
-});
+const activities = computed(() => props.embedded && props.records ? props.records : filterActivitiesByPeriod(
+    activitiesStore.value, period.value, selectedType.value, new Date(today.value + 'T12:00:00'), true,
+));
+const comparisonGroups = computed(() => groupActivitiesByWeek((props.comparisonRecords ?? props.records ?? activitiesStore.value)
+    .filter(item => selectedType.value === 'all' || activityType(item) === selectedType.value)));
 
 const grouped = computed(() => groupActivitiesByWeek(activities.value));
 const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
@@ -257,8 +240,7 @@ const paginatedGrouped = computed(() => {
 const activityNumbers = computed(() => new Map(
     Object.values(tableGroups.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
 ));
-watch([selectedType, () => props.filterKey], () => goToPage(1));
-const activityTypes = computed(() => getActivityTypes());
+watch([selectedType, period, () => props.filterKey], () => goToPage(1));
 
 const allEditableSelected = computed(() =>
     editableColumnsHr.value.length > 0 && editableColumnsHr.value.every(c => c.show)
@@ -274,24 +256,8 @@ function getTotalSummary(summary: Record<string, number>): number {
     return Object.values(summary).reduce((total, distance) => total + (distance || 0), 0);
 }
 
-function getActivityTypes(): ActivityTypeWithCount[] {
-    const typesMap = new Map<string, number>();
-
-    activitiesStore.value.forEach((item) => {
-        const type = item.type || item.sport_type;
-        if (type) {
-            const currentCount = typesMap.get(type) || 0;
-            typesMap.set(type, currentCount + 1);
-        }
-    });
-
-    return Array.from(typesMap.entries())
-        .map(([type, count]) => ({ type, count }))
-        .sort((a, b) => a.type.localeCompare(b.type));
-}
-
 const progressByWeek = computed(() => Object.fromEntries(Object.entries(grouped.value).map(([week, bucket]) => [week,
-    Object.fromEntries(Object.keys(bucket.summary).map(type => [type, weeklyActivityProgress(grouped.value, week, type)]))
+    Object.fromEntries(Object.keys(bucket.summary).map(type => [type, weeklyActivityProgress(comparisonGroups.value, week, type)]))
 ])));
 
 function showColumnHr(name: ColumnsHr): boolean {

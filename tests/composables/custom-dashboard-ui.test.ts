@@ -63,9 +63,9 @@ const filters = { type: 'all', period: 12 as const };
 describe('Direct dashboard layout controls', () => {
   it.each(['count', 'distance', 'time'] as const)('toggles compact mode for %s from the block and preserves focus, widths and filters', async kind => {
     const { prefs, save } = preferences();
-    const block = createDashboardBlock(kind, { type: 'Run', period: 4 });
-    block.inheritFilters = false; block.summaryWidth = 2;
-    const other = createDashboardBlock(kind, filters); other.compact = true;
+    const block = createDashboardBlock(kind);
+    block.summaryWidth = 2;
+    const other = createDashboardBlock(kind); other.compact = true;
     prefs.update({ 'custom.blocks': [block, other] }, true); await settle(); save.mockClear();
     await mountDashboard();
     const toggle = () => blockElement(block.id).querySelector<HTMLButtonElement>('[data-compact-control]')!;
@@ -86,7 +86,7 @@ describe('Direct dashboard layout controls', () => {
   });
   it.each(['count', 'distance', 'time'] as const)('uses the same button to cycle %s through 1/3, 1/2 and full width', async kind => {
     const { prefs, save } = preferences();
-    const block = createDashboardBlock(kind, filters);
+    const block = createDashboardBlock(kind);
     block.compact = true;
     prefs.update({ 'custom.blocks': [block] }, true); await settle(); save.mockClear();
     await mountDashboard();
@@ -103,9 +103,9 @@ describe('Direct dashboard layout controls', () => {
   });
   it('toggles every block width from its header while preserving filters, compact mode and other block settings', async () => {
     const { prefs, save } = preferences();
-    const blocks = (Object.keys(BLOCK_LABELS) as BlockKind[]).map(kind => createDashboardBlock(kind, filters));
+    const blocks = (Object.keys(BLOCK_LABELS) as BlockKind[]).map(kind => createDashboardBlock(kind));
     blocks[0]!.compact = true;
-    blocks[1]!.inheritFilters = false; blocks[1]!.filters = { type: 'Ride', period: 4 };
+
     prefs.update({ 'custom.blocks': blocks }, true); await settle(); save.mockClear();
     await mountDashboard();
     for (const original of blocks) {
@@ -122,12 +122,12 @@ describe('Direct dashboard layout controls', () => {
       if (!isSummaryKind(original.kind)) expect(toggle.getAttribute('aria-pressed')).toBe(String(original.width !== 2));
     }
     expect(save.mock.calls.every(([patch]) => Object.keys(patch).join() === 'custom.blocks')).toBe(true);
-    expect(prefs.state.value.custom.filters).toEqual(filters);
-    expect(prefs.state.value.charts).toEqual({ type: 'all', period: 12 });
+    expect(prefs.state.value.activityFilters).toEqual(filters);
+    expect(prefs.state.value.activityFilters).toEqual({ type: 'all', period: 12 });
   });
   it('moves duplicate block kinds with the pointer, preserves their settings and restores focus', async () => {
     const { prefs, save } = preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    const a = createDashboardBlock('count'), b = createDashboardBlock('count');
     a.title = 'First'; a.width = 2; b.compact = true;
     prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
     await mountDashboard();
@@ -144,7 +144,7 @@ describe('Direct dashboard layout controls', () => {
   });
   it.each(['escape', 'pointercancel', 'outside'])('cancels direct dragging by %s without saving', async reason => {
     const { prefs, save } = preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    const a = createDashboardBlock('count'), b = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
     await mountDashboard();
     const handle = blockElement(a.id).querySelector<HTMLButtonElement>('[aria-label^="Reorder"]')!;
@@ -160,7 +160,7 @@ describe('Direct dashboard layout controls', () => {
   });
   it('supports keyboard moves and receives changes from another session without saving again', async () => {
     const { prefs, remote, save } = preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    const a = createDashboardBlock('count'), b = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
     await mountDashboard();
     const handle = blockElement(a.id).querySelector<HTMLButtonElement>('[aria-label^="Reorder"]')!;
@@ -178,7 +178,7 @@ describe('Direct dashboard layout controls', () => {
 describe('Charts uses the Custom dashboard components', () => {
   it.each(['Block type', 'Block type at end of list'])('offers only summaries and charts in %s, while Custom retains all block kinds', async label => {
     const { prefs } = preferences();
-    prefs.update({ 'custom.blocks': [createDashboardBlock('count', filters)] }, true); await settle();
+    prefs.update({ 'custom.blocks': [createDashboardBlock('count')] }, true); await settle();
     mountEditor('charts'); await settle();
     const openOptions = async () => {
       document.querySelector<HTMLElement>('[aria-label="' + label + '"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
@@ -228,7 +228,7 @@ describe('Charts uses the Custom dashboard components', () => {
   });
   it('changes one summary height and width independently and keeps Custom settings untouched', async () => {
     const { prefs, save } = preferences();
-    const custom = createDashboardBlock('count', filters);
+    const custom = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [custom], 'layout.summaries': { ...prefs.state.value.layout.summaries, compact: true } }, true); await settle();
     save.mockClear(); await mountCharts();
     const compact = blockElement('summary-distance').querySelector<HTMLButtonElement>('[data-compact-control]')!;
@@ -264,7 +264,7 @@ describe('Charts uses the Custom dashboard components', () => {
 describe('Custom dashboard editing', () => {
   it('adds a selected block from the bottom controls and keeps both type selectors in sync', async () => {
     const { prefs } = preferences();
-    const existing = createDashboardBlock('count', filters);
+    const existing = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [existing] }, true); await settle();
     mountEditor(); await settle();
     const select = document.querySelector<HTMLElement>('[aria-label="Block type at end of list"]')!;
@@ -285,14 +285,14 @@ describe('Custom dashboard editing', () => {
     const controls = document.createElement('div'); controls.id = 'customFilters'; document.body.append(controls);
     app = createApp(ActivitiesCustom, { active: true }); app.mount(host); await settle();
     expect(host.textContent).toContain('Build your own dashboard');
-    expect(controls.querySelectorAll('[role="combobox"]')).toHaveLength(2);
+    expect(controls.querySelectorAll('[role="combobox"]')).toHaveLength(0);
     const add = button('Add block'); add.focus(); add.click(); await settle();
     document.querySelector<HTMLButtonElement>('[role="dialog"] [data-add-block]')!.click(); await settle();
     button('Save').click(); await settle();
     expect(host.querySelectorAll('[data-dashboard-block]')).toHaveLength(1);
     expect(host.textContent).not.toContain('Build your own dashboard');
     await vi.waitFor(() => expect(document.activeElement).toBe(button('Edit dashboard')));
-    expect(prefs.state.value.custom.filters).toEqual({ type: 'all', period: 12 });
+    expect(prefs.state.value.activityFilters).toEqual({ type: 'all', period: 12 });
     const edit = button('Edit dashboard'); edit.focus(); edit.click(); await settle();
     button('Cancel').click(); await settle();
     await vi.waitFor(() => expect(document.activeElement).toBe(edit));
@@ -311,18 +311,18 @@ describe('Custom dashboard editing', () => {
     const checkbox = (label: string) => [...rows[0]!.querySelectorAll('label')].find(item => item.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input')!;
     const width = rows[0]!.querySelector<HTMLSelectElement>('[aria-label="Summary width"]')!;
     width.value = '2'; width.dispatchEvent(new Event('change', { bubbles: true }));
-    checkbox('Compact summary').click(); checkbox('Use dashboard filters').click(); await settle();
-    expect(rows[0]!.querySelectorAll('[role="combobox"]')).toHaveLength(2);
+    checkbox('Compact summary').click(); await settle();
+    expect(rows[0]!.querySelectorAll('[role="combobox"]')).toHaveLength(0);
     button('Save').click(); await settle();
     expect(open.value).toBe(false);
     expect(Object.keys(save.mock.calls[0]![0])).toEqual(['custom.blocks']);
-    expect(prefs.state.value.custom.blocks[0]).toMatchObject({ title: 'Runs', summaryWidth: 2, compact: true, inheritFilters: false });
+    expect(prefs.state.value.custom.blocks[0]).toMatchObject({ title: 'Runs', summaryWidth: 2, compact: true });
     expect(new Set(prefs.state.value.custom.blocks.map(block => block.id)).size).toBe(2);
-    expect(prefs.state.value.charts).toEqual({ type: 'all', period: 12 });
+    expect(prefs.state.value.activityFilters).toEqual({ type: 'all', period: 12 });
   });
   it('discards removal on Cancel and reorders with accessible move buttons', async () => {
     const { prefs } = preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    const a = createDashboardBlock('count'), b = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [a, b] }, true); await settle();
     const open = mountEditor(); await settle();
     button('Remove 1. Activities').click(); await settle();
@@ -335,7 +335,7 @@ describe('Custom dashboard editing', () => {
   });
   it('supports pointer reordering and drops the entire sketch on account changes', async () => {
     const { prefs, uid } = preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('table', filters);
+    const a = createDashboardBlock('count'), b = createDashboardBlock('table');
     prefs.update({ 'custom.blocks': [a, b] }, true); await settle();
     const open = mountEditor(); await settle();
     const handle = button('Drag 1. Activities to reorder; or use the move buttons');
@@ -354,7 +354,7 @@ describe('Custom dashboard editing', () => {
   });
   it('edits columns and row count on a table without changing original table preferences', async () => {
     const { prefs } = preferences();
-    prefs.update({ 'custom.blocks': [createDashboardBlock('table', filters)] }, true); await settle();
+    prefs.update({ 'custom.blocks': [createDashboardBlock('table')] }, true); await settle();
     mountEditor(); await settle();
     const column = [...document.querySelectorAll('fieldset label')].find(label => label.textContent?.trim() === 'Pace')!.querySelector<HTMLInputElement>('input')!;
     column.click();
@@ -374,23 +374,23 @@ describe('Custom dashboard editing', () => {
 });
 
 describe('Independent dashboard instances', () => {
-  it('updates inherited summary filters while keeping an overridden instance independent', async () => {
+  it('updates all summaries and ignores a legacy per-block override', async () => {
     preferences();
-    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
-    b.inheritFilters = false; b.filters = { type: 'Ride', period: 'all' };
+    const a = createDashboardBlock('count'), b = createDashboardBlock('count');
+    Object.assign(b, { inheritFilters: false, filters: { type: 'Ride', period: 'all' } });
     const global = ref({ type: 'Run', period: 'all' as const });
     const activities = ['Run', 'Ride', 'Ride'].map((type, id) => ({ id, type, start_date: new Date().toISOString() })) as ActivityModel[];
     app = createApp(defineComponent({ setup: () => () => h('div', [a, b].map(block => h(DashboardBlock, { block, filters: global.value, activities, active: false, dark: false }))) }));
     app.mount(host); await settle();
     const count = (id: string) => host.querySelector(`[data-dashboard-block="${id}"] dd span`)?.textContent;
-    expect(count(a.id)).toBe('1'); expect(count(b.id)).toBe('2');
+    expect(count(a.id)).toBe('1'); expect(count(b.id)).toBe('1');
     global.value = { type: 'all', period: 'all' }; await settle();
-    expect(count(a.id)).toBe('3'); expect(count(b.id)).toBe('2');
-    expect(host.querySelector(`[data-dashboard-block="${b.id}"]`)?.textContent).toContain('Custom filters: Ride');
+    expect(count(a.id)).toBe('3'); expect(count(b.id)).toBe('3');
+    expect(host.querySelector(`[data-dashboard-block="${b.id}"]`)?.textContent).not.toContain('Custom filters: Ride');
   });
   it.each([false, true])('renders duplicate charts with unique headings and empty states (dark: %s)', async dark => {
     preferences();
-    const blocks = [createDashboardBlock('distanceChart', filters), createDashboardBlock('distanceChart', filters), createDashboardBlock('types', filters), createDashboardBlock('types', filters)];
+    const blocks = [createDashboardBlock('distanceChart'), createDashboardBlock('distanceChart'), createDashboardBlock('types'), createDashboardBlock('types')];
     blocks[1]!.title = 'Running distance';
     app = createApp(defineComponent({ setup: () => () => h('div', blocks.map(block => h(DashboardBlock, { block, filters, activities: [], active: false, dark }))) }));
     app.mount(host); await settle();
@@ -402,7 +402,7 @@ describe('Independent dashboard instances', () => {
   });
   it('isolates table pagination and resets only the table whose filters changed', async () => {
     const { save } = preferences();
-    const a = createDashboardBlock('table', filters), b = createDashboardBlock('table', filters);
+    const a = createDashboardBlock('table'), b = createDashboardBlock('table');
     const ownFilters = ref({ type: 'Run', period: 'all' as const });
     const activities = Array.from({ length: 25 }, (_, i) => ({ id: i, name: `Run ${i}`, type: 'Run', start_date: '2026-10-19T10:00:00Z', distance: 1000, moving_time: 300 })) as ActivityModel[];
     app = createApp(defineComponent({ setup: () => () => h('div', [h(DashboardBlock, { block: a, filters: ownFilters.value, activities, active: false, dark: false }), h(DashboardBlock, { block: b, filters: { type: 'Run', period: 'all' }, activities, active: false, dark: false })]) }));

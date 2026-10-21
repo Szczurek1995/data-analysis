@@ -7,7 +7,7 @@ const props = defineProps<{ scope: PreferenceResetScope }>();
 const emit = defineEmits<{ reset: [] }>();
 const prefs = useInterfacePreferences();
 const visible = computed(() => hasCustomPreferences(prefs.state.value, props.scope));
-const label = computed(() => props.scope === 'layout' ? 'Reset view to defaults' : 'Reset filters');
+const label = computed(() => props.scope === 'layout' ? 'Reset view to defaults' : props.scope === 'table' ? 'Reset columns' : 'Reset filters');
 function reset() {
   if (!prefs.canEdit.value) return;
   prefs.update(preferenceResetPatch(props.scope), true);

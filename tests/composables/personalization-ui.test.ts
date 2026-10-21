@@ -59,20 +59,20 @@ describe('Personalization interactions', () => {
     expect(button('Save').disabled).toBe(false);
     expect([...document.querySelectorAll('[data-reorder-id]')].map(row => row.getAttribute('data-reorder-id'))).toEqual(['calendar', 'table', 'charts', 'custom']);
   });
-  it.each(['table', 'charts', 'layout'] as const)('only shows the %s reset for changed settings and resets that scope alone', async scope => {
+  it.each(['table', 'filters', 'layout'] as const)('only shows the %s reset for changed settings and resets that scope alone', async scope => {
     const { prefs } = preferences();
     const onReset = vi.fn();
     mount(PreferenceResetButton, { scope, onReset }); await settle();
     expect(container.querySelector('button')).toBeNull();
     prefs.update({
-      'table.type': 'Swim', 'table.columns': ['distance'], 'table.pageSize': '75',
-      'charts.type': 'IceSkate', 'charts.period': 'all',
+      'table.columns': ['distance'], 'table.pageSize': '75',
+      'activityFilters.type': 'IceSkate', 'activityFilters.period': 'all',
       'layout.summaries': { ...defaultChartLayout().summaries, compact: true },
       'layout.charts': { order: ['types', 'time', 'distance'], hidden: ['time'], fullWidth: ['types'] },
       'presets.keep': { name: 'Keep me', view: 'table', table: { type: 'Run' } },
     }, true); await settle();
     const before = JSON.parse(JSON.stringify(prefs.state.value));
-    button(scope === 'layout' ? 'Reset view to defaults' : 'Reset filters').click(); await settle();
+    button(scope === 'layout' ? 'Reset view to defaults' : scope === 'table' ? 'Reset columns' : 'Reset filters').click(); await settle();
     expect(onReset).toHaveBeenCalledOnce();
     expect(container.querySelector('button')).toBeNull();
     expect(prefs.state.value.presets).toEqual(before.presets);
@@ -80,15 +80,15 @@ describe('Personalization interactions', () => {
     if (scope === 'layout') {
       expect(prefs.state.value.layout).toEqual(defaultChartLayout());
       expect(prefs.state.value.table).toEqual(before.table);
-      expect(prefs.state.value.charts).toEqual(before.charts);
+      expect(prefs.state.value.activityFilters).toEqual(before.activityFilters);
     } else {
       expect(prefs.state.value.layout).toEqual(before.layout);
-      if (scope === 'charts') {
-        expect(prefs.state.value.charts).toEqual({ type: 'all', period: 12 });
+      if (scope === 'filters') {
+        expect(prefs.state.value.activityFilters).toEqual({ type: 'all', period: 12 });
         expect(prefs.state.value.table).toEqual(before.table);
       } else {
         expect(prefs.state.value.table).toEqual({ ...normalizeInterfacePreferences(null).table, pageSize: '75' });
-        expect(prefs.state.value.charts).toEqual(before.charts);
+        expect(prefs.state.value.activityFilters).toEqual(before.activityFilters);
       }
     }
   });
@@ -104,7 +104,7 @@ describe('Personalization interactions', () => {
     expect(summary.textContent?.includes('Selected period')).toBe(!compact);
     expect(summary.textContent).not.toContain('Activities');
   });
-  it('restores the default layout when applying a chart filter without a linked layout', async () => {
+  it('preserves appearance when applying a global filter without attached settings', async () => {
     const { prefs } = preferences();
     prefs.update({
       'layout.blocks': chartDashboardBlocks(defaultChartLayout()).slice(0, 1),
@@ -112,20 +112,23 @@ describe('Personalization interactions', () => {
       'layout.summaries': { order: ['time', 'distance', 'activities'], hidden: ['activities'] },
       'layout.charts': { order: ['time', 'types', 'distance'], hidden: ['types'], fullWidth: ['time'] },
     }, true); await settle();
-    mount(SavedActivityViews, { view: 'charts' }); await settle();
+    const originalLayout = structuredClone(prefs.state.value.layout);
+    mount(SavedActivityViews, {}); await settle();
     button('Apply saved filter: IceSkate - All history').click(); await settle();
-    expect(prefs.state.value.charts).toEqual({ type: 'IceSkate', period: 'all' });
-    expect(prefs.state.value.layout).toEqual(defaultChartLayout());
+    expect(prefs.state.value.activityFilters).toEqual({ type: 'IceSkate', period: 'all' });
+    expect(prefs.state.value.layout).toEqual(originalLayout);
     expect(button('Apply saved filter: IceSkate - All history').getAttribute('aria-pressed')).toBe('true');
     prefs.update({ 'layout.charts': { ...defaultChartLayout().charts, fullWidth: ['time'] } }, true); await settle();
+    expect(button('Apply saved filter: IceSkate - All history').getAttribute('aria-pressed')).toBe('true');
+    prefs.update({ 'activityFilters.period': 4 }, true); await settle();
     expect(button('Apply saved filter: IceSkate - All history').getAttribute('aria-pressed')).toBe('false');
     button('Modified filters').click(); await settle();
     expect((document.querySelector('input[aria-label="Include chart layout"]') as HTMLInputElement).checked).toBe(false);
   });
-  it('suggests a name from activity and columns without replacing a custom name', async () => {
+  it('suggests a name from sport and period without replacing a custom name', async () => {
     const { prefs } = preferences();
-    prefs.update({ 'table.type': 'Run', 'table.columns': ['distance', 'time', 'pace'] }, true); await settle();
-    mount(SavedActivityViews, { view: 'table' }); await settle();
+    prefs.update({ 'activityFilters.type': 'Run', 'table.columns': ['distance', 'time', 'pace'] }, true); await settle();
+    mount(SavedActivityViews, {}); await settle();
     button('Saved filters').click(); await settle();
     const input = document.querySelector('input')!;
     expect(input.value).toBe('');
@@ -136,16 +139,17 @@ describe('Personalization interactions', () => {
     button('Saved filters').click(); await settle();
     expect((document.querySelector('input') as HTMLInputElement).value).toBe('My custom name');
     button('Use suggested name').click(); await settle();
-    expect((document.querySelector('input') as HTMLInputElement).value).toBe('Run - Distance, Time, Pace');
+    expect((document.querySelector('input') as HTMLInputElement).value).toBe('Run - 12 weeks');
     button('Save as new').click(); await settle();
-    expect(Object.values(prefs.state.value.presets)[0]?.name).toBe('Run - Distance, Time, Pace');
+    expect(Object.values(prefs.state.value.presets)[0]?.name).toBe('Run - 12 weeks');
+    expect(Object.values(prefs.state.value.presets)[0]).toEqual({ name: 'Run - 12 weeks', activityFilters: { type: 'Run', period: 12 } });
   });
   it('shows saving and retry states in the Saved filters button', async () => {
     const { prefs, save } = preferences();
-    mount(SavedActivityViews, { view: 'table' }); await settle();
+    mount(SavedActivityViews, {}); await settle();
     expect(button('Saved filters').getAttribute('aria-busy')).toBe('false');
     save.mockRejectedValueOnce(new Error('offline'));
-    prefs.update({ 'table.type': 'Run' }, true); await settle();
+    prefs.update({ 'activityFilters.type': 'Run' }, true); await settle();
     expect(button('Retry save').disabled).toBe(false);
     const held = Promise.withResolvers<undefined>();
     save.mockImplementationOnce(async patch => { await held.promise; return applyPreferencePatch(null, patch); });
@@ -164,8 +168,8 @@ describe('Personalization interactions', () => {
       'presets.second': { name: 'Original first', view: 'table', table: { type: 'Run' } },
       'presets.first': { name: 'Original second', view: 'table', table: { type: 'Swim' } },
     }, true); await settle();
-    mount(SavedActivityViews, { view: 'table' }); await settle();
-    const names = () => [...document.querySelectorAll('[aria-label="Quick saved table filters"] button')].map(item => item.textContent?.trim());
+    mount(SavedActivityViews, {}); await settle();
+    const names = () => [...document.querySelectorAll('[aria-label="Quick saved filters"] button')].map(item => item.textContent?.trim());
     expect(names()).toEqual(['Original first', 'Original second']);
     button('Apply saved filter: Original second').click(); await settle();
     expect(names()).toEqual(['Original first', 'Original second']);
@@ -183,16 +187,16 @@ describe('Personalization interactions', () => {
     prefs.update({ 'presets.quick': preset }, true); await settle();
     const target = document.createElement('div'); target.id = 'quick-views'; document.body.append(target);
     const applied = vi.fn();
-    mount(SavedActivityViews, { view, quickTarget: '#quick-views', onApplied: applied }); await settle();
+    mount(SavedActivityViews, { quickTarget: '#quick-views', onApplied: applied }); await settle();
     const shortcut = button('Apply saved filter: My shortcut');
     expect(target.contains(shortcut)).toBe(true);
     expect(shortcut.getAttribute('aria-pressed')).toBe('false');
     shortcut.click(); await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(prefs.state.value[view].type).toBe('Run');
+    expect(prefs.state.value.activityFilters.type).toBe('Run');
     expect(applied).toHaveBeenCalledOnce();
     expect(shortcut.getAttribute('aria-pressed')).toBe('true');
-    prefs.update({ [`${view}.type`]: 'Swim' }, true); await settle();
+    prefs.update({ ['activityFilters.type']: 'Swim' }, true); await settle();
     expect(shortcut.getAttribute('aria-pressed')).toBe('false');
     prefs.update({ 'presets.quick': null }, true); await settle();
     expect(target.querySelector('button')).toBeNull();
@@ -230,17 +234,18 @@ describe('Personalization interactions', () => {
   it('creates, applies, marks modified, renames, overwrites and deletes a saved table view', async () => {
     const { prefs } = preferences();
     const applied = vi.fn();
-    mount(SavedActivityViews, { view: 'table', onApplied: applied });
+    mount(SavedActivityViews, { onApplied: applied });
     button('Saved filters').click(); await settle();
     const input = document.querySelector('input')!;
+    (document.querySelector('input[aria-label="Include table settings"]') as HTMLInputElement).click(); await settle();
     input.value = 'My runs'; input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
     button('Save as new').click(); await settle();
     const id = Object.keys(prefs.state.value.presets)[0]!;
     expect(prefs.state.value.presets[id]?.name).toBe('My runs');
-    prefs.update({ 'table.type': 'Run' }, true); await settle();
+    prefs.update({ 'activityFilters.type': 'Run' }, true); await settle();
     expect(document.body.textContent).toContain('Modified');
     button('Apply').click(); await settle();
-    expect(prefs.state.value.table.type).toBe('all');
+    expect(prefs.state.value.activityFilters.type).toBe('all');
     expect(applied).toHaveBeenCalledOnce();
     button('Saved filters').click(); await settle();
     const renameInput = document.querySelector('input')!;
@@ -269,24 +274,24 @@ describe('Personalization interactions', () => {
   });
   it('captures chart filters and layout together without modifying a saved preset on later edits', async () => {
     const { prefs } = preferences();
-    prefs.update({ 'charts.type': 'Run', 'charts.period': 4, 'layout.summaries': { ...defaultChartLayout().summaries, compact: true }, 'layout.charts': { order: ['types', 'distance', 'time'], hidden: ['time'], fullWidth: ['distance'] } }, true);
+    prefs.update({ 'activityFilters.type': 'Run', 'activityFilters.period': 4, 'layout.summaries': { ...defaultChartLayout().summaries, compact: true }, 'layout.charts': { order: ['types', 'distance', 'time'], hidden: ['time'], fullWidth: ['distance'] } }, true);
     await settle();
     const original = chartDashboardBlocks(prefs.state.value.layout);
     const mixed = [original.at(-1)!, ...original.slice(0, -1)];
     prefs.update({ 'layout.blocks': mixed }, true); await settle();
-    mount(SavedActivityViews, { view: 'charts' });
+    mount(SavedActivityViews, {});
     button('Saved filters').click(); await settle();
     (document.querySelector('input[aria-label="Include chart layout"]') as HTMLInputElement).click(); await settle();
     const input = document.querySelector('input')!;
     input.value = 'Running dashboard'; input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
     button('Save as new').click(); await settle();
     const id = Object.keys(prefs.state.value.presets)[0]!;
-    expect(prefs.state.value.presets[id]).toMatchObject({ charts: { type: 'Run', period: 4 }, layout: { charts: { order: ['types', 'distance', 'time'], hidden: ['time'] } } });
-    prefs.update({ 'charts.period': 52, 'layout.summaries': defaultChartLayout().summaries, 'layout.charts': defaultChartLayout().charts }, true); await settle();
-    expect(prefs.state.value.presets[id]).toMatchObject({ charts: { period: 4 }, layout: { blocks: mixed } });
+    expect(prefs.state.value.presets[id]).toMatchObject({ activityFilters: { type: 'Run', period: 4 }, layout: { charts: { order: ['types', 'distance', 'time'], hidden: ['time'] } } });
+    prefs.update({ 'activityFilters.period': 52, 'layout.summaries': defaultChartLayout().summaries, 'layout.charts': defaultChartLayout().charts }, true); await settle();
+    expect(prefs.state.value.presets[id]).toMatchObject({ activityFilters: { period: 4 }, layout: { blocks: mixed } });
     prefs.update({ 'layout.blocks': [] }, true); await settle();
     button('Apply').click(); await settle();
-    expect(prefs.state.value.charts.period).toBe(4);
+    expect(prefs.state.value.activityFilters.period).toBe(4);
     expect(prefs.state.value.layout.blocks).toEqual(mixed);
     expect(prefs.state.value.layout.charts.hidden).toEqual(['time']);
     expect(prefs.state.value.layout.charts.fullWidth).toEqual(['distance']);

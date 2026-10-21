@@ -83,6 +83,8 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 
 - Strava login, with separate logout and account disconnection.
 - Activity table with filtering, pagination, and a choice of 20/50/75/100 records per page.
+- Shared sport and period filters beside the Table, Charts and Custom tabs, preserved when switching views. Every dashboard block follows these filters. Calendar remains independent with all sports and full history. Filter resets are separate from column and layout resets.
+- One saved filter list and shortcuts shared by Table, Charts and Custom. Presets store sport and period, with optional table columns and page size or chart layout; existing presets migrate automatically.
 - Calendar view and weekly distance summaries.
 - Synchronization of every page of new activities and refresh of a selected number of older records without duplicates.
 - Polish Gemini analyses and training plans, with HTML sanitization.

@@ -11,17 +11,16 @@
         <Icon :icon="filtersOpen ? 'radix-icons:chevron-up' : 'radix-icons:chevron-down'" class="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div :id="filtersId" class="activity-filter-panel activity-toolbar min-w-0 max-w-full">
+        <div :id="filtersId" class="activity-filter-panel activity-toolbar flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div v-show="viewActive !== 'calendar'" class="flex min-w-0 max-w-full items-center gap-2"><ActivityFilters v-model="filters" :types="types" :disabled="!prefs.canEdit.value" /><PreferenceResetButton scope="filters" /></div>
           <div id="filterByType" class="activity-controls" />
           <div id="calendarControls" class="activity-controls" />
-          <div id="chartFilters" class="activity-controls" />
-          <div id="customFilters" class="activity-controls" />
+          <div v-show="viewActive !== 'calendar'"><SavedActivityViews quick-target="#activitySavedViews" :active="viewActive !== 'calendar'" /></div>
         </div>
         <ActivityViewTabs :active-view="viewActive" />
       </div>
-      <div :id="savedFiltersId" class="activity-filter-panel">
-        <div id="tableSavedViews" class="activity-controls" />
-        <div id="chartSavedViews" class="activity-controls" />
+      <div v-show="viewActive !== 'calendar'" :id="savedFiltersId" class="activity-filter-panel">
+        <div id="activitySavedViews" />
       </div>
       <InterfacePreferencesStatus errors-only class="empty:hidden" />
     </div>
@@ -34,6 +33,11 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
 import ActivityViewTabs from './ActivityViewTabs.vue';
+import ActivityFilters from './ActivityFilters.vue';
+import SavedActivityViews from './SavedActivityViews.vue';
+import PreferenceResetButton from './PreferenceResetButton.vue';
+import { useAppStore } from '~/utils/stores/app';
+import { activityType } from '~/utils/activity-charts';
 import ActivitiesTable from './ActivitiesTable.vue';
 import { activityViewFromPath } from '#shared/utils/activity-views';
 const ActivitiesCalendar = defineAsyncComponent(() => import('./ActivitiesCalendar.vue'));
@@ -45,15 +49,21 @@ const filtersOpen = ref(false);
 const filtersId = useId();
 const savedFiltersId = useId();
 const viewActive = computed(() => activityViewFromPath(route.path));
-const filterSummary = computed(() => {
-  if (viewActive.value === 'calendar') return '';
-  const settings = prefs.state.value;
-  const filters = viewActive.value === 'custom' ? settings.custom.filters
-    : viewActive.value === 'charts' ? settings.charts : settings.table;
-  const type = filters.type === 'all' ? 'All activities' : filters.type;
-  if ('period' in filters) return type + ' · ' + (filters.period === 'all' ? 'All history' : filters.period + ' weeks');
-  return type + ' · ' + settings.table.columns.length + ' columns';
+const filters = computed({ get: () => prefs.state.value.activityFilters, set: value => {
+  const current = prefs.state.value.activityFilters;
+  const patch: Record<string, unknown> = {};
+  if (value.type !== current.type) patch['activityFilters.type'] = value.type;
+  if (value.period !== current.period) patch['activityFilters.period'] = value.period;
+  prefs.update(patch);
+} });
+const store = useAppStore();
+const types = computed(() => {
+  const counts = new Map<string, number>();
+  for (const activity of store.activities) { const type = activityType(activity); counts.set(type, (counts.get(type) ?? 0) + 1); }
+  return [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({ type, count }));
 });
+const filterSummary = computed(() => viewActive.value === 'calendar' ? '' :
+  (filters.value.type === 'all' ? 'All activities' : filters.value.type) + ' · ' + (filters.value.period === 'all' ? 'All history' : filters.value.period + ' weeks'));
 const calendarLoaded = ref(false);
 const chartsLoaded = ref(false);
 const customLoaded = ref(false);
@@ -71,11 +81,7 @@ watch(viewActive, view => {
 .activity-view { display: none; }
 .activity-controls { display: none; }
 [data-activity-view='table'] #filterByType,
-[data-activity-view='table'] #tableSavedViews,
-[data-activity-view='calendar'] #calendarControls,
-[data-activity-view='charts'] #chartSavedViews,
-[data-activity-view='charts'] #chartFilters,
-[data-activity-view='custom'] #customFilters { display: block; }
+[data-activity-view='calendar'] #calendarControls { display: block; }
 [data-activity-view='table'] > #activity-table,
 [data-activity-view='calendar'] > #activity-calendar,
 [data-activity-view='charts'] > #activity-charts,

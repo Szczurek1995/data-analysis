@@ -83,6 +83,8 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 - Logowanie przez Strava oraz osobne wylogowanie i odłączenie konta.
 - Tabela aktywności z filtrowaniem, paginacją i wyborem 20/50/75/100 rekordów na stronę.
+- Wspólne filtry sportu i okresu obok tabów Table, Charts i Custom; zmiana widoku zachowuje wybrany zakres. Wszystkie bloki korzystają z tych filtrów. Calendar pozostaje niezależny i pokazuje wszystkie sporty oraz pełną historię. Reset filtrów jest oddzielny od resetu kolumn i układu.
+- Jedna lista zapisanych filtrów i skrótów dla Table, Charts i Custom. Presety zapisują sport i okres, opcjonalnie także kolumny i rozmiar strony tabeli lub układ wykresów; starsze presety są przenoszone automatycznie.
 - Widok kalendarza i podsumowania tygodniowych dystansów.
 - Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
 - Polskie analizy i plany treningowe Gemini, z sanitizacją HTML.

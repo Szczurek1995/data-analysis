@@ -8,7 +8,7 @@ import type { ActivityModel } from '../../app/utils/types/types';
 describe('dashboard aggregation sharing', () => {
   it('shares identical filters and recalculates after activities, date or filters change', () => {
     const filters = ref<DashboardFilters>({ type: 'all', period: 12 });
-    const blocks = ref([createDashboardBlock('count', filters.value), createDashboardBlock('distanceChart', filters.value)]);
+    const blocks = ref([createDashboardBlock('count'), createDashboardBlock('distanceChart')]);
     const activities = ref<ActivityModel[]>([]), now = ref(new Date('2026-10-21T12:00:00Z'));
     const aggregate = vi.fn(buildActivityChartData);
     const datasets = createDashboardDatasets({ activities: () => activities.value, blocks: () => blocks.value, filters: () => filters.value, now: () => now.value }, aggregate);
@@ -24,14 +24,13 @@ describe('dashboard aggregation sharing', () => {
     expect(current().data.summary.count).toBe(1);
     expect(aggregate).toHaveBeenCalledTimes(4);
   });
-  it('keeps independent filters separate and does not aggregate a table-only dataset', () => {
+  it('uses one shared dataset even for legacy overrides and keeps chart aggregation lazy', () => {
     const filters: DashboardFilters = { type: 'all', period: 12 };
-    const first = createDashboardBlock('count', filters), second = createDashboardBlock('table', filters);
-    second.inheritFilters = false; second.filters = { type: 'Ride', period: 4 };
+    const first = createDashboardBlock('count'), second = { ...createDashboardBlock('table'), inheritFilters: false, filters: { type: 'Ride', period: 4 } };
     const aggregate = vi.fn(buildActivityChartData);
     const datasets = createDashboardDatasets({ activities: () => [], blocks: () => [first, second], filters: () => filters, now: () => new Date() }, aggregate);
-    expect(datasets.value.size).toBe(2);
-    expect(datasets.value.get(dashboardFilterKey(second.filters))!.rows).toEqual([]);
+    expect(datasets.value.size).toBe(1);
+    expect(datasets.value.get(dashboardFilterKey(filters))!.rows).toEqual([]);
     expect(aggregate).not.toHaveBeenCalled();
     expect(datasets.value.get(dashboardFilterKey(filters))!.data.summary.count).toBe(0);
     expect(aggregate).toHaveBeenCalledTimes(1);

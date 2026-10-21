@@ -45,12 +45,13 @@ function metricTotal(values: Array<number | null>): number | null {
   return present.length ? present.reduce((sum, value) => sum + value, 0) : null;
 }
 
-export function filterActivitiesByPeriod(activities: ActivityModel[], period: ChartPeriod, selectedType = 'all', now = new Date()): ActivityModel[] {
+export function filterActivitiesByPeriod(activities: ActivityModel[], period: ChartPeriod, selectedType = 'all', now = new Date(), includeUndated = false): ActivityModel[] {
   const today = dateKey(now), start = monday(dayDate(today));
   if (period !== 'all') start.setDate(start.getDate() - (period - 1) * 7);
   const startDay = dateKey(start);
   return activities.filter(activity => {
     const day = toLocalDate(activity.start_date);
+    if (!day) return includeUndated && period === 'all' && (selectedType === 'all' || activityType(activity) === selectedType);
     return day && day <= today && (period === 'all' || day >= startDay) && (selectedType === 'all' || activityType(activity) === selectedType);
   });
 }

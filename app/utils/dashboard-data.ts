@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { buildActivityChartData, type ActivityChartData } from './activity-charts';
-import { effectiveBlockFilters, filterDashboardActivities, type DashboardBlock, type DashboardFilters } from './custom-dashboard';
+import { filterDashboardActivities, type DashboardBlock, type DashboardFilters } from './custom-dashboard';
 import type { ActivityModel } from './types/types';
 
 export interface DashboardDataset { rows: ActivityModel[]; data: ActivityChartData }
@@ -13,8 +13,8 @@ export function createDashboardDatasets(source: {
   return computed(() => {
     const datasets = new Map<string, DashboardDataset>();
     const activities = source.activities(), now = source.now();
-    for (const block of source.blocks()) {
-      const filters = effectiveBlockFilters(block, source.filters());
+    if (source.blocks().length) {
+      const filters = source.filters();
       const key = dashboardFilterKey(filters);
       if (!datasets.has(key)) {
         const rows = filterDashboardActivities(activities, filters, now);

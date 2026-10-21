@@ -1,5 +1,7 @@
 # Plan usprawnień projektu
 
+Uzupełnienie po komentarzu do tabeli: [07-progress-column.md](07-progress-column.md) — Progress dla wszystkich konkretnych typów aktywności, z możliwością ukrycia i zapamiętywaniem wyboru.
+
 Data rozpoczęcia: 2026-10-21. Zakres zatwierdzony: wszystkie sześć obszarów przeglądu.
 
 ## Założenia
@@ -33,3 +35,11 @@ Wszystkie sześć kroków wykonano. Szczegóły zmian, kompromisy i scenariusze 
 - Lint, typecheck, build i git diff --check zaliczone.
 - Build nadal emituje wcześniejsze ostrzeżenia map źródeł Tailwind.
 - Nie wykonywano połączeń do prawdziwego Strava/Gemini ani wdrożenia do chmurowego Firebase.
+
+## Wspólne filtry Activities
+
+Zatwierdzony plan i raport: [08-shared-activity-filters.md](08-shared-activity-filters.md).
+
+## Wspólne zapisane filtry
+
+Rozszerzenie o jedną listę presetów dla Table, Charts i Custom: [09-global-saved-filters.md](09-global-saved-filters.md).

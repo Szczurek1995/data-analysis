@@ -126,17 +126,17 @@ describe("Firestore data flow", () => {
   it('preserves Custom blocks across filter writes from another session and reconnects', async () => {
     const path = 'users/strava:42/settings/interface';
     const data = await service();
-    const block = { id: 'run-table', kind: 'table', title: 'Runs', width: 2, inheritFilters: false, filters: { type: 'Run', period: 4 }, columns: ['pace'], pageSize: '50' };
+    const block = { id: 'run-table', kind: 'table', title: 'Runs', width: 2, columns: ['pace'], columnsVersion: 2, pageSize: '50' };
     await data.saveInterfacePreferences({ 'custom.blocks': [block] });
     const otherSession = await service();
-    await otherSession.saveInterfacePreferences({ 'custom.filters': { type: 'Ride', period: 52 } });
+    await otherSession.saveInterfacePreferences({ 'activityFilters.type': 'Ride', 'activityFilters.period': 52 });
     const document = memory.documents.get(path) as InterfacePreferences;
     expect(document.custom.blocks[0]).toMatchObject(block);
-    expect(document.custom.filters).toEqual({ type: 'Ride', period: 52 });
+    expect(document.activityFilters).toEqual({ type: 'Ride', period: 52 });
     await data.disconnect(); await otherSession.disconnect();
     await data.initialize();
     expect(data.interfacePreferences.value?.custom.blocks[0]).toMatchObject(block);
-    expect(data.interfacePreferences.value?.custom.filters.type).toBe('Ride');
+    expect(data.interfacePreferences.value?.activityFilters.type).toBe('Ride');
     await data.disconnect();
   });
   it('loads account personalization and transactionally merges changes from different sessions', async () => {
@@ -147,14 +147,14 @@ describe("Firestore data flow", () => {
     expect(data.interfacePreferences.value?.tabs.defaultView).toBe('calendar');
     // Another session saves a preset after our initial snapshot.
     memory.documents.set(path, { ...(memory.documents.get(path) as object), presets: { remote: { name: 'Remote', view: 'table', table: { type: 'Ride' } } } });
-    const saved = await data.saveInterfacePreferences({ 'charts.period': 52 });
+    const saved = await data.saveInterfacePreferences({ 'activityFilters.period': 52 });
     expect(saved.presets.remote?.name).toBe('Remote');
-    expect(saved.table.type).toBe('Run');
+    expect(saved.activityFilters.type).toBe('Run');
     await data.disconnect();
     expect(data.interfaceLoaded.value).toBe(false);
     expect(data.interfacePreferences.value).toBeNull();
     await data.initialize();
-    expect(data.interfacePreferences.value?.charts.period).toBe(52);
+    expect(data.interfacePreferences.value?.activityFilters.period).toBe(52);
     await data.disconnect();
   });
   it('does not restore previous-account preferences from delayed callbacks', async () => {

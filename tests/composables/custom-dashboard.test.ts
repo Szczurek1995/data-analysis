@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createDashboardBlock, cycleDashboardBlockWidth, dashboardBlockSpan, effectiveBlockFilters, filterDashboardActivities, normalizeCustomDashboard } from '../../app/utils/custom-dashboard';
+import { createDashboardBlock, cycleDashboardBlockWidth, dashboardBlockSpan, filterDashboardActivities, normalizeCustomDashboard } from '../../app/utils/custom-dashboard';
 import { activityEntryPath, applyPreferencePatch, normalizeInterfacePreferences } from '../../app/utils/interface-preferences';
 import { buildActivityChartData } from '../../app/utils/activity-charts';
 import type { ActivityModel } from '../../app/utils/types/types';
 
 describe('Custom dashboard model', () => {
   it.each(['count', 'distance', 'time'] as const)('cycles %s through three widths and preserves all other block settings', kind => {
-    const first = createDashboardBlock(kind, { type: 'Run', period: 4 });
-    first.compact = true; first.inheritFilters = false;
+    const first = createDashboardBlock(kind);
+    first.compact = true;
     const second = cycleDashboardBlockWidth(first), third = cycleDashboardBlockWidth(second), wrapped = cycleDashboardBlockWidth(third);
     expect([first, second, third].map(dashboardBlockSpan)).toEqual([2, 3, 6]);
     expect([first.summaryWidth, second.summaryWidth, third.summaryWidth]).toEqual([1, 2, 3]);
@@ -26,33 +26,33 @@ describe('Custom dashboard model', () => {
   it('upgrades old accounts with an empty independent dashboard and appends Custom to tab order', () => {
     const prefs = normalizeInterfacePreferences({ tabs: { order: ['charts', 'table', 'calendar'] } });
     expect(prefs.tabs.order).toEqual(['charts', 'table', 'calendar', 'custom']);
-    expect(prefs.custom).toEqual({ filters: { type: 'all', period: 12 }, blocks: [] });
+    expect(prefs.custom).toEqual({ blocks: [] });
     expect(activityEntryPath('/', applyPreferencePatch(prefs, { 'tabs.defaultView': 'custom' }))).toBe('/activities/custom');
   });
   it('normalizes unknown blocks, duplicate IDs, invalid options and unavailable columns', () => {
     const dashboard = normalizeCustomDashboard({ filters: { period: 'bad' }, blocks: [
       { id: 'a', kind: 'table', width: 3, columns: ['pace', 'pace', 'invalid'], pageSize: 50, title: '  Runs  ' },
       { id: 'a', kind: 'calendar' }, { id: 'unknown', kind: 'unknown' }, { kind: 'count' },
-      { id: 'b', kind: 'table', columns: [], inheritFilters: false, filters: { type: 'Swim', period: 'all' } },
+      { id: 'b', kind: 'table', columns: [], columnsVersion: 2, inheritFilters: false, filters: { type: 'Swim', period: 'all' } },
     ] });
     expect(dashboard.blocks).toHaveLength(2);
-    expect(dashboard.blocks[0]).toMatchObject({ title: 'Runs', width: 1, columns: ['pace'], pageSize: '50', inheritFilters: true });
-    expect(dashboard.blocks[1]).toMatchObject({ columns: [], filters: { type: 'Swim', period: 'all' } });
+    expect(dashboard.blocks[0]).toMatchObject({ title: 'Runs', width: 1, columns: ['progress', 'pace'], pageSize: '50' });
+    expect(dashboard.blocks[1]).toMatchObject({ columns: [] });
   });
   it('gives duplicate block kinds distinct identities and independent options', () => {
-    const a = createDashboardBlock('table', { type: 'all', period: 12 });
-    const b = createDashboardBlock('table', { type: 'all', period: 12 });
-    a.columns.pop(); a.filters.type = 'Run';
+    const a = createDashboardBlock('table');
+    const b = createDashboardBlock('table');
+    a.columns.pop();
     expect(a.id).not.toBe(b.id);
     expect(a.columns).not.toEqual(b.columns);
-    expect(b.filters.type).toBe('all');
+    expect(b).not.toHaveProperty('filters');
   });
-  it('inherits global filters until the block explicitly selects its own', () => {
-    const block = createDashboardBlock('distanceChart', { type: 'Ride', period: 52 });
-    const filters = { type: 'Run', period: 4 as const };
-    expect(effectiveBlockFilters(block, filters)).toEqual(filters);
-    block.inheritFilters = false;
-    expect(effectiveBlockFilters(block, filters)).toEqual({ type: 'Ride', period: 52 });
+  it('discards legacy block filters without changing presentation settings', () => {
+    const value = normalizeCustomDashboard({ filters: { type: 'Ride', period: 52 }, blocks: [{ id: 'runs', kind: 'count', title: 'Sessions', inheritFilters: false, filters: { type: 'Run', period: 4 } }] });
+    expect(value).not.toHaveProperty('filters');
+    expect(value.blocks[0]).toMatchObject({ id: 'runs', title: 'Sessions', kind: 'count' });
+    expect(value.blocks[0]).not.toHaveProperty('filters');
+    expect(value.blocks[0]).not.toHaveProperty('inheritFilters');
   });
   it.each([4, 12, 52, 'all'] as const)('keeps table/calendar rows and chart summaries in the same %s range', period => {
     const now = new Date('2026-10-20T12:00:00Z');
@@ -72,12 +72,12 @@ describe('Custom dashboard model', () => {
   });
   it('merges filter and layout writes separately and leaves original views untouched', () => {
     const original = normalizeInterfacePreferences(null);
-    const block = createDashboardBlock('count', original.custom.filters);
+    const block = createDashboardBlock('count');
     const withLayout = applyPreferencePatch(original, { 'custom.blocks': [block] });
-    const withFilters = applyPreferencePatch(withLayout, { 'custom.filters': { type: 'Run', period: 4 } });
+    const withFilters = applyPreferencePatch(withLayout, { 'activityFilters.type': 'Run', 'activityFilters.period': 4 });
     expect(withFilters.custom.blocks).toEqual([block]);
     expect(withFilters.table).toEqual(original.table);
-    expect(withFilters.charts).toEqual(original.charts);
+    expect(withFilters.activityFilters).toEqual({ type: 'Run', period: 4 });
     expect(withFilters.layout).toEqual(original.layout);
     expect(normalizeInterfacePreferences(JSON.parse(JSON.stringify(withFilters)))).toEqual(withFilters);
   });

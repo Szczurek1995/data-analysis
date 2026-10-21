@@ -4,9 +4,24 @@ import { activityEntryPath, applyPreferencePatch, chartDashboardBlocks, defaultC
 import { ColumnsHr, type TableColumnsHr } from '../../app/utils/types/types';
 
 describe('Interface preferences', () => {
+  it('stores global presets with optional view settings and preserves their order across normalization', () => {
+    const filters = { type: 'Run', period: 4 };
+    const prefs = normalizeInterfacePreferences({ presetOrder: ['linked', 'plain'], presets: {
+      plain: { name: 'Recent runs', activityFilters: filters },
+      linked: { name: 'My views', activityFilters: filters, table: { columns: ['date'], columnsVersion: 2, pageSize: '50' }, layout: { blocks: [] } },
+      invalid: { name: 'No filters' },
+    } });
+    expect(prefs.presets.plain).toEqual({ name: 'Recent runs', activityFilters: filters });
+    expect(prefs.presets.linked).toMatchObject({ table: { columns: ['date'], pageSize: '50' }, layout: { blocks: [] } });
+    expect(prefs.presetOrder).toEqual(['linked', 'plain']);
+    expect(normalizeInterfacePreferences(prefs)).toEqual(prefs);
+    const changed = applyPreferencePatch(prefs, { 'presets.plain': { name: 'Renamed', activityFilters: filters } });
+    expect(changed.presets.plain).toEqual({ name: 'Renamed', activityFilters: filters });
+    expect(changed.presetOrder).toEqual(prefs.presetOrder);
+  });
   it('excludes tables and calendars from Charts and saved chart layouts while preserving Custom', () => {
     const filters = { type: 'all', period: 12 as const };
-    const blocks = [createDashboardBlock('distance', filters), createDashboardBlock('table', filters), createDashboardBlock('calendar', filters), createDashboardBlock('types', filters)];
+    const blocks = [createDashboardBlock('distance'), createDashboardBlock('table'), createDashboardBlock('calendar'), createDashboardBlock('types')];
     const prefs = normalizeInterfacePreferences({ layout: { blocks }, custom: { blocks }, presets: {
       saved: { name: 'Old chart dashboard', view: 'charts', charts: filters, includeLayout: true, layout: { blocks } },
     } });
@@ -21,12 +36,12 @@ describe('Interface preferences', () => {
     const defaults = normalizeInterfacePreferences(null);
     const unchanged = applyPreferencePatch(defaults, { 'table.columns': [...defaults.table.columns].reverse(), 'table.pageSize': '75' });
     expect(hasCustomPreferences(unchanged, 'table')).toBe(false);
-    expect(hasCustomPreferences(unchanged, 'charts')).toBe(false);
+    expect(hasCustomPreferences(unchanged, 'filters')).toBe(false);
     expect(hasCustomPreferences(unchanged, 'layout')).toBe(false);
-    const customized = applyPreferencePatch(unchanged, { 'charts.period': 'all' });
-    expect(hasCustomPreferences(customized, 'charts')).toBe(true);
+    const customized = applyPreferencePatch(unchanged, { 'activityFilters.period': 'all' });
+    expect(hasCustomPreferences(customized, 'filters')).toBe(true);
     expect(hasCustomPreferences(customized, 'layout')).toBe(false);
-    expect(hasCustomPreferences(applyPreferencePatch(customized, preferenceResetPatch('charts')), 'charts')).toBe(false);
+    expect(hasCustomPreferences(applyPreferencePatch(customized, preferenceResetPatch('filters')), 'filters')).toBe(false);
   });
   it('defaults existing summaries to cards and preserves the compact preference', () => {
     expect(normalizeInterfacePreferences(null).layout.summaries.compact).toBe(false);
@@ -35,8 +50,9 @@ describe('Interface preferences', () => {
   it('only links chart presets to a layout after an explicit opt-in', () => {
     const preset = { name: 'Runs', view: 'charts', charts: { type: 'Run', period: 12 }, layout: defaultChartLayout() };
     const prefs = normalizeInterfacePreferences({ presets: { legacy: preset, linked: { ...preset, includeLayout: true } } });
-    expect(prefs.presets.legacy).toMatchObject({ includeLayout: false });
-    expect(prefs.presets.linked).toMatchObject({ includeLayout: true });
+    expect(prefs.presets.legacy).not.toHaveProperty('layout');
+    expect(prefs.presets.legacy).not.toHaveProperty('view');
+    expect(prefs.presets.linked?.layout).toEqual(defaultChartLayout());
   });
   it('migrates legacy charts and summaries into shared blocks with stable IDs and retained settings', () => {
     const prefs = normalizeInterfacePreferences({ layout: {
@@ -48,7 +64,7 @@ describe('Interface preferences', () => {
     expect(blocks.map(block => block.kind)).toEqual(['time', 'distance', 'types', 'distanceChart']);
     expect(blocks.slice(0, 2).every(block => block.compact && block.summaryWidth === 1)).toBe(true);
     expect(blocks[3]!.width).toBe(2);
-    expect(blocks.every(block => block.inheritFilters)).toBe(true);
+    expect(blocks.every(block => !('filters' in block) && !('inheritFilters' in block))).toBe(true);
     expect(chartDashboardBlocks(prefs.layout)).toEqual(blocks);
   });
   it('persists mixed block order and per-block sizes without changing Custom, and resets the full chart layout', () => {
@@ -67,10 +83,10 @@ describe('Interface preferences', () => {
     expect(normalizeInterfacePreferences({ layout: { charts: { order: ['time', 'distance', 'types'] } } }).layout.charts.fullWidth).toEqual([]);
   });
   it('suggests names for chart periods and the columns available for the selected activity', () => {
-    expect(suggestSavedViewName({ name: '', view: 'charts', charts: { type: 'Run', period: 12 }, layout: defaultChartLayout() })).toBe('Run - 12 weeks');
-    expect(suggestSavedViewName({ name: '', view: 'charts', charts: { type: 'all', period: 'all' }, layout: defaultChartLayout() })).toBe('All activities - All history');
-    expect(suggestSavedViewName({ name: '', view: 'table', table: { type: 'Swim', columns: ['type', 'pace', 'distance', 'time'], pageSize: '20' } })).toBe('Swim - Distance, Time');
-    expect(suggestSavedViewName({ name: '', view: 'table', table: { type: 'Run', columns: [], pageSize: '20' } })).toBe('Run - Basic columns');
+    expect(suggestSavedViewName({ name: '', activityFilters: { type: 'Run', period: 12 }, layout: defaultChartLayout() })).toBe('Run - 12 weeks');
+    expect(suggestSavedViewName({ name: '', activityFilters: { type: 'all', period: 'all' }, layout: defaultChartLayout() })).toBe('All activities - All history');
+    expect(suggestSavedViewName({ name: '', activityFilters: { type: 'Swim', period: 'all' }, table: { columns: ['type', 'pace', 'distance', 'time'], pageSize: '20' } })).toBe('Swim - All history');
+    expect(suggestSavedViewName({ name: '', activityFilters: { type: 'Run', period: 'all' }, table: { columns: [], pageSize: '20' } })).toBe('Run - All history');
   });
   it('retains the original preset order when storage returns map keys in a different order', () => {
     const preset = { name: 'View', view: 'table', table: { type: 'all' } };
@@ -85,8 +101,8 @@ describe('Interface preferences', () => {
   it('provides complete defaults for existing accounts without a document', () => {
     const value = normalizeInterfacePreferences(null);
     expect(value.tabs).toEqual({ defaultView: 'table', order: ['table', 'calendar', 'charts', 'custom'] });
-    expect(value.table).toMatchObject({ type: 'all', pageSize: '20' });
-    expect(value.charts).toEqual({ type: 'all', period: 12 });
+    expect(value.table).toMatchObject({ pageSize: '20' });
+    expect(value.activityFilters).toEqual({ type: 'all', period: 12 });
     expect(value.layout).toEqual(defaultChartLayout());
     expect(value.presets).toEqual({});
   });
@@ -94,19 +110,19 @@ describe('Interface preferences', () => {
     const value = normalizeInterfacePreferences({ tabs: { order: ['charts', 'charts', 'unknown'], defaultView: 'bad' }, layout: { summaries: { order: ['time', 'unknown', 'time'], hidden: ['activities', 'unknown'] } }, table: { columns: ['pace', 'obsolete'], pageSize: 'invalid' }, charts: { period: 9 } });
     expect(value.tabs).toEqual({ defaultView: 'table', order: ['charts', 'table', 'calendar', 'custom'] });
     expect(value.layout.summaries).toEqual({ order: ['time', 'activities', 'distance'], hidden: ['activities'], compact: false });
-    expect(value.table.columns).toEqual(['pace']);
+    expect(value.table.columns).toEqual(['progress', 'pace']);
     expect(value.table.pageSize).toBe('20');
-    expect(value.charts.period).toBe(12);
+    expect(value.activityFilters.period).toBe(12);
   });
   it('preserves an intentional empty selection and can hide every tile', () => {
-    const value = normalizeInterfacePreferences({ table: { columns: [] }, layout: { charts: { hidden: ['distance', 'time', 'types'] } } });
+    const value = normalizeInterfacePreferences({ table: { columns: [], columnsVersion: 2 }, layout: { charts: { hidden: ['distance', 'time', 'types'] } } });
     expect(value.table.columns).toEqual([]);
     expect(visibleTiles(value.layout.charts)).toEqual([]);
     expect(visibleTiles({ order: ['time', 'distance', 'types'], hidden: ['distance'] })).toEqual(['time', 'types']);
   });
   it('updates leaves and individual presets while retaining unrelated and remote changes', () => {
     const initial = applyPreferencePatch(null, { 'tabs.defaultView': 'charts', 'presets.first': { name: ' Runs ', view: 'table', table: { type: 'Run', columns: ['pace'], pageSize: '50' } } });
-    const second = applyPreferencePatch(initial, { 'charts.period': 52, 'presets.second': { name: 'All history', view: 'charts', charts: { type: 'all', period: 'all' }, layout: defaultChartLayout() } });
+    const second = applyPreferencePatch(initial, { 'activityFilters.period': 52, 'presets.second': { name: 'All history', view: 'charts', charts: { type: 'all', period: 'all' }, layout: defaultChartLayout() } });
     expect(second.tabs.defaultView).toBe('charts');
     expect(Object.keys(second.presets)).toEqual(['first', 'second']);
     expect(second.presets.first?.name).toBe('Runs');

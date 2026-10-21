@@ -2,7 +2,6 @@
 import { nextTick, provide, ref, watch } from 'vue';
 import { useIntervalFn } from '@vueuse/core';
 import { createDashboardDatasets, dashboardFilterKey } from '~/utils/dashboard-data';
-import { effectiveBlockFilters } from '~/utils/custom-dashboard';
 import DashboardBlock from './DashboardBlock.vue';
 import { cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type DashboardBlock as Block, type DashboardFilters } from '~/utils/custom-dashboard';
 import type { ActivityModel } from '~/utils/types/types';
@@ -45,7 +44,7 @@ watch(prefs.accountId, reorder.cancel);
 <template>
   <div class="min-w-0">
     <div ref="grid" class="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-6">
-      <DashboardBlock v-for="block in blocks" :key="prefs.accountId.value + ':' + block.id" :block="block" :dataset="datasets.get(dashboardFilterKey(effectiveBlockFilters(block, filters)))" :filters="filters" :activities="activities" :active="active" :dark="dark" :class="[{ 2: 'xl:col-span-2', 3: 'xl:col-span-3', 6: 'xl:col-span-6' }[dashboardBlockSpan(block)], { 'ring-2 ring-primary': reorder.targetId.value === block.id, 'opacity-60': reorder.draggedId.value === block.id }]" />
+      <DashboardBlock v-for="block in blocks" :key="prefs.accountId.value + ':' + block.id" :block="block" :dataset="datasets.get(dashboardFilterKey(filters))" :filters="filters" :activities="activities" :active="active" :dark="dark" :class="[{ 2: 'xl:col-span-2', 3: 'xl:col-span-3', 6: 'xl:col-span-6' }[dashboardBlockSpan(block)], { 'ring-2 ring-primary': reorder.targetId.value === block.id, 'opacity-60': reorder.draggedId.value === block.id }]" />
     </div>
     <p class="sr-only" aria-live="polite">{{ reorder.announcement.value }}</p>
   </div>

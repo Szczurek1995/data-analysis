@@ -8,13 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ColumnsHrLabels, type ColumnsHr } from '~/utils/types/types';
 import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/custom-dashboard';
 import PreferenceReorderList from '../PreferenceReorderList.vue';
-import DashboardFilters from './DashboardFilters.vue';
 const open = defineModel<boolean>('open', { required: true });
-const props = withDefaults(defineProps<{ types: string[]; scope?: 'custom' | 'charts' }>(), { scope: 'custom' });
+const props = withDefaults(defineProps<{ scope?: 'custom' | 'charts' }>(), { scope: 'custom' });
 const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 const prefs = useInterfacePreferences();
 const draft = ref(normalizeCustomDashboard(null));
-const filters = computed(() => props.scope === 'charts' ? prefs.state.value.charts : prefs.state.value.custom.filters);
 const editorTitle = computed(() => props.scope === 'charts' ? 'Customize view' : 'Edit dashboard');
 const availableKinds = computed(() => (Object.keys(BLOCK_LABELS) as BlockKind[]).filter(kind => props.scope !== 'charts' || CHART_BLOCK_KINDS.includes(kind)));
 const kind = ref<BlockKind>('count');
@@ -23,13 +21,13 @@ const editorList = ref<HTMLElement>();
 const order = computed(() => draft.value.blocks.map(block => block.id));
 const labels = computed(() => Object.fromEntries(draft.value.blocks.map((block, index) => [block.id, `${index + 1}. ${block.title || BLOCK_LABELS[block.kind]}`])));
 const byId = computed(() => Object.fromEntries(draft.value.blocks.map(block => [block.id, block])));
-watch(open, value => { if (value) draft.value = normalizeCustomDashboard(JSON.parse(JSON.stringify(props.scope === 'charts' ? { filters: filters.value, blocks: chartDashboardBlocks(prefs.state.value.layout) } : prefs.state.value.custom))); });
+watch(open, value => { if (value) draft.value = normalizeCustomDashboard(JSON.parse(JSON.stringify(props.scope === 'charts' ? { blocks: chartDashboardBlocks(prefs.state.value.layout) } : prefs.state.value.custom))); });
 watch(prefs.canEdit, value => { if (!value) { open.value = false; draft.value = normalizeCustomDashboard(null); } });
 watch(prefs.accountId, () => { open.value = false; draft.value = normalizeCustomDashboard(null); }, { flush: 'sync' });
 function reorder(ids: string[]) { draft.value.blocks = ids.map(id => byId.value[id]!); }
 async function add() {
   if (!prefs.canEdit.value || !availableKinds.value.includes(kind.value)) return;
-  const block = createDashboardBlock(kind.value, filters.value);
+  const block = createDashboardBlock(kind.value);
   draft.value.blocks.push(block);
   await nextTick();
   editorList.value?.querySelector<HTMLInputElement>(`[data-reorder-id="${block.id}"] input[type="text"]`)?.focus();
@@ -51,7 +49,7 @@ function save() {
 <template>
   <Dialog v-model:open="open">
     <DialogContent size="lg" @close-auto-focus="emit('closeAutoFocus', $event)">
-      <template #header><DialogHeader><DialogTitle>{{ editorTitle }}</DialogTitle><DialogDescription>Add blocks, arrange them and choose their filters. Save to apply your changes.</DialogDescription></DialogHeader></template>
+      <template #header><DialogHeader><DialogTitle>{{ editorTitle }}</DialogTitle><DialogDescription>Add blocks and arrange them. All blocks use the filters beside the activity tabs. Save to apply your changes.</DialogDescription></DialogHeader></template>
       <div ref="editorList" class="space-y-4">
         <div class="flex flex-wrap items-center gap-2">
           <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select>
@@ -61,8 +59,6 @@ function save() {
           <template #options="{ id }">
             <div v-if="byId[id]" class="space-y-3 pb-2">
               <label class="block text-sm">Title (optional)<input v-model="byId[id]!.title" type="text" class="mt-1 flex h-9 w-full rounded-md border border-border bg-background px-3" :placeholder="BLOCK_LABELS[byId[id]!.kind]"></label>
-              <label class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.inheritFilters" type="checkbox" class="accent-primary">Use dashboard filters</label>
-              <DashboardFilters v-if="!byId[id]!.inheritFilters" v-model="byId[id]!.filters" :types="types" />
               <label v-if="isSummaryKind(byId[id]!.kind)" class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.summaryWidth" aria-label="Summary width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/3</option><option :value="2">1/2</option><option :value="3">Full</option></select></label>
               <label v-else class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.width" aria-label="Block width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/2</option><option :value="2">Full</option></select></label>
               <label v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.compact" type="checkbox" class="accent-primary">Compact summary</label>

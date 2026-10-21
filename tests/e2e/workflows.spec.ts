@@ -1,5 +1,40 @@
 import { test, expect, activity } from './fixtures';
 
+test('progress visibility follows the activity filter and remembers the column toggle', async ({ page, account }) => {
+  const types = ['Run', 'Ride', 'Swim', 'WeightTraining'];
+  for (const [index, type] of types.entries()) await account.db.doc(`users/${account.uid}/activities/${index + 1}`).set({ ...activity(index + 1), type, sport_type: type });
+  // Existing accounts did not store Progress in their editable-column list.
+  const settings = account.db.doc(`users/${account.uid}/settings/interface`);
+  await settings.set({ table: { type: 'Ride', columns: ['date', 'distance'] } });
+  await page.goto('/activities/table');
+  const progress = page.getByRole('columnheader', { name: 'Progress', exact: true });
+  await expect(progress).toBeVisible();
+  const columns = page.getByRole('combobox', { name: /^Columns \(/ });
+  await columns.click();
+  await page.getByRole('option', { name: 'Progress', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(progress).toHaveCount(0);
+  await expect.poll(async () => (await settings.get()).data()?.table.columnsVersion).toBe(2);
+  expect((await settings.get()).data()?.table.columns).not.toContain('progress');
+  await page.reload();
+  await expect(columns).toBeEnabled();
+  await expect(progress).toHaveCount(0);
+  await columns.click();
+  await page.getByRole('option', { name: 'Progress', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(progress).toBeVisible();
+  for (const type of ['Swim', 'WeightTraining', 'Run']) {
+    await page.getByRole('combobox', { name: 'Activity type', exact: true }).click();
+    await page.getByRole('option', { name: `${type} (1)`, exact: true }).click();
+    await expect(progress).toBeVisible();
+  }
+  await page.getByRole('combobox', { name: 'Activity type', exact: true }).click();
+  await page.getByRole('option', { name: 'All (4)', exact: true }).click();
+  await expect(progress).toHaveCount(0);
+  await columns.click();
+  await expect(page.getByRole('option', { name: 'Progress', exact: true })).toHaveCount(0);
+});
+
 test('synchronizes activities, persists them and restores them after reload', async ({ page, account }) => {
   const row = activity();
   await page.route('**/api/strava/activities?**', route => route.fulfill({ json: [row] }));
