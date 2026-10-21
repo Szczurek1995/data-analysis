@@ -71,7 +71,7 @@ describe('Personalization interactions', () => {
     button('Personalization').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); await settle();
     expect(button('Personalization').getAttribute('aria-selected')).toBe('true');
     expect(button('Save').disabled).toBe(false);
-    expect([...document.querySelectorAll('[data-reorder-id]')].map(row => row.getAttribute('data-reorder-id'))).toEqual(['calendar', 'table', 'charts']);
+    expect([...document.querySelectorAll('[data-reorder-id]')].map(row => row.getAttribute('data-reorder-id'))).toEqual(['calendar', 'table', 'charts', 'custom']);
   });
   it.each(['table', 'charts', 'layout'] as const)('only shows the %s reset for changed settings and resets that scope alone', async scope => {
     const { prefs } = preferences();
@@ -347,7 +347,7 @@ describe('Personalization interactions', () => {
     expect(save).not.toHaveBeenCalled();
     button('Move Table down').click(); await settle();
     button('Save').click(); await settle();
-    expect(prefs.state.value.tabs.order).toEqual(['calendar', 'table', 'charts']);
+    expect(prefs.state.value.tabs.order).toEqual(['calendar', 'table', 'charts', 'custom']);
   });
   it('captures chart filters and layout together without modifying a saved preset on later edits', async () => {
     const { prefs } = preferences();

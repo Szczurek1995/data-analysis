@@ -1,4 +1,6 @@
 import type { ActivityModel } from '../types/types';
+import { defineStore } from 'pinia';
+import { ref } from 'vue';
 
 export const useAppStore = defineStore('appStore', () =>
 {

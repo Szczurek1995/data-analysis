@@ -1,6 +1,6 @@
 <template>
     <div>
-        <Teleport defer to="#filterByType">
+        <Teleport v-if="!embedded" defer to="#filterByType">
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <div v-show="active" class="grid w-96 max-w-full grid-cols-2 items-center gap-2 sm:gap-3">
                 <div class="min-w-0">
@@ -182,20 +182,24 @@
             </StickyTableScroll>
             <ListPagination
                 v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
-                aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:"
+                aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:" :show-page-size="!embedded"
                 class="mt-4" @update:current-page="goToPage" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr } from '../utils/types/types';
+import { computed, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import SavedActivityViews from './SavedActivityViews.vue';
+import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr, type ActivityModel } from '../utils/types/types';
 import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
 import { groupActivitiesByWeek, UNDATED_WEEK } from '~/utils/activity-dates';
 import ListPagination from '~/components/ListPagination.vue';
 import StickyTableScroll from '~/components/StickyTableScroll.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { usePagination } from '~/composables/usePagination';
+import type { TablePreferences } from '~/utils/interface-preferences';
 import { preferredTableColumns } from '~/utils/interface-preferences';
 import {
     Select,
@@ -205,12 +209,13 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-withDefaults(defineProps<{ active?: boolean }>(), { active: true });
+const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; settings?: TablePreferences; filterKey?: string }>(), { active: true, embedded: false, records: undefined, settings: undefined, filterKey: '' });
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
 const prefs = useInterfacePreferences();
-const selectedType = computed({ get: () => prefs.state.value.table.type, set: value => prefs.update({ 'table.type': value }) });
+const tableSettings = computed(() => props.embedded && props.settings ? props.settings : prefs.state.value.table);
+const selectedType = computed({ get: () => tableSettings.value.type, set: value => { if (!props.embedded) prefs.update({ 'table.type': value }); } });
 
 const editableColumnsHr = computed(() => columnsHr.value.filter(c => c.edit));
 const selectedColumnsHr = computed<ColumnsHr[]>({
@@ -221,8 +226,8 @@ const selectedColumnsHr = computed<ColumnsHr[]>({
     },
     set(next) {
         const editable = new Set(editableColumnsHr.value.map(column => column.name));
-        const unavailable = prefs.state.value.table.columns.filter(id => !editable.has(id as ColumnsHr));
-        prefs.update({ 'table.columns': [...unavailable, ...next] });
+        const unavailable = tableSettings.value.columns.filter(id => !editable.has(id as ColumnsHr));
+        if (!props.embedded) prefs.update({ 'table.columns': [...unavailable, ...next] });
     },
 });
 
@@ -241,14 +246,14 @@ const defaultColumnsHr: TableColumnsHr[] = [
     { name: ColumnsHr.ELEV_GAIN, label: ColumnsHrLabels[ColumnsHr.ELEV_GAIN], show: true, edit: true },
 ]
 
-const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr, selectedType.value, prefs.state.value.table.columns));
+const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr, selectedType.value, tableSettings.value.columns));
 
 const activities = computed(() => {
     if (!selectedType.value || selectedType.value === 'all') {
-        return activitiesStore.value;
+        return props.records ?? activitiesStore.value;
     }
 
-    return activitiesStore.value.filter((item) => {
+    return (props.records ?? activitiesStore.value).filter((item) => {
         return (item.type || item.sport_type) === selectedType.value;
     });
 });
@@ -257,8 +262,8 @@ const grouped = computed(() => groupActivitiesByWeek(activities.value));
 const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
 const orderedActivities = computed(() => Object.values(tableGroups.value).flat());
 const { pageSize, currentPage, pageItems, goToPage } = usePagination(orderedActivities);
-watch(() => prefs.state.value.table.pageSize, value => { pageSize.value = value; }, { immediate: true, flush: 'sync' });
-watch(pageSize, value => { if (value !== prefs.state.value.table.pageSize) prefs.update({ 'table.pageSize': value }); }, { flush: 'sync' });
+watch(() => tableSettings.value.pageSize, value => { pageSize.value = value; }, { immediate: true, flush: 'sync' });
+watch(pageSize, value => { if (!props.embedded && value !== prefs.state.value.table.pageSize) prefs.update({ 'table.pageSize': value }); }, { flush: 'sync' });
 const paginatedGrouped = computed(() => {
     const buckets = groupActivitiesByWeek(pageItems.value, true);
     // Weekly totals and progress always use the complete filtered history.
@@ -270,7 +275,7 @@ const paginatedGrouped = computed(() => {
 const activityNumbers = computed(() => new Map(
     Object.values(tableGroups.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
 ));
-watch(selectedType, () => goToPage(1));
+watch([selectedType, () => props.filterKey], () => goToPage(1));
 const activityTypes = computed(() => getActivityTypes());
 
 const allEditableSelected = computed(() =>

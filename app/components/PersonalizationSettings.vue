@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ActivityView } from '#shared/utils/activity-views';
 const prefs = useInterfacePreferences();
-const labels = { table: 'Table', calendar: 'Calendar', charts: 'Charts' };
+const labels = { custom: 'Custom', table: 'Table', calendar: 'Calendar', charts: 'Charts' };
 const draft = ref({ defaultView: prefs.state.value.tabs.defaultView, order: [...prefs.state.value.tabs.order] });
 const dirty = ref(false);
 function resetDraft() { draft.value = { ...prefs.state.value.tabs, order: [...prefs.state.value.tabs.order] }; dirty.value = false; }
@@ -31,7 +31,7 @@ function save() {
     <div class="flex flex-wrap gap-2">
       <Button :disabled="!dirty || !prefs.canEdit.value" @click="save">Save</Button>
       <Button variant="outline" :disabled="!dirty" @click="resetDraft">Cancel</Button>
-      <Button variant="ghost" :disabled="!prefs.canEdit.value" @click="draft = { defaultView: 'table', order: ['table', 'calendar', 'charts'] }; dirty = true">Restore default tabs</Button>
+      <Button variant="ghost" :disabled="!prefs.canEdit.value" @click="draft = { defaultView: 'table', order: ['table', 'calendar', 'charts', 'custom'] }; dirty = true">Restore default tabs</Button>
     </div>
     <InterfacePreferencesStatus />
   </section>

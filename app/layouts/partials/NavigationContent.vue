@@ -11,8 +11,9 @@
                     </NuxtLink>
                 </li>
                 <li class="pt-5">
+                    <div class="relative">
                     <NuxtLink
-                        :to="activityHref" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
+                        :to="activityHref" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 pl-3 pr-10 py-3 rounded-lg"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:home" class="size-6 cursor-pointer" />
                         <span>
@@ -20,6 +21,9 @@
                             <span class="block text-xs font-normal text-muted-foreground">({{ defaultViewLabel }})</span>
                         </span>
                     </NuxtLink>
+                    <DefaultActivityViewEditor class="absolute right-3 bottom-2" />
+                    </div>
+                    <InterfacePreferencesStatus v-if="preferences.error.value || preferences.loadError.value" errors-only class="mt-2" />
                     <ul aria-label="Activity views" class="m-0 ml-6 mt-2 list-none space-y-1 border-l border-border pl-3">
                         <li v-for="view in activityViews" :key="view.id">
                             <NuxtLink
@@ -85,11 +89,14 @@ import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views'
 import ModeToggle from '~/components/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 import FirestoreStatus from '~/components/FirestoreStatus.vue';
+import DefaultActivityViewEditor from '~/components/DefaultActivityViewEditor.vue';
+import InterfacePreferencesStatus from '~/components/InterfacePreferencesStatus.vue';
 const route = useRoute();
 const activityHref = useDefaultActivityHref();
 const preferences = useInterfacePreferences();
 const viewDefinitions = {
-    table: { label: 'Table', icon: 'radix-icons:table' },
+    custom: { label: 'Custom', icon: 'radix-icons:dashboard' },
+  table: { label: 'Table', icon: 'radix-icons:table' },
     charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
     calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
 };

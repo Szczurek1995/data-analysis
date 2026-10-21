@@ -1,8 +1,9 @@
 import type { ActivityView } from '../../shared/utils/activity-views';
 import type { ChartPeriod } from './activity-charts';
+import { normalizeCustomDashboard, type CustomDashboard } from './custom-dashboard';
 import { ColumnsHrLabels, type ColumnsHr, type TableColumnsHr } from './types/types';
 
-export const TAB_IDS = ['table', 'calendar', 'charts'] as const;
+export const TAB_IDS = ['table', 'calendar', 'charts', 'custom'] as const;
 export const SUMMARY_IDS = ['activities', 'distance', 'time'] as const;
 export const CHART_IDS = ['distance', 'time', 'types'] as const;
 export const EDITABLE_COLUMNS = ['date', 'type', 'distance', 'time', 'pace', 'avg_max_hr', 'elev_gain'] as const;
@@ -20,6 +21,7 @@ export interface InterfacePreferences {
   table: TablePreferences;
   charts: ChartPreferences;
   layout: ChartLayout;
+  custom: CustomDashboard;
   presets: Record<string, SavedActivityView>;
   presetOrder: string[];
 }
@@ -55,7 +57,7 @@ export function normalizeInterfacePreferences(value: unknown): InterfacePreferen
     if (item.view === 'table') presets[id] = { name: item.name.trim(), view: 'table', table: tablePreferences(item.table) };
     if (item.view === 'charts') presets[id] = { name: item.name.trim(), view: 'charts', charts: chartPreferences(item.charts), layout: chartLayout(item.layout), includeLayout: item.includeLayout === true };
   }
-  return { version: 1, tabs: { defaultView: TAB_IDS.includes(tabs.defaultView as ActivityView) ? tabs.defaultView as ActivityView : 'table', order: order(tabs.order, TAB_IDS) as ActivityView[] }, table: tablePreferences(data.table), charts: chartPreferences(data.charts), layout: chartLayout(data.layout), presets, presetOrder: order(data.presetOrder, Object.keys(presets)) };
+  return { version: 1, tabs: { defaultView: TAB_IDS.includes(tabs.defaultView as ActivityView) ? tabs.defaultView as ActivityView : 'table', order: order(tabs.order, TAB_IDS) as ActivityView[] }, table: tablePreferences(data.table), charts: chartPreferences(data.charts), layout: chartLayout(data.layout), custom: normalizeCustomDashboard(data.custom), presets, presetOrder: order(data.presetOrder, Object.keys(presets)) };
 }
 export function preferenceResetPatch(scope: PreferenceResetScope): PreferencePatch {
   const defaults = normalizeInterfacePreferences(null);
@@ -77,8 +79,8 @@ export function applyPreferencePatch(value: unknown, patch: PreferencePatch): In
     if (section === 'presets' && key && /^[\w-]+$/.test(key) && !['__proto__', 'prototype', 'constructor'].includes(key) && path === `presets.${key}`) {
       if (raw === null) next.presets = Object.fromEntries(Object.entries(next.presets).filter(([id]) => id !== key));
       else next.presets[key] = raw as SavedActivityView;
-    } else if (['tabs.defaultView', 'tabs.order', 'table.type', 'table.columns', 'table.pageSize', 'charts.type', 'charts.period', 'layout.summaries', 'layout.charts'].includes(path)) {
-      (next[section as 'tabs' | 'table' | 'charts' | 'layout'] as unknown as Record<string, unknown>)[key!] = raw;
+    } else if (['tabs.defaultView', 'tabs.order', 'table.type', 'table.columns', 'table.pageSize', 'charts.type', 'charts.period', 'layout.summaries', 'layout.charts', 'custom.filters', 'custom.blocks'].includes(path)) {
+      (next[section as 'tabs' | 'table' | 'charts' | 'layout' | 'custom'] as unknown as Record<string, unknown>)[key!] = raw;
     }
   }
   return normalizeInterfacePreferences(next);

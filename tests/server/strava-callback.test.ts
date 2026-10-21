@@ -48,7 +48,7 @@ describe("OAuth callback validation", () => {
     await handler({} as never);
     expect(fetch.mock.calls[0]?.[1]).toMatchObject({ timeout: 30_000, retry: 0 });
   });
-  it.each(['/', '/activities/table', '/activities/calendar', '/activities/charts'])('returns to %s after a successful login', async (destination) => {
+  it.each(['/', '/activities/table', '/activities/calendar', '/activities/charts', '/activities/custom'])('returns to %s after a successful login', async (destination) => {
     returnTo = destination;
     fetch.mockResolvedValueOnce({ access_token: 'access', refresh_token: 'refresh', expires_at: 2_000_000_000 });
     const handler = (await import('../../server/api/strava/callback.get')).default;

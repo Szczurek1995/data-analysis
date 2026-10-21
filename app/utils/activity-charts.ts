@@ -45,16 +45,23 @@ function metricTotal(values: Array<number | null>): number | null {
   return present.length ? present.reduce((sum, value) => sum + value, 0) : null;
 }
 
+export function filterActivitiesByPeriod(activities: ActivityModel[], period: ChartPeriod, selectedType = 'all', now = new Date()): ActivityModel[] {
+  const today = dateKey(now), start = monday(dayDate(today));
+  if (period !== 'all') start.setDate(start.getDate() - (period - 1) * 7);
+  const startDay = dateKey(start);
+  return activities.filter(activity => {
+    const day = toLocalDate(activity.start_date);
+    return day && day <= today && (period === 'all' || day >= startDay) && (selectedType === 'all' || activityType(activity) === selectedType);
+  });
+}
+
 /** Local calendar arithmetic keeps buckets stable across DST and ISO week-years. */
 export function buildActivityChartData(activities: ActivityModel[], period: ChartPeriod = 12, selectedType = 'all', now = new Date()): ActivityChartData {
   const today = dateKey(now);
   const currentMonday = monday(dayDate(today));
   const start = new Date(currentMonday);
   if (period !== 'all') start.setDate(start.getDate() - (period - 1) * 7);
-  const startDay = dateKey(start);
-  const rows = activities.map(activity => ({ activity, day: toLocalDate(activity.start_date) }))
-    .filter(({ activity, day }) => day && day <= today && (period === 'all' || day >= startDay)
-      && (selectedType === 'all' || activityType(activity) === selectedType));
+  const rows = filterActivitiesByPeriod(activities, period, selectedType, now).map(activity => ({ activity, day: toLocalDate(activity.start_date) }));
   const byBucket = new Map<string, ActivityModel[]>();
   const typeCounts = new Map<string, number>();
   for (const { activity, day } of rows) {

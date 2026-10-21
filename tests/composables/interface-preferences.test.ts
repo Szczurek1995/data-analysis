@@ -55,7 +55,7 @@ describe('Interface preferences', () => {
   });
   it('provides complete defaults for existing accounts without a document', () => {
     const value = normalizeInterfacePreferences(null);
-    expect(value.tabs).toEqual({ defaultView: 'table', order: ['table', 'calendar', 'charts'] });
+    expect(value.tabs).toEqual({ defaultView: 'table', order: ['table', 'calendar', 'charts', 'custom'] });
     expect(value.table).toMatchObject({ type: 'all', pageSize: '20' });
     expect(value.charts).toEqual({ type: 'all', period: 12 });
     expect(value.layout).toEqual(defaultChartLayout());
@@ -63,7 +63,7 @@ describe('Interface preferences', () => {
   });
   it('repairs duplicate and obsolete IDs without dropping newly introduced tiles', () => {
     const value = normalizeInterfacePreferences({ tabs: { order: ['charts', 'charts', 'unknown'], defaultView: 'bad' }, layout: { summaries: { order: ['time', 'unknown', 'time'], hidden: ['activities', 'unknown'] } }, table: { columns: ['pace', 'obsolete'], pageSize: 'invalid' }, charts: { period: 9 } });
-    expect(value.tabs).toEqual({ defaultView: 'table', order: ['charts', 'table', 'calendar'] });
+    expect(value.tabs).toEqual({ defaultView: 'table', order: ['charts', 'table', 'calendar', 'custom'] });
     expect(value.layout.summaries).toEqual({ order: ['time', 'activities', 'distance'], hidden: ['activities'], compact: false });
     expect(value.table.columns).toEqual(['pace']);
     expect(value.table.pageSize).toBe('20');

@@ -2,6 +2,7 @@ export const activityViewPaths = {
   table: '/activities/table',
   calendar: '/activities/calendar',
   charts: '/activities/charts',
+  custom: '/activities/custom',
 } as const;
 
 export type ActivityView = keyof typeof activityViewPaths;

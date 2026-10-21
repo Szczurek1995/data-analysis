@@ -59,5 +59,5 @@ export function createInterfacePreferencesController(options: {
     else timer = setTimeout(() => void flush(), 500);
   }
   watch(options.loaded, loaded => { if (loaded && dirty.value && !error.value) void flush(); });
-  return { state, loaded: options.loaded, loadError: options.loadError, error, saving, dirty, canEdit: computed(() => options.loaded.value && !!options.uid.value), update, retry: flush };
+  return { state, accountId: options.uid, loaded: options.loaded, loadError: options.loadError, error, saving, dirty, canEdit: computed(() => options.loaded.value && !!options.uid.value), update, retry: flush };
 }

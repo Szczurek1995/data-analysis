@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
 import { applyPreferencePatch, normalizeInterfacePreferences, type InterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
+import { createDashboardBlock } from '../../app/utils/custom-dashboard';
 
 const scopes: ReturnType<typeof effectScope>[] = [];
 afterEach(() => { scopes.splice(0).forEach(scope => scope.stop()); vi.useRealTimers(); });
@@ -18,6 +19,45 @@ function setup() {
   return { controller, uid, remote, loaded, save };
 }
 describe('Preference persistence', () => {
+  it('persists custom filters after 500ms while retaining a remotely confirmed layout without a write loop', async () => {
+    const { controller, remote, save } = setup();
+    const block = createDashboardBlock('table', { type: 'all', period: 12 });
+    controller.update({ 'custom.filters': { type: 'Run', period: 4 } });
+    remote.value = applyPreferencePatch(null, { 'custom.blocks': [block] });
+    expect(controller.state.value.custom.blocks).toEqual([block]);
+    expect(controller.state.value.custom.filters).toEqual({ type: 'Run', period: 4 });
+    await vi.advanceTimersByTimeAsync(499); expect(save).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledExactlyOnceWith({ 'custom.filters': { type: 'Run', period: 4 } });
+    remote.value = applyPreferencePatch(remote.value, { 'custom.filters': { type: 'Ride', period: 52 } });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(controller.state.value.custom.filters.type).toBe('Ride');
+    expect(controller.state.value.custom.blocks).toEqual([block]);
+    expect(save).toHaveBeenCalledOnce();
+  });
+  it('keeps custom layout on a failed write, retries and restores it after reload', async () => {
+    const { controller, remote, save } = setup();
+    const block = createDashboardBlock('calendar', { type: 'Run', period: 'all' });
+    save.mockRejectedValueOnce(new Error('offline'));
+    controller.update({ 'custom.blocks': [block] }, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.error.value).toContain('Not saved');
+    expect(controller.state.value.custom.blocks).toEqual([block]);
+    await controller.retry();
+    expect(controller.error.value).toBe('');
+    remote.value = JSON.parse(JSON.stringify(controller.state.value));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(controller.state.value.custom.blocks).toEqual([block]);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  it('clears custom edits and pending writes when switching accounts', async () => {
+    const { controller, uid, remote, save } = setup();
+    controller.update({ 'custom.filters': { type: 'Run', period: 4 } });
+    uid.value = 'user-b'; remote.value = normalizeInterfacePreferences(null);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).not.toHaveBeenCalled();
+    expect(controller.state.value.custom).toEqual({ filters: { type: 'all', period: 12 }, blocks: [] });
+  });
   it('debounces user edits for 500ms and restores server data without write loops', async () => {
     const { controller, remote, save } = setup();
     remote.value = applyPreferencePatch(null, { 'charts.type': 'Ride', 'charts.period': 52 });

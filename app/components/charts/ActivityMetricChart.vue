@@ -5,9 +5,11 @@
         <h3 :id="headingId" class="text-lg font-bold tracking-tight">{{ title }}</h3>
         <p :id="descriptionId" class="mt-1 text-sm text-muted-foreground">{{ monthly ? 'Monthly' : 'Weekly' }} totals · {{ metric === 'distance' ? 'Kilometres' : 'Hours' }}. Missing values are excluded.</p>
       </div>
-      <div class="flex shrink-0 items-center gap-1">
+      <div v-if="!embedded || $slots.actions" class="flex shrink-0 items-center gap-1">
+        <slot name="actions">
         <ChartDragHandle :chart-id="metric === 'distance' ? 'distance' : 'time'" :title="title" />
         <ChartWidthToggle :chart-id="metric === 'distance' ? 'distance' : 'time'" :title="title" />
+        </slot>
       </div>
     </div>
     <div v-if="hasValues" ref="plot" class="relative h-64 sm:h-72">
@@ -38,7 +40,7 @@ import { Chart as ChartJS, BarElement, CategoryScale, LinearScale, Tooltip, type
 import { chartAxisTickLimit, type ActivityChartBucket } from '~/utils/activity-charts';
 import { formatDistance, formatDuration, formatActivityDate } from '~/utils/ui';
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
-const props = defineProps<{ buckets: ActivityChartBucket[]; metric: 'distance' | 'seconds'; title: string; monthly: boolean; active: boolean; dark: boolean; reducedMotion: boolean }>();
+const props = defineProps<{ buckets: ActivityChartBucket[]; metric: 'distance' | 'seconds'; title: string; monthly: boolean; active: boolean; dark: boolean; reducedMotion: boolean; embedded?: boolean }>();
 const headingId = useId();
 const descriptionId = useId();
 const plot = ref<HTMLElement | null>(null);

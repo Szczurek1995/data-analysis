@@ -123,6 +123,22 @@ async function service() {
 const activity = (id: number, date: string) => ({ id, start_date: date, distance: 1000, moving_time: 300, elapsed_time: 300 }) as ActivityModel;
 
 describe("Firestore data flow", () => {
+  it('preserves Custom blocks across filter writes from another session and reconnects', async () => {
+    const path = 'users/strava:42/settings/interface';
+    const data = await service();
+    const block = { id: 'run-table', kind: 'table', title: 'Runs', width: 2, inheritFilters: false, filters: { type: 'Run', period: 4 }, columns: ['pace'], pageSize: '50' };
+    await data.saveInterfacePreferences({ 'custom.blocks': [block] });
+    const otherSession = await service();
+    await otherSession.saveInterfacePreferences({ 'custom.filters': { type: 'Ride', period: 52 } });
+    const document = memory.documents.get(path) as InterfacePreferences;
+    expect(document.custom.blocks[0]).toMatchObject(block);
+    expect(document.custom.filters).toEqual({ type: 'Ride', period: 52 });
+    await data.disconnect(); await otherSession.disconnect();
+    await data.initialize();
+    expect(data.interfacePreferences.value?.custom.blocks[0]).toMatchObject(block);
+    expect(data.interfacePreferences.value?.custom.filters.type).toBe('Ride');
+    await data.disconnect();
+  });
   it('loads account personalization and transactionally merges changes from different sessions', async () => {
     const path = 'users/strava:42/settings/interface';
     memory.documents.set(path, { tabs: { defaultView: 'calendar' }, table: { type: 'Run' } });

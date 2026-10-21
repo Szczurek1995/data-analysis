@@ -41,6 +41,8 @@ describe('Activity view routes', () => {
       if (back) router.back(); else router.forward();
     });
     await navigate(true);
+    expect(router.currentRoute.value.path).toBe('/activities/charts');
+    await navigate(true);
     expect(router.currentRoute.value.path).toBe('/activities/calendar');
     await navigate(true);
     expect(router.currentRoute.value.path).toBe('/activities/table');

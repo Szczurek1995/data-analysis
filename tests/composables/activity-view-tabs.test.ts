@@ -40,10 +40,10 @@ describe('Activity tab reordering', () => {
     const layout = prefs.state.value.layout;
     const source = tab('calendar'); source.focus(); source.setPointerCapture = vi.fn(); pointAt(tab('table'));
     pointer(source, 'pointerdown'); pointer(source, 'pointermove', 160); pointer(source, 'pointerup', 160); source.click(); await settle();
-    expect(order()).toEqual(['calendar', 'table', 'charts']);
+    expect(order()).toEqual(['calendar', 'table', 'charts', 'custom']);
     expect(prefs.state.value.tabs.defaultView).toBe('charts');
     expect(prefs.state.value.layout).toEqual(layout);
-    expect(save).toHaveBeenCalledWith({ 'tabs.order': ['calendar', 'table', 'charts'] });
+    expect(save).toHaveBeenCalledWith({ 'tabs.order': ['calendar', 'table', 'charts', 'custom'] });
     expect(router.currentRoute.value.path).toBe(activityViewPaths.table);
     expect(document.activeElement).toBe(source);
     expect(tab('table').getAttribute('aria-current')).toBe('page');
@@ -55,7 +55,7 @@ describe('Activity tab reordering', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(activityViewPaths.calendar));
     expect(save).not.toHaveBeenCalled();
     expect(source.setPointerCapture).not.toHaveBeenCalled();
-    expect(order()).toEqual(['table', 'calendar', 'charts']);
+    expect(order()).toEqual(['table', 'calendar', 'charts', 'custom']);
   });
   it.each(['pointercancel', 'escape', 'outside'])('does not save or navigate after cancelling by %s', async reason => {
     const { save, router } = await mountTabs();
@@ -65,7 +65,7 @@ describe('Activity tab reordering', () => {
     else if (reason === 'escape') source.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     else { pointAt(document.body); pointer(source, 'pointermove', 180); }
     pointer(source, 'pointerup', 180); source.click(); await settle();
-    expect(order()).toEqual(['table', 'calendar', 'charts']);
+    expect(order()).toEqual(['table', 'calendar', 'charts', 'custom']);
     expect(save).not.toHaveBeenCalled();
     expect(router.currentRoute.value.path).toBe(activityViewPaths.table);
   });
@@ -73,15 +73,15 @@ describe('Activity tab reordering', () => {
     const { prefs, router } = await mountTabs();
     const source = tab('charts'); source.focus();
     source.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, shiftKey: true, bubbles: true })); await settle();
-    expect(prefs.state.value.tabs.order).toEqual(['table', 'charts', 'calendar']);
+    expect(prefs.state.value.tabs.order).toEqual(['table', 'charts', 'calendar', 'custom']);
     expect(document.activeElement).toBe(source);
     expect(router.currentRoute.value.path).toBe(activityViewPaths.table);
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain('position 2 of 3');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain('position 2 of 4');
   });
   it('restores remote order without saving it again', async () => {
     const { remote, save } = await mountTabs();
     remote.value = applyPreferencePatch(remote.value, { 'tabs.order': ['charts', 'calendar', 'table'] }); await settle();
-    expect(order()).toEqual(['charts', 'calendar', 'table']);
+    expect(order()).toEqual(['charts', 'calendar', 'table', 'custom']);
     expect(save).not.toHaveBeenCalled();
   });
 });

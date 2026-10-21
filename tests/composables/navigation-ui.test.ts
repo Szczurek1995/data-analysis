@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from 'vue';
-import DefaultLayout from '../../app/layouts/default.vue';
+import DefaultLayout from '../../app/layouts/Default.vue';
 import type { ActivityView } from '../../shared/utils/activity-views';
 
 vi.mock('../../app/components/ModeToggle.vue', () => ({ default: { render: () => h('button', { 'aria-label': 'Toggle theme' }, 'Theme') } }));
@@ -10,7 +10,13 @@ let app: App | undefined;
 let host: HTMLDivElement;
 let viewport = 1440;
 const sidebarCollapsed = ref(false);
-const preferences = ref({ tabs: { defaultView: 'table' as ActivityView, order: ['table', 'calendar', 'charts'] as ActivityView[] } });
+const preferences = ref({ tabs: { defaultView: 'table' as ActivityView, order: ['table', 'calendar', 'charts', 'custom'] as ActivityView[] } });
+const canEdit = ref(true);
+const saveError = ref('');
+const retryPreferences = vi.fn();
+const updatePreferences = vi.fn((patch: Record<string, ActivityView>) => {
+  if (patch['tabs.defaultView']) preferences.value.tabs.defaultView = patch['tabs.defaultView'];
+});
 const route = reactive({ path: '/activities/charts', fullPath: '/activities/charts' });
 const media = new Map<string, { matches: boolean; listeners: Set<(event: { matches: boolean }) => void> }>();
 function resize(width: number) {
@@ -26,14 +32,27 @@ function button(label: string) {
   if (!found) throw new Error(`Missing button ${label}`);
   return found;
 }
+async function chooseView(label: string) {
+  const select = document.querySelector<HTMLElement>('[role="dialog"] [role="combobox"]')!;
+  select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  const option = options.find(item => item.textContent?.trim() === label)!;
+  option.focus();
+  option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle();
+}
 beforeEach(() => {
   sidebarCollapsed.value = false;
-  preferences.value = { tabs: { defaultView: 'table', order: ['table', 'calendar', 'charts'] } };
+  canEdit.value = true;
+  saveError.value = '';
+  updatePreferences.mockClear();
+  retryPreferences.mockClear();
+  preferences.value = { tabs: { defaultView: 'table', order: ['table', 'calendar', 'charts', 'custom'] } };
   viewport = 1440;
   route.path = route.fullPath = '/activities/charts';
   media.clear();
   vi.stubGlobal('useRoute', () => route);
-  vi.stubGlobal('useInterfacePreferences', () => ({ state: preferences }));
+  vi.stubGlobal('useInterfacePreferences', () => ({ state: preferences, canEdit, update: updatePreferences, error: saveError, loadError: ref(''), saving: ref(false), retry: retryPreferences }));
+  vi.stubGlobal('useFirestoreData', () => ({ reloadInterfacePreferences: vi.fn() }));
   vi.stubGlobal('useState', (key: string) => {
     if (key !== 'sidebar-collapsed') throw new Error(`Unexpected state: ${key}`);
     return sidebarCollapsed;
@@ -60,6 +79,86 @@ function mount() {
   app.mount(host);
 }
 describe('Responsive navigation', () => {
+  it('retains ordered activity links after collapsing and on medium screens', async () => {
+    mount(); await settle();
+    button('Collapse menu').click(); await settle();
+    const links = () => [...document.querySelectorAll<HTMLAnchorElement>('[aria-label="Compact navigation"] [aria-label="Activity views"] a')];
+    expect(links().map(link => link.getAttribute('aria-label'))).toEqual(['Table', 'Calendar', 'Charts', 'Custom']);
+    expect(links().map(link => link.getAttribute('href'))).toEqual(['/activities/table', '/activities/calendar', '/activities/charts', '/activities/custom']);
+    expect(links().filter(link => link.getAttribute('aria-current') === 'page').map(link => link.title)).toEqual(['Charts']);
+    preferences.value.tabs.order = ['charts', 'table', 'calendar', 'custom']; await settle();
+    expect(links().map(link => link.title)).toEqual(['Charts', 'Table', 'Calendar', 'Custom']);
+    route.path = route.fullPath = '/activities/calendar'; await settle();
+    expect(links().filter(link => link.classList.contains('rail-active')).map(link => link.title)).toEqual(['Calendar']);
+    resize(859); await settle();
+    expect(links()).toHaveLength(4);
+  });
+  it('keeps the local default and exposes retry if saving fails after the editor closes', async () => {
+    updatePreferences.mockImplementationOnce(patch => {
+      preferences.value.tabs.defaultView = patch['tabs.defaultView']!;
+      saveError.value = 'Not saved. Please retry.';
+    });
+    mount(); await settle();
+    button('Change default activity view').click(); await settle();
+    await chooseView('Calendar'); button('Save').click(); await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(preferences.value.tabs.defaultView).toBe('calendar');
+    expect(document.querySelector('[role="status"]')?.textContent).toContain('Not saved');
+    button('Retry').click();
+    expect(retryPreferences).toHaveBeenCalledOnce();
+  });
+  it('edits only the default view, updates navigation and restores focus', async () => {
+    preferences.value.tabs.order = ['charts', 'table', 'calendar', 'custom'];
+    mount(); await settle();
+    const edit = button('Change default activity view');
+    expect(edit.closest('a')).toBeNull();
+    edit.focus(); edit.click(); await settle();
+    expect(document.querySelector('[role="dialog"] [role="combobox"]')?.textContent).toContain('Table');
+    expect(route.path).toBe('/activities/charts');
+    await chooseView('Calendar');
+    button('Save').click(); await settle();
+    expect(updatePreferences).toHaveBeenCalledExactlyOnceWith({ 'tabs.defaultView': 'calendar' }, true);
+    expect(preferences.value.tabs.order).toEqual(['charts', 'table', 'calendar', 'custom']);
+    expect(document.querySelector('a.activity-nav-active')?.getAttribute('href')).toBe('/activities/calendar');
+    expect(document.querySelector('a.activity-nav-active')?.textContent).toContain('(Calendar)');
+    expect(route.path).toBe('/activities/charts');
+    await vi.waitFor(() => expect(document.activeElement).toBe(edit));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('discards the draft on Cancel and Escape and starts each edit with the current default', async () => {
+    mount(); await settle();
+    button('Change default activity view').click(); await settle();
+    await chooseView('Charts'); button('Cancel').click(); await settle();
+    expect(updatePreferences).not.toHaveBeenCalled();
+    button('Change default activity view').click(); await settle();
+    expect(document.querySelector('[role="combobox"]')?.textContent).toContain('Table');
+    await chooseView('Calendar');
+    document.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle();
+    expect(updatePreferences).not.toHaveBeenCalled();
+    expect(preferences.value.tabs.defaultView).toBe('table');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('keeps the mobile menu open after editing and restores focus to its pencil', async () => {
+    viewport = 390; mount(); await settle();
+    button('Open menu').click(); await settle();
+    const edit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-label="Change default activity view"]')!;
+    edit.focus(); edit.click(); await settle();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(2);
+    await chooseView('Charts'); button('Save').click(); await settle();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Navigation menu');
+    await vi.waitFor(() => expect(document.activeElement).toBe(edit));
+    expect(route.path).toBe('/activities/charts');
+  });
+  it('disables editing until preferences are available and closes a draft when editing becomes unavailable', async () => {
+    canEdit.value = false; mount(); await settle();
+    expect(button('Change default activity view').disabled).toBe(true);
+    canEdit.value = true; await settle();
+    button('Change default activity view').click(); await settle();
+    canEdit.value = false; await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(updatePreferences).not.toHaveBeenCalled();
+  });
   it('shows the current default view below Activities and updates it when preferences change', async () => {
     mount(); await settle();
     const activityLink = () => document.querySelector('[aria-label="Main navigation"] a.activity-nav-active')!;
@@ -72,20 +171,20 @@ describe('Responsive navigation', () => {
     mount(); await settle();
     const submenu = () => document.querySelector('[aria-label="Main navigation"] [aria-label="Activity views"]')!;
     const links = () => [...submenu().querySelectorAll('a')];
-    expect(links().map(link => link.textContent?.trim())).toEqual(['Table', 'Calendar', 'Charts']);
-    preferences.value.tabs.order = ['charts', 'table', 'calendar']; await settle();
-    expect(links().map(link => link.getAttribute('href'))).toEqual(['/activities/charts', '/activities/table', '/activities/calendar']);
+    expect(links().map(link => link.textContent?.trim())).toEqual(['Table', 'Calendar', 'Charts', 'Custom']);
+    preferences.value.tabs.order = ['charts', 'table', 'calendar', 'custom']; await settle();
+    expect(links().map(link => link.getAttribute('href'))).toEqual(['/activities/charts', '/activities/table', '/activities/calendar', '/activities/custom']);
     expect(links().filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent?.trim())).toEqual(['Charts']);
     route.path = route.fullPath = '/activities/calendar'; await settle();
     expect(links().filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent?.trim())).toEqual(['Calendar']);
   });
   it('includes ordered submenu links in the mobile menu and closes it after selection', async () => {
     viewport = 390;
-    preferences.value.tabs.order = ['charts', 'table', 'calendar'];
+    preferences.value.tabs.order = ['charts', 'table', 'calendar', 'custom'];
     mount(); await settle();
     button('Open menu').click(); await settle();
     const links = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] [aria-label="Activity views"] a')];
-    expect(links.map(link => link.textContent?.trim())).toEqual(['Charts', 'Table', 'Calendar']);
+    expect(links.map(link => link.textContent?.trim())).toEqual(['Charts', 'Table', 'Calendar', 'Custom']);
     links[1]!.click(); await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
@@ -97,7 +196,7 @@ describe('Responsive navigation', () => {
       || link.classList.contains('activity-nav-active'));
     expect(activityLinks()).toHaveLength(4);
     expect(activityLinks().every(link => link.getAttribute('href') === '/activities/table')).toBe(true);
-    for (const view of ['charts', 'calendar'] as const) {
+    for (const view of ['charts', 'calendar', 'custom'] as const) {
       preferences.value.tabs.defaultView = view; await settle();
       expect(activityLinks().every(link => link.getAttribute('href') === `/activities/${view}`)).toBe(true);
       expect(document.querySelector('a[aria-label="Activities"]')?.getAttribute('aria-current')).toBe('page');

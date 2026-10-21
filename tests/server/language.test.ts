@@ -10,7 +10,7 @@ describe("Application language", () => {
     expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
     expect(source("app/utils/analysis-presentation.ts")).toContain("toLocaleString('en-GB',");
     expect(source("app/components/ActivitiesTable.vue")).toContain("formatActivityDate(act.start_date)");
-    const calendar = source("app/components/ActivitiesCalendar.vue");
+    const calendar = source("app/components/ActivityCalendarPanel.vue");
     expect(calendar).toContain("new Intl.DateTimeFormat('en-GB', { weekday:");
     expect(calendar).toContain("new Intl.DateTimeFormat('en-GB', { hour:");
     expect(calendar).toContain("dateFormatter.format(selectedDate.value.toDate(timeZone))");

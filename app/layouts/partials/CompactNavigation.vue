@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
-import { ref } from 'vue';
-import { isActivityPath } from '#shared/utils/activity-views';
+import { computed, ref } from 'vue';
+import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
 import ModeToggle from '~/components/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 defineProps<{ logoutBusy: boolean; logoutError: string; expandLabel: string }>();
 const emit = defineEmits<{ expand: [event: MouseEvent]; logout: [] }>();
 const route = useRoute();
 const activityHref = useDefaultActivityHref();
+const preferences = useInterfacePreferences();
+const viewDefinitions = {
+  custom: { label: 'Custom', icon: 'radix-icons:dashboard' },
+  table: { label: 'Table', icon: 'radix-icons:table' },
+  charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
+  calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
+};
+const activityViews = computed(() => preferences.state.value.tabs.order.map(id => ({ id, ...viewDefinitions[id] })));
 const expandButton = ref<HTMLButtonElement | null>(null);
 defineExpose({ focusExpand: () => expandButton.value?.focus() });
 const links = [
@@ -25,6 +33,11 @@ function active(path: string) { return path === '/' ? isActivityPath(route.path)
       <li><button ref="expandButton" type="button" class="rail-button" :aria-label="expandLabel" :title="expandLabel" @click="emit('expand', $event)"><Icon icon="radix-icons:double-arrow-right" class="size-5" aria-hidden="true" /></button></li>
       <li v-for="link in links" :key="link.label">
         <NuxtLink :to="link.to === '/' ? activityHref : link.to" class="rail-button" :class="{ 'rail-active': active(link.to) }" :aria-label="link.label" :title="link.label" :aria-current="active(link.to) ? 'page' : undefined"><Icon :icon="link.icon" class="size-6" aria-hidden="true" /></NuxtLink>
+        <ul v-if="link.to === '/'" aria-label="Activity views" class="m-0 mt-2 flex list-none flex-col items-center gap-1 border-y border-border py-2">
+          <li v-for="view in activityViews" :key="view.id">
+            <NuxtLink :to="activityViewPaths[view.id]" class="rail-button text-muted-foreground" :class="{ 'rail-active': route.path === activityViewPaths[view.id] }" :aria-label="view.label" :title="view.label" :aria-current="route.path === activityViewPaths[view.id] ? 'page' : undefined"><Icon :icon="view.icon" class="size-5" aria-hidden="true" /></NuxtLink>
+          </li>
+        </ul>
       </li>
       <li class="pt-3"><ModeToggle /></li>
       <li class="mt-auto pt-6"><button type="button" class="rail-button" aria-label="Log out" title="Log out" :disabled="logoutBusy" @click="emit('logout')"><Icon icon="radix-icons:exit" class="size-5" aria-hidden="true" /></button></li>

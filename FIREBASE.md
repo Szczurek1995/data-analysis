@@ -91,3 +91,8 @@ A Firebase error during logout does not block clearing Strava cookies; a full pa
 ## Language
 
 The interface, messages, and calendar use English. Gemini analyses and training plans remain in Polish. README is in Polish; this setup guide is in English.
+
+
+## Custom activity dashboard
+
+The **Custom** tab (`/activities/custom`) stores one account dashboard in `custom.filters` and `custom.blocks` in the interface document. Existing tab orders gain Custom at the end. The dashboard starts empty; Edit dashboard adds summaries, charts, tables and calendars, including multiple instances of each. Blocks inherit dashboard filters or use their own sport and period. Charts, tables and calendars span half or all of a row. Activities, Distance and Training time summaries offer 1/3, 1/2 or full widths; their header button cycles through these three sizes. Phones use one column. Older full-width summaries remain full width. Tables retain their own columns and configured page size, and summaries support compact mode. Calendar selection and table page numbers remain local to each instance. Filters save after 500 ms; block changes in Edit dashboard are drafts until Save. Block headers also offer drag handles and one/two-column toggles that save immediately; handles support Up/Down keys and Escape to cancel. Changing accounts clears the draft and pending writes. Custom settings do not change the original tabs or saved filters, and require no new rules or data migration.

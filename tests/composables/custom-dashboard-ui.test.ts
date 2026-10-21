@@ -1,0 +1,345 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, computed, defineComponent, h, nextTick, ref, watch, type App } from 'vue';
+import { createPinia, defineStore, setActivePinia, storeToRefs } from 'pinia';
+import DashboardEditor from '../../app/components/custom/DashboardEditor.vue';
+import DashboardBlock from '../../app/components/custom/DashboardBlock.vue';
+import ActivitiesCustom from '../../app/components/ActivitiesCustom.vue';
+import ActivityCalendarPanel from '../../app/components/ActivityCalendarPanel.vue';
+import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
+import { applyPreferencePatch, normalizeInterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
+import { BLOCK_LABELS, createDashboardBlock, cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type BlockKind } from '../../app/utils/custom-dashboard';
+import type { ActivityModel } from '../../app/utils/types/types';
+
+let app: App | undefined;
+let host: HTMLDivElement;
+beforeEach(() => {
+  host = document.createElement('div'); document.body.append(host);
+  setActivePinia(createPinia());
+  vi.stubGlobal('defineStore', defineStore);
+  vi.stubGlobal('ref', ref); vi.stubGlobal('computed', computed); vi.stubGlobal('watch', watch); vi.stubGlobal('storeToRefs', storeToRefs);
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('useColorMode', () => ({ value: 'dark' }));
+});
+afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
+async function settle() { for (let i = 0; i < 8; i++) await nextTick(); }
+function preferences() {
+  let server = normalizeInterfacePreferences(null);
+  const remote = ref(server), uid = ref<string | null>('a');
+  const save = vi.fn(async (patch: PreferencePatch) => { server = applyPreferencePatch(server, patch); return server; });
+  const prefs = createInterfacePreferencesController({ uid, remote, loaded: ref(true), loadError: ref(''), save });
+  vi.stubGlobal('useInterfacePreferences', () => prefs);
+  return { prefs, save, remote, uid };
+}
+function button(label: string) {
+  const result = [...document.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === label || button.getAttribute('aria-label') === label);
+  if (!result) throw new Error('Missing button: ' + label);
+  return result;
+}
+function mountEditor() {
+  const open = ref(false);
+  app = createApp(defineComponent({ setup: () => () => h(DashboardEditor, { open: open.value, types: ['Run', 'Ride'], 'onUpdate:open': value => { open.value = value; } }) }));
+  app.mount(host);
+  open.value = true;
+  return open;
+}
+async function mountDashboard() {
+  const controls = document.createElement('div'); controls.id = 'customFilters'; document.body.append(controls);
+  const active = ref(false);
+  app = createApp(defineComponent({ setup: () => () => h(ActivitiesCustom, { active: active.value }) }));
+  app.mount(host); await settle();
+  return active;
+}
+function blockElement(id: string) { return host.querySelector<HTMLElement>(`[data-dashboard-block="${id}"]`)!; }
+function drag(handle: HTMLElement, name: string) {
+  const event = new Event(name, { bubbles: true });
+  Object.assign(event, { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: 20, clientY: 50 });
+  handle.dispatchEvent(event);
+}
+function input(element: HTMLInputElement, value: string) { element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })); }
+const filters = { type: 'all', period: 12 as const };
+
+describe('Direct dashboard layout controls', () => {
+  it.each(['count', 'distance', 'time'] as const)('toggles compact mode for %s from the block and preserves focus, widths and filters', async kind => {
+    const { prefs, save } = preferences();
+    const block = createDashboardBlock(kind, { type: 'Run', period: 4 });
+    block.inheritFilters = false; block.summaryWidth = 2;
+    const other = createDashboardBlock(kind, filters); other.compact = true;
+    prefs.update({ 'custom.blocks': [block, other] }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    const toggle = () => blockElement(block.id).querySelector<HTMLButtonElement>('[data-compact-control]')!;
+    expect(blockElement(block.id).textContent).toContain('Selected period');
+    toggle().focus(); toggle().click(); await settle();
+    expect(prefs.state.value.custom.blocks).toEqual([{ ...block, compact: true }, other]);
+    expect(blockElement(block.id).textContent).not.toContain('Selected period');
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(toggle().getAttribute('title')).toContain('standard mode');
+    expect(document.activeElement).toBe(toggle());
+    toggle().click(); await settle();
+    expect(prefs.state.value.custom.blocks).toEqual([block, other]);
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(toggle());
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls.every(([patch]) => Object.keys(patch).join() === 'custom.blocks')).toBe(true);
+    expect(prefs.state.value.layout.summaries.compact).toBe(false);
+  });
+  it.each(['count', 'distance', 'time'] as const)('uses the same button to cycle %s through 1/3, 1/2 and full width', async kind => {
+    const { prefs, save } = preferences();
+    const block = createDashboardBlock(kind, filters);
+    block.compact = true;
+    prefs.update({ 'custom.blocks': [block] }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    const toggle = blockElement(block.id).querySelector<HTMLButtonElement>('[data-width-control]')!;
+    expect(toggle.getAttribute('title')).toContain('Width: 1/3');
+    for (const [width, span] of [[2, 3], [3, 6], [1, 2]]) {
+      toggle.click(); await settle();
+      expect(prefs.state.value.custom.blocks[0]!.summaryWidth).toBe(width);
+      expect(blockElement(block.id).classList.contains(`xl:col-span-${span}`)).toBe(true);
+      expect(toggle.getAttribute('title')).toContain(`Width: ${{ 1: '1/3', 2: '1/2', 3: 'Full' }[width as 1 | 2 | 3]}`);
+    }
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(prefs.state.value.custom.blocks[0]!.compact).toBe(true);
+  });
+  it('toggles every block width from its header while preserving filters, compact mode and other block settings', async () => {
+    const { prefs, save } = preferences();
+    const blocks = (Object.keys(BLOCK_LABELS) as BlockKind[]).map(kind => createDashboardBlock(kind, filters));
+    blocks[0]!.compact = true;
+    blocks[1]!.inheritFilters = false; blocks[1]!.filters = { type: 'Ride', period: 4 };
+    prefs.update({ 'custom.blocks': blocks }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    for (const original of blocks) {
+      const initial = JSON.parse(JSON.stringify(prefs.state.value.custom.blocks));
+      const element = blockElement(original.id);
+      const toggle = element.querySelector<HTMLButtonElement>('[data-width-control]')!;
+      expect(toggle).not.toBeNull();
+      expect(element.querySelector('[aria-label^="Reorder"]')).not.toBeNull();
+      expect(!!element.querySelector('[data-compact-control]')).toBe(isSummaryKind(original.kind));
+      toggle.click(); await settle();
+      const next = cycleDashboardBlockWidth(original);
+      expect(blockElement(original.id).classList.contains(`xl:col-span-${dashboardBlockSpan(next)}`)).toBe(true);
+      expect(prefs.state.value.custom.blocks).toEqual(initial.map((block: typeof original) => block.id === original.id ? next : block));
+      if (!isSummaryKind(original.kind)) expect(toggle.getAttribute('aria-pressed')).toBe(String(original.width !== 2));
+    }
+    expect(save.mock.calls.every(([patch]) => Object.keys(patch).join() === 'custom.blocks')).toBe(true);
+    expect(prefs.state.value.custom.filters).toEqual(filters);
+    expect(prefs.state.value.charts).toEqual({ type: 'all', period: 12 });
+  });
+  it('moves duplicate block kinds with the pointer, preserves their settings and restores focus', async () => {
+    const { prefs, save } = preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    a.title = 'First'; a.width = 2; b.compact = true;
+    prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    const handle = blockElement(a.id).querySelector<HTMLButtonElement>('[aria-label="Reorder First"]')!;
+    handle.focus(); handle.setPointerCapture = vi.fn();
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement(b.id).querySelector('span') });
+    drag(handle, 'pointerdown'); drag(handle, 'pointermove'); await settle();
+    expect(blockElement(b.id).classList.contains('ring-2')).toBe(true);
+    drag(handle, 'pointerup'); await settle();
+    expect(prefs.state.value.custom.blocks).toEqual([b, a]);
+    expect(save).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(handle);
+    expect(host.textContent).toContain('Block moved to position 2 of 2');
+  });
+  it.each(['escape', 'pointercancel', 'outside'])('cancels direct dragging by %s without saving', async reason => {
+    const { prefs, save } = preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    const handle = blockElement(a.id).querySelector<HTMLButtonElement>('[aria-label^="Reorder"]')!;
+    handle.setPointerCapture = vi.fn();
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement(b.id) });
+    drag(handle, 'pointerdown'); drag(handle, 'pointermove');
+    if (reason === 'escape') handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    else if (reason === 'pointercancel') drag(handle, 'pointercancel');
+    else { Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.body }); drag(handle, 'pointermove'); }
+    drag(handle, 'pointerup'); await settle();
+    expect(prefs.state.value.custom.blocks).toEqual([a, b]);
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('supports keyboard moves and receives changes from another session without saving again', async () => {
+    const { prefs, remote, save } = preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    prefs.update({ 'custom.blocks': [a, b] }, true); await settle(); save.mockClear();
+    await mountDashboard();
+    const handle = blockElement(a.id).querySelector<HTMLButtonElement>('[aria-label^="Reorder"]')!;
+    handle.focus(); handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+    expect(prefs.state.value.custom.blocks).toEqual([b, a]);
+    expect(document.activeElement).toBe(handle);
+    save.mockClear();
+    remote.value = applyPreferencePatch(null, { 'custom.blocks': [{ ...a, summaryWidth: 3 }, b] }); await settle();
+    expect([...host.querySelectorAll('[data-dashboard-block]')].map(element => element.getAttribute('data-dashboard-block'))).toEqual([a.id, b.id]);
+    expect(blockElement(a.id).classList.contains('xl:col-span-6')).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('Custom dashboard editing', () => {
+  it('adds a selected block from the bottom controls and keeps both type selectors in sync', async () => {
+    const { prefs } = preferences();
+    const existing = createDashboardBlock('count', filters);
+    prefs.update({ 'custom.blocks': [existing] }, true); await settle();
+    mountEditor(); await settle();
+    const select = document.querySelector<HTMLElement>('[aria-label="Block type at end of list"]')!;
+    select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.textContent?.trim() === 'Activity table')!;
+    option.focus(); option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle();
+    expect(document.querySelector('[aria-label="Block type"]')?.textContent).toContain('Activity table');
+    document.querySelector<HTMLButtonElement>('[data-add-block="bottom"]')!.click(); await settle();
+    const rows = [...document.querySelectorAll('[data-reorder-id]')];
+    expect(rows).toHaveLength(2);
+    expect(document.activeElement).toBe(rows[1]!.querySelector('input[type="text"]'));
+    expect(prefs.state.value.custom.blocks).toEqual([existing]);
+    button('Save').click(); await settle();
+    expect(prefs.state.value.custom.blocks.map(block => block.kind)).toEqual(['count', 'table']);
+  });
+  it('starts empty, opens from Add block and restores focus after saving without touching global filters', async () => {
+    const { prefs } = preferences();
+    const controls = document.createElement('div'); controls.id = 'customFilters'; document.body.append(controls);
+    app = createApp(ActivitiesCustom, { active: true }); app.mount(host); await settle();
+    expect(host.textContent).toContain('Build your own dashboard');
+    expect(controls.querySelectorAll('[role="combobox"]')).toHaveLength(2);
+    const add = button('Add block'); add.focus(); add.click(); await settle();
+    document.querySelector<HTMLButtonElement>('[role="dialog"] [data-add-block]')!.click(); await settle();
+    button('Save').click(); await settle();
+    expect(host.querySelectorAll('[data-dashboard-block]')).toHaveLength(1);
+    expect(host.textContent).not.toContain('Build your own dashboard');
+    await vi.waitFor(() => expect(document.activeElement).toBe(button('Edit dashboard')));
+    expect(prefs.state.value.custom.filters).toEqual({ type: 'all', period: 12 });
+    const edit = button('Edit dashboard'); edit.focus(); edit.click(); await settle();
+    button('Cancel').click(); await settle();
+    await vi.waitFor(() => expect(document.activeElement).toBe(edit));
+  });
+  it('adds duplicate blocks into a draft, configures them, and only saves blocks on confirmation', async () => {
+    const { prefs, save } = preferences();
+    const open = mountEditor(); await settle();
+    button('Add block').click(); await settle();
+    button('Add block').click(); await settle();
+    expect(document.querySelectorAll('[data-reorder-id]')).toHaveLength(2);
+    expect(prefs.state.value.custom.blocks).toEqual([]);
+    expect(save).not.toHaveBeenCalled();
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-reorder-id]')];
+    const title = rows[0]!.querySelector<HTMLInputElement>('input[type="text"]')!;
+    input(title, 'Runs');
+    const checkbox = (label: string) => [...rows[0]!.querySelectorAll('label')].find(item => item.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input')!;
+    const width = rows[0]!.querySelector<HTMLSelectElement>('[aria-label="Summary width"]')!;
+    width.value = '2'; width.dispatchEvent(new Event('change', { bubbles: true }));
+    checkbox('Compact summary').click(); checkbox('Use dashboard filters').click(); await settle();
+    expect(rows[0]!.querySelectorAll('[role="combobox"]')).toHaveLength(2);
+    button('Save').click(); await settle();
+    expect(open.value).toBe(false);
+    expect(Object.keys(save.mock.calls[0]![0])).toEqual(['custom.blocks']);
+    expect(prefs.state.value.custom.blocks[0]).toMatchObject({ title: 'Runs', summaryWidth: 2, compact: true, inheritFilters: false });
+    expect(new Set(prefs.state.value.custom.blocks.map(block => block.id)).size).toBe(2);
+    expect(prefs.state.value.charts).toEqual({ type: 'all', period: 12 });
+  });
+  it('discards removal on Cancel and reorders with accessible move buttons', async () => {
+    const { prefs } = preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    prefs.update({ 'custom.blocks': [a, b] }, true); await settle();
+    const open = mountEditor(); await settle();
+    button('Remove 1. Activities').click(); await settle();
+    button('Cancel').click(); await settle();
+    expect(prefs.state.value.custom.blocks).toHaveLength(2);
+    open.value = true; await settle();
+    button('Move 1. Activities down').click(); await settle();
+    button('Save').click(); await settle();
+    expect(prefs.state.value.custom.blocks.map(block => block.id)).toEqual([b.id, a.id]);
+  });
+  it('supports pointer reordering and drops the entire sketch on account changes', async () => {
+    const { prefs, uid } = preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('table', filters);
+    prefs.update({ 'custom.blocks': [a, b] }, true); await settle();
+    const open = mountEditor(); await settle();
+    const handle = button('Drag 1. Activities to reorder; or use the move buttons');
+    handle.setPointerCapture = vi.fn();
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.querySelector(`[data-reorder-id="${b.id}"]`) });
+    for (const name of ['pointerdown', 'pointermove', 'pointerup']) {
+      const event = new Event(name, { bubbles: true });
+      Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX: 5, clientY: 10 });
+      handle.dispatchEvent(event);
+    }
+    await settle();
+    expect([...document.querySelectorAll('[data-reorder-id]')].map(row => row.getAttribute('data-reorder-id'))).toEqual([b.id, a.id]);
+    uid.value = 'other'; await settle();
+    expect(open.value).toBe(false);
+    expect(prefs.state.value.custom.blocks).toEqual([]);
+  });
+  it('edits columns and row count on a table without changing original table preferences', async () => {
+    const { prefs } = preferences();
+    prefs.update({ 'custom.blocks': [createDashboardBlock('table', filters)] }, true); await settle();
+    mountEditor(); await settle();
+    const column = [...document.querySelectorAll('fieldset label')].find(label => label.textContent?.trim() === 'Pace')!.querySelector<HTMLInputElement>('input')!;
+    column.click();
+    const size = document.querySelector<HTMLSelectElement>('select')!;
+    size.value = '50'; size.dispatchEvent(new Event('change', { bubbles: true }));
+    button('Save').click(); await settle();
+    expect(prefs.state.value.custom.blocks[0]!.columns).not.toContain('pace');
+    expect(prefs.state.value.custom.blocks[0]!.pageSize).toBe('50');
+    expect(prefs.state.value.table.pageSize).toBe('20');
+    expect(prefs.state.value.table.columns).toContain('pace');
+  });
+});
+
+describe('Independent dashboard instances', () => {
+  it('updates inherited summary filters while keeping an overridden instance independent', async () => {
+    preferences();
+    const a = createDashboardBlock('count', filters), b = createDashboardBlock('count', filters);
+    b.inheritFilters = false; b.filters = { type: 'Ride', period: 'all' };
+    const global = ref({ type: 'Run', period: 'all' as const });
+    const activities = ['Run', 'Ride', 'Ride'].map((type, id) => ({ id, type, start_date: new Date().toISOString() })) as ActivityModel[];
+    app = createApp(defineComponent({ setup: () => () => h('div', [a, b].map(block => h(DashboardBlock, { block, filters: global.value, activities, active: false, dark: false }))) }));
+    app.mount(host); await settle();
+    const count = (id: string) => host.querySelector(`[data-dashboard-block="${id}"] dd span`)?.textContent;
+    expect(count(a.id)).toBe('1'); expect(count(b.id)).toBe('2');
+    global.value = { type: 'all', period: 'all' }; await settle();
+    expect(count(a.id)).toBe('3'); expect(count(b.id)).toBe('2');
+    expect(host.querySelector(`[data-dashboard-block="${b.id}"]`)?.textContent).toContain('Custom filters: Ride');
+  });
+  it.each([false, true])('renders duplicate charts with unique headings and empty states (dark: %s)', async dark => {
+    preferences();
+    const blocks = [createDashboardBlock('distanceChart', filters), createDashboardBlock('distanceChart', filters), createDashboardBlock('types', filters), createDashboardBlock('types', filters)];
+    blocks[1]!.title = 'Running distance';
+    app = createApp(defineComponent({ setup: () => () => h('div', blocks.map(block => h(DashboardBlock, { block, filters, activities: [], active: false, dark }))) }));
+    app.mount(host); await settle();
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(host.textContent).toContain('Running distance');
+    expect(host.textContent).toContain('No distance data in this period.');
+    expect(host.querySelectorAll('[role="status"]')).toHaveLength(2);
+  });
+  it('isolates table pagination and resets only the table whose filters changed', async () => {
+    const { save } = preferences();
+    const a = createDashboardBlock('table', filters), b = createDashboardBlock('table', filters);
+    const ownFilters = ref({ type: 'Run', period: 'all' as const });
+    const activities = Array.from({ length: 25 }, (_, i) => ({ id: i, name: `Run ${i}`, type: 'Run', start_date: '2026-10-19T10:00:00Z', distance: 1000, moving_time: 300 })) as ActivityModel[];
+    app = createApp(defineComponent({ setup: () => () => h('div', [h(DashboardBlock, { block: a, filters: ownFilters.value, activities, active: false, dark: false }), h(DashboardBlock, { block: b, filters: { type: 'Run', period: 'all' }, activities, active: false, dark: false })]) }));
+    app.mount(host); await settle();
+    const first = () => host.querySelector(`[data-dashboard-block="${a.id}"]`)!;
+    const second = () => host.querySelector(`[data-dashboard-block="${b.id}"]`)!;
+    first().querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click(); await settle();
+    expect(first().textContent).toContain('21–25 of 25');
+    expect(second().textContent).toContain('1–20 of 25');
+    ownFilters.value = { type: 'all', period: 'all' }; await settle();
+    expect(first().textContent).toContain('1–20 of 25');
+    expect(save).not.toHaveBeenCalled();
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('renders two calendars without duplicate IDs or selection coupling', async () => {
+    const activities = [{ id: 1, name: 'Run', type: 'Run', start_date: new Date().toISOString(), distance: 1000 }] as ActivityModel[];
+    app = createApp(defineComponent({ setup: () => () => h('div', [h(ActivityCalendarPanel, { activities, embedded: true }), h(ActivityCalendarPanel, { activities: [], embedded: true })]) }));
+    app.mount(host); await settle();
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const calendars = [...host.querySelectorAll('.training-calendar-layout')];
+    expect(calendars[0]!.querySelector('.day-details')?.textContent).toContain('1 activity');
+    expect(calendars[1]!.querySelector('.day-details')?.textContent).toContain('0 activities');
+    const heading = (index: number) => calendars[index]!.querySelector('.training-calendar .tracking-tight')?.textContent;
+    const month = heading(1);
+    expect(month).toBeTruthy();
+    calendars[0]!.querySelector<HTMLButtonElement>('[aria-label="Previous month"]')!.click(); await settle();
+    expect(heading(1)).toBe(month);
+    expect(heading(0)).not.toBe(month);
+  });
+});

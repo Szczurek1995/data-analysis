@@ -13,6 +13,7 @@ const targetId = ref<ActivityView | null>(null);
 const announcement = ref('');
 const instructionsId = useId();
 const definitions = {
+  custom: { label: 'Custom', icon: 'radix-icons:dashboard' },
   table: { label: 'Table', icon: 'radix-icons:table' },
   calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
   charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
@@ -82,7 +83,7 @@ onScopeDispose(() => { clearTimeout(clickTimer); });
 </script>
 
 <template>
-  <div ref="group" class="ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-muted p-1 xl:w-72" role="group" aria-label="Activity views" @click.capture="click">
+  <div ref="group" class="ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-muted p-1 xl:w-96" role="group" aria-label="Activity views" @click.capture="click">
     <Button v-for="view in views" :key="view.id" as-child :variant="activeView === view.id ? 'default' : 'ghost'" size="sm" class="h-9 w-9 touch-pan-y select-none px-0 sm:h-8 sm:w-auto sm:px-3 xl:flex-1" :class="{ 'cursor-pointer': !draggedId, 'cursor-grabbing': !!draggedId, 'opacity-60': draggedId === view.id, 'ring-2 ring-ring': targetId === view.id }">
       <NuxtLink
         :to="activityViewPaths[view.id]" :data-activity-tab="view.id" :aria-label="view.label + ' view'" :aria-controls="'activity-' + view.id" :aria-current="activeView === view.id ? 'page' : undefined"

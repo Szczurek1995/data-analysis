@@ -50,7 +50,7 @@ describe("Session transport and route middleware", () => {
     expect(store.setIsAuth).toHaveBeenCalledWith(false);
     expect(navigate).toHaveBeenCalledWith({ path: "/login", query: { returnTo: "/" } }, { redirectCode: 302 });
   });
-  it.each(['/activities/table', '/activities/calendar', '/activities/charts'])('preserves the requested view %s before login', async (path) => {
+  it.each(['/activities/table', '/activities/calendar', '/activities/charts', '/activities/custom'])('preserves the requested view %s before login', async (path) => {
     vi.stubGlobal('$fetch', { raw: vi.fn().mockResolvedValue({ _data: { isAuth: false }, headers: new Headers() }) });
     const navigate = vi.fn();
     vi.stubGlobal('navigateTo', navigate);

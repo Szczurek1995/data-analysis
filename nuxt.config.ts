@@ -9,7 +9,7 @@ export default defineNuxtConfig({
     'pages:extend'(pages) {
       const activities = pages.find(page => page.path === '/');
       if (!activities?.file) throw new Error('Activities page was not found');
-      for (const view of ['table', 'calendar', 'charts']) {
+      for (const view of ['table', 'calendar', 'charts', 'custom']) {
         pages.push({ name: 'activities-' + view, path: '/activities/' + view, file: activities.file });
       }
     },
