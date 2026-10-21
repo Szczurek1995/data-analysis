@@ -99,30 +99,11 @@
                                                 <template v-if="selectedType == 'all' || !selectedType">
                                                     {{ type }}: <br>
                                                 </template>
-                                                <div class="flex items-center gap-1 justify-center">
-                                                    <b>
-                                                        {{ getProgress(distance, weekKey,
-                                                            act.sport_type)?.percentageLabel
-                                                        }}
-                                                    </b>
-                                                    <svg
-                                                        v-if="getProgress(distance, weekKey, act.sport_type)?.isIncrease"
-                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                        viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                                                        class="size-3 text-green-700">
-                                                        <path
-                                                            stroke-linecap="round" stroke-linejoin="round"
-                                                            d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" />
-                                                    </svg>
-                                                    <svg
-                                                        v-else xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                        viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                                                        class="size-3 text-red-700">
-                                                        <path
-                                                            stroke-linecap="round" stroke-linejoin="round"
-                                                            d="m19.5 4.5-15 15m0 0h11.25m-11.25 0V8.25" />
-                                                    </svg>
-                                                </div>
+                                                <span v-if="progressByWeek[weekKey]?.[type]" class="flex items-center justify-center gap-1" :class="progressByWeek[weekKey]![type]!.direction === 'up' ? 'text-green-700' : progressByWeek[weekKey]![type]!.direction === 'down' ? 'text-red-700' : 'text-muted-foreground'">
+                                                    <b>{{ progressByWeek[weekKey]![type]!.label }}</b>
+                                                    <span aria-hidden="true">{{ { up: '↑', down: '↓', same: '–' }[progressByWeek[weekKey]![type]!.direction] }}</span>
+                                                </span>
+                                                <span v-else class="text-muted-foreground" aria-label="No previous week data">—</span>
                                             </span>
                                         </template>
                                     </td>
@@ -190,6 +171,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { weeklyActivityProgress } from '~/utils/activity-progress';
 import { storeToRefs } from 'pinia';
 import SavedActivityViews from './SavedActivityViews.vue';
 import { ColumnsHr, ColumnsHrLabels, type ActivityTypeWithCount, type TableColumnsHr, type ActivityModel } from '../utils/types/types';
@@ -308,25 +290,9 @@ function getActivityTypes(): ActivityTypeWithCount[] {
         .sort((a, b) => a.type.localeCompare(b.type));
 }
 
-function getProgress(currentDistance: number, currentWeekKey: string, type: string): { percentage: number; percentageLabel: string; isIncrease: boolean } | null {
-    let isIncrease = false;
-    let changePercent = 0;
-
-    const keys = Object.keys(grouped.value);
-    const index = keys.indexOf(currentWeekKey);
-    const previouseDistance = grouped?.value[`${keys[index + 1]}`]?.summary[type];
-
-    if (previouseDistance) {
-        changePercent = ((currentDistance - previouseDistance) / previouseDistance) * 100;
-        isIncrease = changePercent > 0;
-    }
-
-    return {
-        percentage: changePercent,
-        percentageLabel: `${isIncrease ? '+' : ''}${changePercent.toFixed(1)}%`,
-        isIncrease
-    };
-}
+const progressByWeek = computed(() => Object.fromEntries(Object.entries(grouped.value).map(([week, bucket]) => [week,
+    Object.fromEntries(Object.keys(bucket.summary).map(type => [type, weeklyActivityProgress(grouped.value, week, type)]))
+])));
 
 function showColumnHr(name: ColumnsHr): boolean {
     return columnsHrMap.value[name]?.show ?? false;

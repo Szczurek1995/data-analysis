@@ -66,7 +66,7 @@ describe("Server quotas and Firebase identity", () => {
     const now = Date.now();
     const results = await Promise.allSettled(Array.from({ length: 7 }, () => consumeAnalysisQuota(db, "strava:42", now)));
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(5);
-    await expect(consumeAnalysisQuota(db, "strava:42", now + 1)).rejects.toMatchObject({ statusCode: 429 });
+    await expect(consumeAnalysisQuota(db, "strava:42", now + 1)).rejects.toMatchObject({ statusCode: 429, data: { retryAfterSeconds: 600 } });
     await expect(consumeAnalysisQuota(db, "strava:99", now)).resolves.toBeUndefined();
     await expect(consumeAnalysisQuota(db, "strava:42", now + 600_001)).resolves.toBeUndefined();
   });

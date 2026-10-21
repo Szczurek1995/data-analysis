@@ -34,12 +34,12 @@ vi.mock("firebase/firestore", () => {
     getFirestore: () => ({}), connectFirestoreEmulator: vi.fn(),
     collection: (_db: unknown, ...parts: string[]) => parts.join("/"),
     doc: (_db: unknown, ...parts: string[]) => parts.join("/"),
-    orderBy: vi.fn(), query: (path: string) => path,
+    limit: vi.fn(), orderBy: vi.fn(), query: (path: string) => path,
     getDocFromServer: async (path: string) => memory.migration(path, snapshot(path)),
     onSnapshot: (path: string, options: unknown, callback?: (value: unknown) => void) => {
       const receive = typeof options === "function" ? options as (value: unknown) => void : callback!;
       const deliver = () => receive(path.includes("/settings/") ? snapshot(path) : {
-        docs: [...memory.documents.entries()].filter(([key]) => key.startsWith(path + "/")).map(([, value]) => ({ data: () => value })),
+        docs: [...memory.documents.entries()].filter(([key]) => key.startsWith(path + "/")).map(([key, value]) => ({ id: key.split("/").at(-1), data: () => value })),
         metadata: { fromCache: false, hasPendingWrites: false },
       });
       memory.deliveries.push(deliver);

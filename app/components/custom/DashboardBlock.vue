@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import type { DashboardDataset } from '~/utils/dashboard-data';
 import { useMediaQuery } from '@vueuse/core';
 import type { ActivityModel } from '~/utils/types/types';
 import { buildActivityChartData } from '~/utils/activity-charts';
@@ -11,13 +12,13 @@ import ChartSummaries from '../charts/ChartSummaries.vue';
 import ActivitiesTable from '../ActivitiesTable.vue';
 import DashboardBlockControls from './DashboardBlockControls.vue';
 const ActivityCalendarPanel = defineAsyncComponent(() => import('../ActivityCalendarPanel.vue'));
-const props = defineProps<{ block: DashboardBlock; filters: DashboardFilters; activities: ActivityModel[]; active: boolean; dark: boolean }>();
+const props = defineProps<{ dataset?: DashboardDataset; block: DashboardBlock; filters: DashboardFilters; activities: ActivityModel[]; active: boolean; dark: boolean }>();
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 const now = ref(new Date());
 watch(() => props.active, active => { if (active) now.value = new Date(); });
 const filters = computed(() => effectiveBlockFilters(props.block, props.filters));
-const rows = computed(() => filterDashboardActivities(props.activities, filters.value, now.value));
-const data = computed(() => buildActivityChartData(props.activities, filters.value.period, filters.value.type, now.value));
+const rows = computed(() => props.dataset?.rows ?? filterDashboardActivities(props.activities, filters.value, now.value));
+const data = computed(() => props.dataset?.data ?? buildActivityChartData(props.activities, filters.value.period, filters.value.type, now.value));
 const title = computed(() => props.block.title || BLOCK_LABELS[props.block.kind]);
 const summary = computed(() => [{ label: title.value,
   value: props.block.kind === 'count' ? String(data.value.summary.count) : props.block.kind === 'distance' ? formatDistance(data.value.summary.distance) : formatDuration(data.value.summary.seconds),

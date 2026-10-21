@@ -110,3 +110,11 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 ## License
 
 This project is private.
+
+## Implemented improvements
+
+Sync refreshes the 30 days before the latest saved activity; older changes require manual history refresh. Analysis history loads 20 entries at a time; bulk selection covers loaded entries only. Activity history remains complete for chart summaries. AI calls have a 60-second timeout and rate limits include a retry delay; provider failures still count toward the attempt quota.
+
+Browser tests: install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e`. Tests use local demo emulators and port 3100 with `tests/e2e/fixture.env`, without the private .env.
+
+Implementation plan and individual reports (Polish): [docs/improvements/PLAN.md](docs/improvements/PLAN.md).

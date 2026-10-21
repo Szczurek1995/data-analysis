@@ -24,8 +24,8 @@ export default defineEventHandler(async (event) => {
     const timestamp = Math.floor(new Date(lastSync).getTime() / 1000);
     // Validate that the timestamp is reasonable (after year 2000)
     if (Number.isFinite(timestamp) && timestamp > 946684800) {
-      // Include the boundary second; IDs make this overlap idempotent.
-      after = `&after=${timestamp - 1}`;
+      // Refresh the preceding 30 days too: delayed uploads and edits keep their original start date.
+      after = `&after=${timestamp - 30 * 86_400 - 1}`;
     }
   }
 

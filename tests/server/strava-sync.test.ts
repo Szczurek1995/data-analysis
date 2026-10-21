@@ -50,16 +50,26 @@ describe("Complete Strava pagination", () => {
 });
 
 describe("Strava synchronization endpoint", () => {
-  it("uses one cursor and a fixed upper bound on every page with boundary overlap", async () => {
+  it("uses a 30-day overlap and a fixed upper bound on every page", async () => {
     mocks.fetch.mockResolvedValueOnce([activity(1)]).mockResolvedValueOnce([activity(2)]).mockResolvedValueOnce([]);
     const handler = (await import("../../server/api/strava/activities.get")).default;
     expect(await handler({} as never)).toHaveLength(2);
     const urls = mocks.fetch.mock.calls.map(([url]) => new URL(url));
     expect(urls.map((url) => url.searchParams.get("page"))).toEqual(["1", "2", "3"]);
     expect(new Set(urls.map((url) => url.searchParams.get("before"))).size).toBe(1);
-    const boundary = Math.floor(new Date("2026-10-10T10:00:00Z").getTime() / 1000) - 1;
+    const boundary = Math.floor(new Date("2026-10-10T10:00:00Z").getTime() / 1000) - 30 * 86_400 - 1;
     expect(urls.every((url) => url.searchParams.get("after") === String(boundary))).toBe(true);
     expect(mocks.get).toHaveBeenCalledTimes(1);
+  });
+  it("includes delayed uploads from the overlap period", async () => {
+    const delayed = { ...activity(2), start_date: '2026-09-25T10:00:00Z' };
+    mocks.fetch.mockImplementation(async (raw: string) => {
+      const url = new URL(raw);
+      if (url.searchParams.get('page') !== '1') return [];
+      return [delayed].filter(item => Date.parse(item.start_date) / 1000 > Number(url.searchParams.get('after')));
+    });
+    const handler = (await import('../../server/api/strava/activities.get')).default;
+    expect(await handler({} as never)).toEqual([delayed]);
   });
   it("ignores the cursor when refreshing a limited history", async () => {
     mocks.query = { mode: "history", quantity: "1" };

@@ -35,7 +35,7 @@ v-model:open="editActivitiesOpen" :activities="candidateActivities"
         <div v-if="analysis.length > 0" class="activity-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div class="flex items-center gap-3">
                 <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length" @update:model-value="toggleSelectAll" />
-                <Label for="selectAll" class="cursor-pointer text-sm text-muted-foreground">Select all ({{ selectedIds.length }}/{{ analysis.length }})</Label>
+                <Label for="selectAll" class="cursor-pointer text-sm text-muted-foreground">Select loaded ({{ selectedIds.length }}/{{ analysis.length }})</Label>
             </div>
             <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" @click="deleteSelected"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</Button>
         </div>
@@ -71,6 +71,10 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
             <Icon icon="radix-icons:bar-chart" class="mx-auto size-8 text-primary" aria-hidden="true" />
             <h3 class="mb-2 mt-4 text-lg font-bold">Your first training plan starts here</h3>
             <p class="my-0 text-sm text-muted-foreground">{{ appStore.activities.length ? 'Choose Generate analysis to create a plan from your activities.' : 'Sync activities on the Activities page, then return here to generate your plan.' }}</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+            <p v-if="data.analysesError.value" class="text-sm text-destructive" role="alert">{{ data.analysesError.value }}</p>
+            <Button v-if="data.analysesHasMore.value || data.analysesError.value" variant="outline" :disabled="data.analysesLoading.value" @click="loadMoreHistory">{{ data.analysesLoading.value ? 'Loading history…' : data.analysesError.value ? 'Retry loading history' : 'Load older analyses' }}</Button>
         </div>
     </div>
 </template>
@@ -323,6 +327,14 @@ function toggleSelectAll(value: boolean | "indeterminate") {
     }
 }
 
+async function loadMoreHistory() {
+    try { await data.loadMoreAnalyses(); } catch { /* The history panel exposes the retry action. */ }
+}
+watch(analysis, entries => {
+    const loaded = new Set(entries.map(entry => entry.id));
+    selectedIds.value = selectedIds.value.filter(id => loaded.has(id));
+});
+
 async function deleteSingle(id: string) {
     await removeEntries([id]);
 }
@@ -391,7 +403,7 @@ const runAnalyze = async () => {
             const error = res.error;
             toast({
                 title: "Analysis failed", description: error.statusCode === 429 || error.status === 429
-                    ? 'Rate limit exceeded. Please try again in a moment.'
+                    ? `Rate limit exceeded. Try again in ${error.data?.data?.retryAfterSeconds ?? error.data?.retryAfterSeconds ?? 60} seconds.`
                     : error.statusMessage || error.message || 'Unknown error', variant: "error"
             });
             return;

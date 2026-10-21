@@ -64,11 +64,11 @@ function save() {
               <label class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.inheritFilters" type="checkbox" class="accent-primary">Use dashboard filters</label>
               <DashboardFilters v-if="!byId[id]!.inheritFilters" v-model="byId[id]!.filters" :types="types" />
               <label v-if="isSummaryKind(byId[id]!.kind)" class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.summaryWidth" aria-label="Summary width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/3</option><option :value="2">1/2</option><option :value="3">Full</option></select></label>
-              <label v-else class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-primary" :checked="byId[id]!.width === 2" @change="byId[id]!.width = ($event.target as HTMLInputElement).checked ? 2 : 1">Span two columns</label>
+              <label v-else class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.width" aria-label="Block width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/2</option><option :value="2">Full</option></select></label>
               <label v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.compact" type="checkbox" class="accent-primary">Compact summary</label>
               <div v-if="byId[id]!.kind === 'table'" class="space-y-3">
                 <fieldset><legend class="mb-2 text-sm">Table columns</legend><div class="flex flex-wrap gap-3"><label v-for="column in DASHBOARD_COLUMNS" :key="column" class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.columns" type="checkbox" :value="column" class="accent-primary">{{ ColumnsHrLabels[column as ColumnsHr] }}</label></div></fieldset>
-                <label class="block text-sm">Rows per page<select v-model="byId[id]!.pageSize" class="ml-2 rounded-md border border-border bg-background p-2"><option v-for="size in ['20', '50', '75', '100']" :key="size">{{ size }}</option></select></label>
+                <label class="block text-sm">Rows per page<select v-model="byId[id]!.pageSize" aria-label="Rows per page" class="ml-2 rounded-md border border-border bg-background p-2"><option v-for="size in ['20', '50', '75', '100']" :key="size">{{ size }}</option></select></label>
               </div>
               <Button type="button" variant="outline" class="border-red-500/50 bg-red-500/10 text-red-700 hover:bg-red-500/20 hover:text-red-800 dark:border-red-400/50 dark:text-red-400 dark:hover:text-red-300" :aria-label="`Remove ${labels[id]}`" @click="remove(id)"><Trash2 class="size-4" aria-hidden="true" />Remove block</Button>
             </div>

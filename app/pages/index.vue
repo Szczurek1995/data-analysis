@@ -25,7 +25,7 @@
                     </template>
                     <div class="grid gap-4">
                         <p v-if="!historyMode" class="text-sm">
-                            Download all activities since the last sync. The first sync downloads your entire
+                            Download new activities and refresh the 30 days before your latest saved activity. The first sync downloads your entire
                             available history.
                         </p>
                         <div v-else class="grid gap-3">

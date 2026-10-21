@@ -1,6 +1,6 @@
 import type { ActivityModel, AnalysisEntry } from "~/utils/types/types";
 import type { AnalysisOperation } from "~/utils/pending-analysis";
-import type { TrainingPreferences } from "./firestore.client";
+import type { TrainingPreferences } from "#shared/types/domain";
 import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
 import type { InterfacePreferences, PreferencePatch } from '~/utils/interface-preferences';
 
@@ -18,6 +18,7 @@ export default defineNuxtPlugin(() => {
     ready: ref(false),
     error: ref(""),
     analyses: ref<AnalysisEntry[]>([]),
+    analysesHasMore: ref(false), analysesLoading: ref(false), analysesError: ref(''), loadMoreAnalyses: async () => {},
     lastSync: ref<string | null>(null),
     preferences: ref<TrainingPreferences | null>(null),
     migrationAvailable: ref(false),

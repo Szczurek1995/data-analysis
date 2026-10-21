@@ -60,6 +60,7 @@ beforeEach(() => {
   vi.stubGlobal("readBody", () => mocks.body);
   vi.stubGlobal("createError", (value: object) => Object.assign(new Error("Request failed"), value));
   vi.stubGlobal("useRuntimeConfig", () => ({ googleApiKey: "test-key" }));
+  vi.stubGlobal('setHeader', vi.fn());
 });
 
 async function handler() {
@@ -67,6 +68,12 @@ async function handler() {
 }
 
 describe("Analysis endpoint", () => {
+  it('exposes the remaining quota cooldown without calling the provider', async () => {
+    mocks.quota.mockRejectedValueOnce(Object.assign(new Error('Rate limited'), { statusCode: 429, data: { retryAfterSeconds: 123 } }));
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 429, data: { retryAfterSeconds: 123 } });
+    expect(setHeader).toHaveBeenCalledWith({}, 'Retry-After', 123);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
   it("requires a verified Strava user before processing a request", async () => {
     mocks.user.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { statusCode: 401 }));
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 401 });

@@ -22,7 +22,7 @@
     </div>
     </Teleport>
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-xs text-muted-foreground">{{ data.monthly ? 'Grouped by month' : 'Weeks start on Monday · current week is partial' }}</p>
+      <p class="text-xs text-muted-foreground">{{ period === 'all' ? 'Grouped by month' : 'Weeks start on Monday · current week is partial' }}</p>
       <div class="flex items-center gap-2">
         <Button variant="outline" size="sm" :disabled="!prefs.canEdit.value" @click="customizeOpen = true">Customize view</Button>
         <PreferenceResetButton scope="layout" />
@@ -37,7 +37,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -45,9 +45,9 @@ import DashboardGrid from './custom/DashboardGrid.vue';
 import DashboardEditor from './custom/DashboardEditor.vue';
 import PreferenceResetButton from './PreferenceResetButton.vue';
 import { useAppStore } from '~/utils/stores/app';
-import { activityType, buildActivityChartData, type ChartPeriod } from '~/utils/activity-charts';
+import { activityType, type ChartPeriod } from '~/utils/activity-charts';
 import { chartDashboardBlocks } from '~/utils/interface-preferences';
-const props = defineProps<{ active: boolean }>();
+defineProps<{ active: boolean }>();
 const { activities } = storeToRefs(useAppStore());
 const prefs = useInterfacePreferences();
 const customizeOpen = ref(false);
@@ -58,8 +58,5 @@ const typeId = useId();
 const periodId = useId();
 const colorMode = useColorMode();
 const dark = computed(() => colorMode.value === 'dark');
-const now = ref(new Date());
-watch(() => props.active, active => { if (active) now.value = new Date(); });
 const availableTypes = computed(() => [...new Set(activities.value.map(activityType))].sort());
-const data = computed(() => buildActivityChartData(activities.value, period.value, selectedType.value, now.value));
 </script>

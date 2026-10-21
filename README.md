@@ -110,3 +110,11 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 ## Licencja
 
 Projekt jest prywatny.
+
+## Wdrożone usprawnienia
+
+Synchronizacja odświeża również 30 dni przed ostatnią zapisaną aktywnością; starsze zmiany wymagają ręcznego odświeżenia historii. Historia analiz ładuje się po 20 wpisów, a zaznaczanie zbiorcze obejmuje wyłącznie wczytane analizy. Aktywności nadal są pobierane w całości dla kompletnych podsumowań. Wywołania AI mają timeout 60 sekund; limit prób zwraca czas ponowienia i nadal obejmuje awarie dostawcy.
+
+Testy przeglądarkowe: zainstaluj Chromium poleceniem `npx playwright install chromium`, potem uruchom `npm run test:e2e`. Testy używają lokalnych emulatorów demo i portu 3100 z konfiguracją `tests/e2e/fixture.env`, bez prywatnego .env.
+
+Plan i osobne raporty wykonania: [docs/improvements/PLAN.md](docs/improvements/PLAN.md).

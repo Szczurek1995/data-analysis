@@ -9,7 +9,7 @@ export async function consumeAnalysisQuota(db: Firestore, uid: string, now = Dat
     if (!current || current.resetAt <= now) {
       transaction.set(reference, { count: 1, resetAt: now + 600_000 });
     } else {
-      if (current.count >= 5) throw createError({ statusCode: 429, statusMessage: "Analysis rate limit exceeded. Please try again later." });
+      if (current.count >= 5) throw createError({ statusCode: 429, statusMessage: "Analysis rate limit exceeded. Please try again later.", data: { retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) } });
       transaction.update(reference, { count: current.count + 1 });
     }
   });

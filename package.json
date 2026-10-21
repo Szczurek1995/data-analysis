@@ -20,7 +20,8 @@
     "test": "vitest --run",
     "test:watch": "vitest",
     "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-data-analysis \"playwright test\""
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -54,15 +55,16 @@
     "@nuxt/eslint-config": "^1.4.0",
     "@nuxtjs/color-mode": "^4.0.0",
     "@nuxtjs/tailwindcss": "^6.14.0",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^24.10.1",
+    "@vitejs/plugin-vue": "^6.0.2",
     "eslint": "^9.27.0",
     "firebase-tools": "^15.33.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.6",
     "typescript": "~5.9.3",
     "vitest": "^3.2.1",
-    "vue-tsc": "~3.1.0",
-    "@vitejs/plugin-vue": "^6.0.2"
+    "vue-tsc": "~3.1.0"
   }
 }

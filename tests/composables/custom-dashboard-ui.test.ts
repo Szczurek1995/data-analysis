@@ -358,11 +358,16 @@ describe('Custom dashboard editing', () => {
     mountEditor(); await settle();
     const column = [...document.querySelectorAll('fieldset label')].find(label => label.textContent?.trim() === 'Pace')!.querySelector<HTMLInputElement>('input')!;
     column.click();
-    const size = document.querySelector<HTMLSelectElement>('select')!;
+    const width = document.querySelector<HTMLSelectElement>('[aria-label="Block width"]')!;
+    expect([...width.options].map(option => option.textContent)).toEqual(['1/2', 'Full']);
+    expect(width.value).toBe('2');
+    width.value = '1'; width.dispatchEvent(new Event('change', { bubbles: true }));
+    const size = document.querySelector<HTMLSelectElement>('[aria-label="Rows per page"]')!;
     size.value = '50'; size.dispatchEvent(new Event('change', { bubbles: true }));
     button('Save').click(); await settle();
     expect(prefs.state.value.custom.blocks[0]!.columns).not.toContain('pace');
     expect(prefs.state.value.custom.blocks[0]!.pageSize).toBe('50');
+    expect(prefs.state.value.custom.blocks[0]!.width).toBe(1);
     expect(prefs.state.value.table.pageSize).toBe('20');
     expect(prefs.state.value.table.columns).toContain('pace');
   });
