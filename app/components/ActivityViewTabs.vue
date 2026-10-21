@@ -83,16 +83,32 @@ onScopeDispose(() => { clearTimeout(clickTimer); });
 </script>
 
 <template>
-  <div ref="group" class="ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-muted p-1 xl:w-96" role="group" aria-label="Activity views" @click.capture="click">
-    <Button v-for="view in views" :key="view.id" as-child :variant="activeView === view.id ? 'default' : 'ghost'" size="sm" class="h-9 w-9 touch-pan-y select-none px-0 sm:h-8 sm:w-auto sm:px-3 xl:flex-1" :class="{ 'cursor-pointer': !draggedId, 'cursor-grabbing': !!draggedId, 'opacity-60': draggedId === view.id, 'ring-2 ring-ring': targetId === view.id }">
+  <div ref="group" class="activity-view-tabs ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-muted p-1 xl:w-96" role="group" aria-label="Activity views" @click.capture="click">
+    <Button v-for="view in views" :key="view.id" as-child :variant="activeView === view.id ? 'default' : 'ghost'" size="sm" class="h-12 min-w-0 flex-1 touch-pan-y select-none flex-col gap-1 px-1 text-[11px] sm:h-8 sm:w-auto sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm xl:flex-1" :class="{ 'cursor-pointer': !draggedId, 'cursor-grabbing': !!draggedId, 'opacity-60': draggedId === view.id, 'ring-2 ring-ring': targetId === view.id }">
       <NuxtLink
         :to="activityViewPaths[view.id]" :data-activity-tab="view.id" :aria-label="view.label + ' view'" :aria-controls="'activity-' + view.id" :aria-current="activeView === view.id ? 'page' : undefined"
         :aria-describedby="instructionsId" :title="view.label + ' — drag to reorder'" :draggable="false"
         @pointerdown="start($event, view.id)" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @dragstart.prevent @keydown="keydown($event, view.id)">
-        <Icon :icon="view.icon" aria-hidden="true" /><span class="hidden sm:inline">{{ view.label }}</span>
+        <Icon :icon="view.icon" aria-hidden="true" /><span>{{ view.label }}</span>
       </NuxtLink>
     </Button>
     <span :id="instructionsId" class="sr-only">Click to open a view. Drag to reorder, or press Alt + Shift + Left or Right arrow. Escape cancels dragging.</span>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
+
+<style scoped>
+@media (width < 640px) {
+  .activity-view-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    width: 100%;
+    border-top: 1px solid hsl(var(--border));
+    border-radius: 0;
+    background: hsl(var(--card));
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.08);
+  }
+}
+</style>

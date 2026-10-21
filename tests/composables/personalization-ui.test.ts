@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, nextTick, provide, ref, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import PreferenceReorderList from '../../app/components/PreferenceReorderList.vue';
-import ChartLayoutEditor from '../../app/components/ChartLayoutEditor.vue';
+
 import SavedActivityViews from '../../app/components/SavedActivityViews.vue';
 import PersonalizationSettings from '../../app/components/PersonalizationSettings.vue';
 import ChartSummaries from '../../app/components/charts/ChartSummaries.vue';
-import ChartWidthToggle from '../../app/components/charts/ChartWidthToggle.vue';
-import ChartDragHandle from '../../app/components/charts/ChartDragHandle.vue';
+
+
+
 import PreferenceResetButton from '../../app/components/PreferenceResetButton.vue';
 import SettingsPage from '../../app/pages/settings.vue';
-import { chartReorderingKey, useChartReordering } from '../../app/composables/useChartReordering';
-import { applyPreferencePatch, defaultChartLayout, normalizeInterfacePreferences } from '../../app/utils/interface-preferences';
+
+import { applyPreferencePatch, chartDashboardBlocks, defaultChartLayout, normalizeInterfacePreferences } from '../../app/utils/interface-preferences';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
 
 let app: App | undefined;
@@ -41,21 +42,6 @@ function mount(component: Parameters<typeof h>[0], props: Record<string, unknown
   app.component('PreferenceReorderList', PreferenceReorderList);
   app.component('InterfacePreferencesStatus', defineComponent({ setup: () => () => h('div') }));
   app.mount(container);
-}
-function mountChartGrid(prefs: ReturnType<typeof preferences>['prefs']) {
-  app = createApp(defineComponent({ setup() {
-    const reorder = useChartReordering();
-    provide(chartReorderingKey, reorder);
-    return () => h('div', { ref: reorder.grid }, prefs.state.value.layout.charts.order
-      .filter(id => !prefs.state.value.layout.charts.hidden.includes(id))
-      .map(id => h('section', { key: id, 'data-chart-id': id }, [h(ChartDragHandle, { chartId: id, title: id })])));
-  } }));
-  app.mount(container);
-}
-function dragEvent(handle: HTMLButtonElement, name: string) {
-  const event = new Event(name, { bubbles: true });
-  Object.assign(event, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 20, clientY: 80 });
-  handle.dispatchEvent(event);
 }
 describe('Personalization interactions', () => {
   it('separates configuration from personalization without discarding a personalization draft', async () => {
@@ -106,48 +92,6 @@ describe('Personalization interactions', () => {
       }
     }
   });
-  it.each(['pointer', 'keyboard'])('reorders chart headers with %s while preserving hidden tiles and widths', async method => {
-    const { prefs, save } = preferences();
-    prefs.update({ 'layout.charts': { order: ['distance', 'time', 'types'], hidden: ['time'], fullWidth: ['distance'] } }, true); await settle();
-    save.mockClear();
-    mountChartGrid(prefs); await settle();
-    const handle = button('Reorder distance'); handle.focus();
-    if (method === 'pointer') {
-      handle.setPointerCapture = vi.fn();
-      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.querySelector('[data-chart-id="types"]') });
-      dragEvent(handle, 'pointerdown'); dragEvent(handle, 'pointermove'); dragEvent(handle, 'pointerup');
-    } else handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    await settle();
-    expect(prefs.state.value.layout.charts).toEqual({ order: ['types', 'time', 'distance'], hidden: ['time'], fullWidth: ['distance'] });
-    expect(save).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(handle);
-    expect([...container.querySelectorAll('[data-chart-id]')].map(tile => tile.getAttribute('data-chart-id'))).toEqual(['types', 'distance']);
-  });
-  it('does not reorder charts after a cancelled drag or a drop outside the grid', async () => {
-    const { prefs, save } = preferences();
-    mountChartGrid(prefs); await settle();
-    const handle = button('Reorder distance'); handle.setPointerCapture = vi.fn();
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.querySelector('[data-chart-id="types"]') });
-    dragEvent(handle, 'pointerdown'); dragEvent(handle, 'pointermove'); dragEvent(handle, 'pointercancel'); dragEvent(handle, 'pointerup'); await settle();
-    expect(prefs.state.value.layout.charts.order).toEqual(['distance', 'time', 'types']);
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => document.body });
-    dragEvent(handle, 'pointerdown'); dragEvent(handle, 'pointermove'); dragEvent(handle, 'pointerup'); await settle();
-    expect(prefs.state.value.layout.charts.order).toEqual(['distance', 'time', 'types']);
-    expect(save).not.toHaveBeenCalled();
-  });
-  it.each([['distance', 'Distance over time'], ['time', 'Training time'], ['types', 'Activity types']])('toggles %s width from the header while preserving the other layout settings', async (chartId, title) => {
-    const { prefs, save } = preferences();
-    prefs.update({ 'layout.charts': { order: ['time', 'types', 'distance'], hidden: ['time'], fullWidth: [] } }, true); await settle();
-    save.mockClear();
-    mount(ChartWidthToggle, { chartId, title }); await settle();
-    button(`Expand ${title} to two columns`).click(); await settle();
-    expect(prefs.state.value.layout.charts).toEqual({ order: ['time', 'types', 'distance'], hidden: ['time'], fullWidth: [chartId] });
-    expect(save).toHaveBeenCalledOnce();
-    expect(button(`Reduce ${title} to one column`).getAttribute('aria-pressed')).toBe('true');
-    button(`Reduce ${title} to one column`).click(); await settle();
-    expect(prefs.state.value.layout.charts.fullWidth).toEqual([]);
-    expect(button(`Expand ${title} to two columns`).getAttribute('aria-pressed')).toBe('false');
-  });
   it.each([false, true])('keeps the main metrics and their order in summaries (compact: %s)', async compact => {
     mount(ChartSummaries, { compact, items: [
       { label: 'Training time', value: '02:16:07', icon: 'radix-icons:clock' },
@@ -163,6 +107,7 @@ describe('Personalization interactions', () => {
   it('restores the default layout when applying a chart filter without a linked layout', async () => {
     const { prefs } = preferences();
     prefs.update({
+      'layout.blocks': chartDashboardBlocks(defaultChartLayout()).slice(0, 1),
       'presets.legacy': { name: 'IceSkate - All history', view: 'charts', charts: { type: 'IceSkate', period: 'all' }, layout: defaultChartLayout() },
       'layout.summaries': { order: ['time', 'distance', 'activities'], hidden: ['activities'] },
       'layout.charts': { order: ['time', 'types', 'distance'], hidden: ['types'], fullWidth: ['time'] },
@@ -282,33 +227,6 @@ describe('Personalization interactions', () => {
     point('pointerdown'); point('pointermove'); point('pointerup'); await settle();
     expect(order.value).toEqual(['calendar', 'charts', 'table']);
   });
-  it('keeps layout edits as a draft until Save and restores defaults without immediate writes', async () => {
-    const { prefs, save } = preferences();
-    const open = ref(false);
-    app = createApp(defineComponent({ setup: () => () => h(ChartLayoutEditor, { open: open.value, 'onUpdate:open': value => { open.value = value; } }) }));
-    app.component('PreferenceReorderList', PreferenceReorderList); app.mount(container);
-    open.value = true; await settle();
-    (document.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
-    (document.querySelector('input[aria-label="Compact summaries"]') as HTMLInputElement).click();
-    button('Move Activities down').click(); await settle();
-    expect(prefs.state.value.layout).toEqual(defaultChartLayout());
-    button('Cancel').click(); await settle();
-    expect(save).not.toHaveBeenCalled();
-    open.value = true; await settle();
-    (document.querySelector('input[type="checkbox"]') as HTMLInputElement).click(); await settle();
-    (document.querySelector('input[aria-label="Compact summaries"]') as HTMLInputElement).click(); await settle();
-    (document.querySelector('input[aria-label="Full width: Distance over time"]') as HTMLInputElement).click(); await settle();
-    expect(prefs.state.value.layout.charts.fullWidth).toEqual([]);
-    button('Save').click(); await settle();
-    expect(prefs.state.value.layout.summaries.hidden).toEqual(['activities']);
-    expect(prefs.state.value.layout.summaries.compact).toBe(true);
-    expect(prefs.state.value.layout.charts.fullWidth).toEqual(['distance']);
-    open.value = true; await settle();
-    button('Restore default layout').click(); await settle();
-    expect(prefs.state.value.layout.summaries.hidden).toEqual(['activities']);
-    button('Save').click(); await settle();
-    expect(prefs.state.value.layout).toEqual(defaultChartLayout());
-  });
   it('creates, applies, marks modified, renames, overwrites and deletes a saved table view', async () => {
     const { prefs } = preferences();
     const applied = vi.fn();
@@ -353,6 +271,9 @@ describe('Personalization interactions', () => {
     const { prefs } = preferences();
     prefs.update({ 'charts.type': 'Run', 'charts.period': 4, 'layout.summaries': { ...defaultChartLayout().summaries, compact: true }, 'layout.charts': { order: ['types', 'distance', 'time'], hidden: ['time'], fullWidth: ['distance'] } }, true);
     await settle();
+    const original = chartDashboardBlocks(prefs.state.value.layout);
+    const mixed = [original.at(-1)!, ...original.slice(0, -1)];
+    prefs.update({ 'layout.blocks': mixed }, true); await settle();
     mount(SavedActivityViews, { view: 'charts' });
     button('Saved filters').click(); await settle();
     (document.querySelector('input[aria-label="Include chart layout"]') as HTMLInputElement).click(); await settle();
@@ -362,9 +283,11 @@ describe('Personalization interactions', () => {
     const id = Object.keys(prefs.state.value.presets)[0]!;
     expect(prefs.state.value.presets[id]).toMatchObject({ charts: { type: 'Run', period: 4 }, layout: { charts: { order: ['types', 'distance', 'time'], hidden: ['time'] } } });
     prefs.update({ 'charts.period': 52, 'layout.summaries': defaultChartLayout().summaries, 'layout.charts': defaultChartLayout().charts }, true); await settle();
-    expect(prefs.state.value.presets[id]).toMatchObject({ charts: { period: 4 } });
+    expect(prefs.state.value.presets[id]).toMatchObject({ charts: { period: 4 }, layout: { blocks: mixed } });
+    prefs.update({ 'layout.blocks': [] }, true); await settle();
     button('Apply').click(); await settle();
     expect(prefs.state.value.charts.period).toBe(4);
+    expect(prefs.state.value.layout.blocks).toEqual(mixed);
     expect(prefs.state.value.layout.charts.hidden).toEqual(['time']);
     expect(prefs.state.value.layout.charts.fullWidth).toEqual(['distance']);
     expect(prefs.state.value.layout.summaries.compact).toBe(true);

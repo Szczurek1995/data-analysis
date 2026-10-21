@@ -8,6 +8,7 @@ export const BLOCK_LABELS = {
   table: 'Activity table', calendar: 'Activity calendar',
 } as const;
 export type BlockKind = keyof typeof BLOCK_LABELS;
+export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types'];
 export interface DashboardFilters { type: string; period: ChartPeriod }
 export interface DashboardBlock {
   id: string; kind: BlockKind; title: string; width: 1 | 2; inheritFilters: boolean;

@@ -1,6 +1,6 @@
 import type { ActivityView } from '../../shared/utils/activity-views';
 import type { ChartPeriod } from './activity-charts';
-import { normalizeCustomDashboard, type CustomDashboard } from './custom-dashboard';
+import { CHART_BLOCK_KINDS, normalizeCustomDashboard, type CustomDashboard, type DashboardBlock } from './custom-dashboard';
 import { ColumnsHrLabels, type ColumnsHr, type TableColumnsHr } from './types/types';
 
 export const TAB_IDS = ['table', 'calendar', 'charts', 'custom'] as const;
@@ -8,7 +8,7 @@ export const SUMMARY_IDS = ['activities', 'distance', 'time'] as const;
 export const CHART_IDS = ['distance', 'time', 'types'] as const;
 export const EDITABLE_COLUMNS = ['date', 'type', 'distance', 'time', 'pace', 'avg_max_hr', 'elev_gain'] as const;
 export interface TileGroup { order: string[]; hidden: string[] }
-export interface ChartLayout { summaries: TileGroup & { compact: boolean }; charts: TileGroup & { fullWidth: string[] } }
+export interface ChartLayout { blocks?: DashboardBlock[]; summaries: TileGroup & { compact: boolean }; charts: TileGroup & { fullWidth: string[] } }
 export interface TablePreferences { type: string; columns: string[]; pageSize: string }
 export interface ChartPreferences { type: string; period: ChartPeriod }
 export type SavedActivityView = { name: string } & (
@@ -45,7 +45,7 @@ function chartPreferences(value: unknown): ChartPreferences {
 function chartLayout(value: unknown): ChartLayout {
   const data = record(value);
   const group = (value: unknown, allowed: readonly string[]): TileGroup => ({ order: order(record(value).order, allowed), hidden: ids(record(value).hidden, allowed) });
-  return { summaries: { ...group(data.summaries, SUMMARY_IDS), compact: record(data.summaries).compact === true }, charts: { ...group(data.charts, CHART_IDS), fullWidth: ids(record(data.charts).fullWidth, CHART_IDS) } };
+  return { ...(Array.isArray(data.blocks) ? { blocks: normalizeCustomDashboard({ blocks: data.blocks }).blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind)) } : {}), summaries: { ...group(data.summaries, SUMMARY_IDS), compact: record(data.summaries).compact === true }, charts: { ...group(data.charts, CHART_IDS), fullWidth: ids(record(data.charts).fullWidth, CHART_IDS) } };
 }
 export function normalizeInterfacePreferences(value: unknown): InterfacePreferences {
   const data = record(value), tabs = record(data.tabs);
@@ -61,13 +61,13 @@ export function normalizeInterfacePreferences(value: unknown): InterfacePreferen
 }
 export function preferenceResetPatch(scope: PreferenceResetScope): PreferencePatch {
   const defaults = normalizeInterfacePreferences(null);
-  if (scope === 'layout') return { 'layout.summaries': defaults.layout.summaries, 'layout.charts': defaults.layout.charts };
+  if (scope === 'layout') return { 'layout.summaries': defaults.layout.summaries, 'layout.charts': defaults.layout.charts, 'layout.blocks': null };
   if (scope === 'table') return { 'table.type': defaults.table.type, 'table.columns': defaults.table.columns };
   return { 'charts.type': defaults.charts.type, 'charts.period': defaults.charts.period };
 }
 export function hasCustomPreferences(value: InterfacePreferences, scope: PreferenceResetScope): boolean {
   const defaults = normalizeInterfacePreferences(null);
-  if (scope === 'layout') return JSON.stringify(value.layout) !== JSON.stringify(defaults.layout);
+  if (scope === 'layout') return JSON.stringify(chartDashboardBlocks(value.layout)) !== JSON.stringify(chartDashboardBlocks(defaults.layout));
   if (scope === 'table') return value.table.type !== defaults.table.type || defaults.table.columns.some(id => !value.table.columns.includes(id));
   return JSON.stringify(value.charts) !== JSON.stringify(defaults.charts);
 }
@@ -79,7 +79,7 @@ export function applyPreferencePatch(value: unknown, patch: PreferencePatch): In
     if (section === 'presets' && key && /^[\w-]+$/.test(key) && !['__proto__', 'prototype', 'constructor'].includes(key) && path === `presets.${key}`) {
       if (raw === null) next.presets = Object.fromEntries(Object.entries(next.presets).filter(([id]) => id !== key));
       else next.presets[key] = raw as SavedActivityView;
-    } else if (['tabs.defaultView', 'tabs.order', 'table.type', 'table.columns', 'table.pageSize', 'charts.type', 'charts.period', 'layout.summaries', 'layout.charts', 'custom.filters', 'custom.blocks'].includes(path)) {
+    } else if (['tabs.defaultView', 'tabs.order', 'table.type', 'table.columns', 'table.pageSize', 'charts.type', 'charts.period', 'layout.summaries', 'layout.charts', 'layout.blocks', 'custom.filters', 'custom.blocks'].includes(path)) {
       (next[section as 'tabs' | 'table' | 'charts' | 'layout' | 'custom'] as unknown as Record<string, unknown>)[key!] = raw;
     }
   }
@@ -93,8 +93,19 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next;
 }
 export function visibleTiles(group: TileGroup): string[] { return group.order.filter(id => !group.hidden.includes(id)); }
-export function chartTileLayout(group: ChartLayout['charts']): Array<{ id: string; fullWidth: boolean }> {
-  return visibleTiles(group).map(id => ({ id, fullWidth: group.fullWidth.includes(id) }));
+/** Upgrade the previous separate summary/chart layout without changing stored custom dashboards. */
+export function chartDashboardBlocks(layout: ChartLayout): DashboardBlock[] {
+  if (layout.blocks) return layout.blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind));
+  return normalizeCustomDashboard({ blocks: [
+    ...visibleTiles(layout.summaries).map(id => ({
+      id: 'summary-' + id, kind: id === 'activities' ? 'count' : id,
+      compact: layout.summaries.compact, summaryWidth: 1,
+    })),
+    ...visibleTiles(layout.charts).map(id => ({
+      id: 'chart-' + id, kind: id === 'distance' ? 'distanceChart' : id === 'time' ? 'timeChart' : 'types',
+      title: id === 'time' ? 'Training time' : '', width: layout.charts.fullWidth.includes(id) ? 2 : 1,
+    })),
+  ] }).blocks;
 }
 export function suggestSavedViewName(value: SavedActivityView): string {
   const type = value.view === 'table' ? value.table.type : value.charts.type;

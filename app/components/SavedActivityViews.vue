@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-vue-next';
 import PreferenceResetButton from './PreferenceResetButton.vue';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { defaultChartLayout, suggestSavedViewName, type SavedActivityView } from '~/utils/interface-preferences';
+import { defaultChartLayout, chartDashboardBlocks, suggestSavedViewName, type SavedActivityView } from '~/utils/interface-preferences';
 const props = defineProps<{ view: 'table' | 'charts'; quickTarget?: string }>();
 const emit = defineEmits<{ applied: [] }>();
 const prefs = useInterfacePreferences();
@@ -25,7 +25,7 @@ const suggestedName = computed(() => suggestSavedViewName(current.value));
 function matches(item: SavedActivityView) {
   if (item.view === 'table') return JSON.stringify(item.table) === JSON.stringify(prefs.state.value.table);
   return JSON.stringify(item.charts) === JSON.stringify(prefs.state.value.charts)
-    && JSON.stringify(item.includeLayout ? item.layout : defaultChartLayout()) === JSON.stringify(prefs.state.value.layout);
+    && JSON.stringify(chartDashboardBlocks(item.includeLayout ? item.layout : defaultChartLayout())) === JSON.stringify(chartDashboardBlocks(prefs.state.value.layout));
 }
 const modified = computed(() => chosen.value && !matches(chosen.value));
 const busy = computed(() => prefs.saving.value || (prefs.dirty.value && !prefs.error.value));
@@ -55,7 +55,7 @@ function apply(id: string) {
   else {
     const layout = item.includeLayout ? item.layout : defaultChartLayout();
     prefs.update({ 'charts.type': item.charts.type, 'charts.period': item.charts.period,
-      'layout.summaries': layout.summaries, 'layout.charts': layout.charts,
+      'layout.summaries': layout.summaries, 'layout.charts': layout.charts, 'layout.blocks': layout.blocks ?? null,
     }, true);
   }
   emit('applied');

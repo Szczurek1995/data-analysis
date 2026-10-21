@@ -1,29 +1,35 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { defaultChartLayout, chartDashboardBlocks } from '~/utils/interface-preferences';
 import { Trash2 } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ColumnsHrLabels, type ColumnsHr } from '~/utils/types/types';
-import { BLOCK_LABELS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/custom-dashboard';
+import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/custom-dashboard';
 import PreferenceReorderList from '../PreferenceReorderList.vue';
 import DashboardFilters from './DashboardFilters.vue';
 const open = defineModel<boolean>('open', { required: true });
-defineProps<{ types: string[] }>();
+const props = withDefaults(defineProps<{ types: string[]; scope?: 'custom' | 'charts' }>(), { scope: 'custom' });
 const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 const prefs = useInterfacePreferences();
 const draft = ref(normalizeCustomDashboard(null));
+const filters = computed(() => props.scope === 'charts' ? prefs.state.value.charts : prefs.state.value.custom.filters);
+const editorTitle = computed(() => props.scope === 'charts' ? 'Customize view' : 'Edit dashboard');
+const availableKinds = computed(() => (Object.keys(BLOCK_LABELS) as BlockKind[]).filter(kind => props.scope !== 'charts' || CHART_BLOCK_KINDS.includes(kind)));
 const kind = ref<BlockKind>('count');
+watch(availableKinds, kinds => { if (!kinds.includes(kind.value)) kind.value = 'count'; });
 const editorList = ref<HTMLElement>();
 const order = computed(() => draft.value.blocks.map(block => block.id));
 const labels = computed(() => Object.fromEntries(draft.value.blocks.map((block, index) => [block.id, `${index + 1}. ${block.title || BLOCK_LABELS[block.kind]}`])));
 const byId = computed(() => Object.fromEntries(draft.value.blocks.map(block => [block.id, block])));
-watch(open, value => { if (value) draft.value = normalizeCustomDashboard(JSON.parse(JSON.stringify(prefs.state.value.custom))); });
+watch(open, value => { if (value) draft.value = normalizeCustomDashboard(JSON.parse(JSON.stringify(props.scope === 'charts' ? { filters: filters.value, blocks: chartDashboardBlocks(prefs.state.value.layout) } : prefs.state.value.custom))); });
 watch(prefs.canEdit, value => { if (!value) { open.value = false; draft.value = normalizeCustomDashboard(null); } });
 watch(prefs.accountId, () => { open.value = false; draft.value = normalizeCustomDashboard(null); }, { flush: 'sync' });
 function reorder(ids: string[]) { draft.value.blocks = ids.map(id => byId.value[id]!); }
 async function add() {
-  const block = createDashboardBlock(kind.value, prefs.state.value.custom.filters);
+  if (!prefs.canEdit.value || !availableKinds.value.includes(kind.value)) return;
+  const block = createDashboardBlock(kind.value, filters.value);
   draft.value.blocks.push(block);
   await nextTick();
   editorList.value?.querySelector<HTMLInputElement>(`[data-reorder-id="${block.id}"] input[type="text"]`)?.focus();
@@ -38,17 +44,17 @@ async function remove(id: string) {
 }
 function save() {
   if (!prefs.canEdit.value) return;
-  prefs.update({ 'custom.blocks': draft.value.blocks }, true);
+  prefs.update({ [props.scope === 'charts' ? 'layout.blocks' : 'custom.blocks']: draft.value.blocks }, true);
   open.value = false;
 }
 </script>
 <template>
   <Dialog v-model:open="open">
     <DialogContent size="lg" @close-auto-focus="emit('closeAutoFocus', $event)">
-      <template #header><DialogHeader><DialogTitle>Edit dashboard</DialogTitle><DialogDescription>Add blocks, arrange them and choose their filters. Save to apply your changes.</DialogDescription></DialogHeader></template>
+      <template #header><DialogHeader><DialogTitle>{{ editorTitle }}</DialogTitle><DialogDescription>Add blocks, arrange them and choose their filters. Save to apply your changes.</DialogDescription></DialogHeader></template>
       <div ref="editorList" class="space-y-4">
         <div class="flex flex-wrap items-center gap-2">
-          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="(label, value) in BLOCK_LABELS" :key="value" :value="value">{{ label }}</SelectItem></SelectContent></Select>
+          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select>
           <Button data-add-block type="button" :disabled="!prefs.canEdit.value" @click="add">Add block</Button>
         </div>
         <PreferenceReorderList :model-value="order" :labels="labels" :disabled="!prefs.canEdit.value" label="Dashboard blocks" @update:model-value="reorder">
@@ -69,12 +75,12 @@ function save() {
           </template>
         </PreferenceReorderList>
         <div v-if="order.length" class="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type at end of list"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="(label, value) in BLOCK_LABELS" :key="value" :value="value">{{ label }}</SelectItem></SelectContent></Select>
+          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type at end of list"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select>
           <Button data-add-block="bottom" type="button" :disabled="!prefs.canEdit.value" @click="add">Add block</Button>
         </div>
         <p v-if="!order.length" class="text-sm text-muted-foreground">Your dashboard is empty. Add a block to get started.</p>
       </div>
-      <template #footer><Button type="button" variant="outline" @click="open = false">Cancel</Button><Button type="button" :disabled="!prefs.canEdit.value" @click="save">Save</Button></template>
+      <template #footer><Button v-if="scope === 'charts'" type="button" variant="ghost" @click="draft.blocks = chartDashboardBlocks(defaultChartLayout())">Restore default layout</Button><Button type="button" variant="outline" @click="open = false">Cancel</Button><Button type="button" :disabled="!prefs.canEdit.value" @click="save">Save</Button></template>
     </DialogContent>
   </Dialog>
 </template>

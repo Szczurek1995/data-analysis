@@ -5,9 +5,10 @@ import { createPinia, defineStore, setActivePinia, storeToRefs } from 'pinia';
 import DashboardEditor from '../../app/components/custom/DashboardEditor.vue';
 import DashboardBlock from '../../app/components/custom/DashboardBlock.vue';
 import ActivitiesCustom from '../../app/components/ActivitiesCustom.vue';
+import ActivitiesChart from '../../app/components/ActivitiesChart.vue';
 import ActivityCalendarPanel from '../../app/components/ActivityCalendarPanel.vue';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
-import { applyPreferencePatch, normalizeInterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
+import { applyPreferencePatch, chartDashboardBlocks, normalizeInterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
 import { BLOCK_LABELS, createDashboardBlock, cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type BlockKind } from '../../app/utils/custom-dashboard';
 import type { ActivityModel } from '../../app/utils/types/types';
 
@@ -36,9 +37,9 @@ function button(label: string) {
   if (!result) throw new Error('Missing button: ' + label);
   return result;
 }
-function mountEditor() {
+function mountEditor(scope: 'custom' | 'charts' = 'custom') {
   const open = ref(false);
-  app = createApp(defineComponent({ setup: () => () => h(DashboardEditor, { open: open.value, types: ['Run', 'Ride'], 'onUpdate:open': value => { open.value = value; } }) }));
+  app = createApp(defineComponent({ setup: () => () => h(DashboardEditor, { scope, open: open.value, types: ['Run', 'Ride'], 'onUpdate:open': value => { open.value = value; } }) }));
   app.mount(host);
   open.value = true;
   return open;
@@ -171,6 +172,92 @@ describe('Direct dashboard layout controls', () => {
     expect([...host.querySelectorAll('[data-dashboard-block]')].map(element => element.getAttribute('data-dashboard-block'))).toEqual([a.id, b.id]);
     expect(blockElement(a.id).classList.contains('xl:col-span-6')).toBe(true);
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('Charts uses the Custom dashboard components', () => {
+  it.each(['Block type', 'Block type at end of list'])('offers only summaries and charts in %s, while Custom retains all block kinds', async label => {
+    const { prefs } = preferences();
+    prefs.update({ 'custom.blocks': [createDashboardBlock('count', filters)] }, true); await settle();
+    mountEditor('charts'); await settle();
+    const openOptions = async () => {
+      document.querySelector<HTMLElement>('[aria-label="' + label + '"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+      return [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim());
+    };
+    const chartOptions = await openOptions();
+    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types']);
+    app!.unmount(); app = undefined;
+    mountEditor('custom'); await settle();
+    const customOptions = await openOptions();
+    expect(customOptions).toContain('Activity table');
+    expect(customOptions).toContain('Activity calendar');
+  });
+
+  async function mountCharts() {
+    for (const id of ['chartFilters', 'chartSavedViews']) {
+      const target = document.createElement('div'); target.id = id; document.body.append(target);
+    }
+    app = createApp(ActivitiesChart, { active: false });
+    app.component('SavedActivityViews', { render: () => null });
+    app.mount(host); await settle();
+  }
+  it.each(['pointer', 'keyboard'])('moves a summary past chart blocks using %s, saves and restores the mixed order', async method => {
+    const { prefs, save, remote } = preferences();
+    await mountCharts();
+    const before = chartDashboardBlocks(prefs.state.value.layout);
+    const handle = blockElement('summary-activities').querySelector<HTMLButtonElement>('[aria-label="Reorder Activities"]')!;
+    handle.focus();
+    if (method === 'pointer') {
+      handle.setPointerCapture = vi.fn();
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement('chart-types') });
+      drag(handle, 'pointerdown'); drag(handle, 'pointermove'); drag(handle, 'pointerup');
+    } else {
+      for (let i = 0; i < 5; i++) { handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle(); }
+    }
+    await settle();
+    const expected = [...before.slice(1), before[0]!];
+    expect(prefs.state.value.layout.blocks).toEqual(expected);
+    expect([...host.querySelectorAll('[data-dashboard-block]')].map(el => el.getAttribute('data-dashboard-block'))).toEqual(expected.map(block => block.id));
+    expect(document.activeElement).toBe(handle);
+    expect(save.mock.calls.every(([patch]) => Object.keys(patch).join() === 'layout.blocks')).toBe(true);
+    expect(prefs.state.value.custom.blocks).toEqual([]);
+    save.mockClear();
+    remote.value = normalizeInterfacePreferences(JSON.parse(JSON.stringify(prefs.state.value))); await settle();
+    expect(prefs.state.value.layout.blocks).toEqual(expected);
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('changes one summary height and width independently and keeps Custom settings untouched', async () => {
+    const { prefs, save } = preferences();
+    const custom = createDashboardBlock('count', filters);
+    prefs.update({ 'custom.blocks': [custom], 'layout.summaries': { ...prefs.state.value.layout.summaries, compact: true } }, true); await settle();
+    save.mockClear(); await mountCharts();
+    const compact = blockElement('summary-distance').querySelector<HTMLButtonElement>('[data-compact-control]')!;
+    compact.focus(); compact.click(); await settle();
+    expect(chartDashboardBlocks(prefs.state.value.layout).find(block => block.id === 'summary-distance')!.compact).toBe(false);
+    expect(chartDashboardBlocks(prefs.state.value.layout).find(block => block.id === 'summary-time')!.compact).toBe(true);
+    expect(document.activeElement).toBe(blockElement('summary-distance').querySelector('[data-compact-control]'));
+    blockElement('summary-distance').querySelector<HTMLButtonElement>('[data-width-control]')!.click(); await settle();
+    expect(blockElement('summary-distance').classList.contains('xl:col-span-3')).toBe(true);
+    expect(prefs.state.value.custom.blocks).toEqual([custom]);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  it('uses the shared editor with a draft, saves mixed order and restores the default layout', async () => {
+    const { prefs, save } = preferences();
+    const open = mountEditor('charts'); await settle();
+    button('Move 1. Activities down').click(); await settle();
+    expect(prefs.state.value.layout.blocks).toBeUndefined();
+    button('Cancel').click(); await settle();
+    expect(save).not.toHaveBeenCalled();
+    open.value = true; await settle();
+    button('Move 1. Activities down').click(); await settle();
+    button('Save').click(); await settle();
+    expect(prefs.state.value.layout.blocks!.slice(0, 2).map(block => block.kind)).toEqual(['distance', 'count']);
+    expect(prefs.state.value.custom.blocks).toEqual([]);
+    open.value = true; await settle();
+    button('Restore default layout').click(); await settle();
+    expect(prefs.state.value.layout.blocks![0]!.kind).toBe('distance');
+    button('Save').click(); await settle();
+    expect(chartDashboardBlocks(prefs.state.value.layout).map(block => block.kind)).toEqual(['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types']);
   });
 });
 
