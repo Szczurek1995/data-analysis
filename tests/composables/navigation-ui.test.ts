@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from 'vue';
 import DefaultLayout from '../../app/layouts/Default.vue';
+import ResponsivePageActions from '../../app/components/ResponsivePageActions.vue';
 import type { ActivityView } from '../../shared/utils/activity-views';
 
 vi.mock('../../app/components/ModeToggle.vue', () => ({ default: { render: () => h('button', { 'aria-label': 'Toggle theme' }, 'Theme') } }));
@@ -21,8 +22,8 @@ const route = reactive({ path: '/activities/charts', fullPath: '/activities/char
 const media = new Map<string, { matches: boolean; listeners: Set<(event: { matches: boolean }) => void> }>();
 function resize(width: number) {
   viewport = width;
-  for (const item of media.values()) {
-    item.matches = viewport >= 1280;
+  for (const [query, item] of media) {
+    item.matches = query.includes('max-width') ? viewport < 640 : viewport >= 1280;
     item.listeners.forEach(listener => listener({ matches: item.matches }));
   }
 }
@@ -60,7 +61,7 @@ beforeEach(() => {
   vi.stubGlobal('useStrava', () => ({ logout: vi.fn().mockResolvedValue({ success: true }) }));
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('matchMedia', (query: string) => {
-    const item = { matches: viewport >= 1280, listeners: new Set<(event: { matches: boolean }) => void>() };
+    const item = { matches: query.includes('max-width') ? viewport < 640 : viewport >= 1280, listeners: new Set<(event: { matches: boolean }) => void>() };
     media.set(query, item);
     return { get matches() { return item.matches; }, media: query,
       addEventListener: (_name: string, callback: (event: { matches: boolean }) => void) => item.listeners.add(callback),
@@ -70,8 +71,8 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.append(host);
 });
 afterEach(() => { app?.unmount(); document.body.innerHTML = ''; vi.unstubAllGlobals(); });
-function mount() {
-  app = createApp(DefaultLayout);
+function mount(content?: () => ReturnType<typeof h>[]) {
+  app = createApp({ render: () => h(DefaultLayout, null, content ? { default: content } : undefined) });
   app.component('NuxtLink', defineComponent({ inheritAttrs: false, props: { to: String }, setup(props, { attrs, slots }) {
     return () => h('a', { ...attrs, href: props.to, onClick: (event: Event) => { event.preventDefault(); if (typeof attrs.onClick === 'function') attrs.onClick(event); } }, slots.default?.());
   } }));
@@ -79,6 +80,47 @@ function mount() {
   app.mount(host);
 }
 describe('Responsive navigation', () => {
+  it('keeps branding and copyright out of the mobile menu and places copyright in the page footer', async () => {
+    viewport = 485; mount(); await settle();
+    const footer = document.querySelector('footer')!;
+    expect(footer.textContent).toContain(`${new Date().getFullYear()} Data Analysis Application`);
+    expect(document.querySelector('[aria-label="Sidebar"] a[aria-label="Data Analysis Application"]')).not.toBeNull();
+    button('Open menu').click(); await settle();
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector('a[aria-label="Data Analysis Application"]')).toBeNull();
+    expect(dialog.querySelector('img')).toBeNull();
+    expect(dialog.textContent).not.toContain('©');
+    expect(dialog.querySelector('.app-dialog-footer')).toBeNull();
+    expect(dialog.textContent).toContain('Disconnect Strava account');
+    expect(footer.closest('[role="dialog"]')).toBeNull();
+    button('Close').click(); await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('places mobile page actions before the rightmost menu button and moves them back on desktop', async () => {
+    viewport = 572;
+    const sync = vi.fn(), refresh = vi.fn();
+    const visible = ref(true);
+    mount(() => [h('section', { 'data-page-toolbar': '' }, visible.value ? [h(ResponsivePageActions, null, { default: () => [
+      h('button', { type: 'button', 'aria-label': 'Sync new activities', onClick: sync }, 'Sync'),
+      h('button', { type: 'button', 'aria-label': 'Refresh older activities', onClick: refresh }, 'Refresh'),
+    ] })] : [])]); await settle();
+    const target = document.querySelector('#mobile-page-actions')!;
+    const syncButton = button('Sync new activities'), refreshButton = button('Refresh older activities');
+    expect([...target.querySelectorAll('button')]).toEqual([syncButton, refreshButton]);
+    expect(target.parentElement?.lastElementChild).toBe(button('Open menu'));
+    expect(document.querySelector('[data-page-toolbar]')?.querySelector('button')).toBeNull();
+    syncButton.click(); refreshButton.click();
+    expect(sync).toHaveBeenCalledOnce(); expect(refresh).toHaveBeenCalledOnce();
+    resize(1000); await settle();
+    expect(target.querySelector('button')).toBeNull();
+    expect([...document.querySelectorAll('[data-page-toolbar] button')]).toEqual([syncButton, refreshButton]);
+    resize(572); await settle();
+    expect([...target.querySelectorAll('button')]).toEqual([syncButton, refreshButton]);
+    visible.value = false; await settle();
+    expect(target.querySelector('button')).toBeNull();
+    button('Open menu').click(); await settle();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
   it('retains ordered activity links after collapsing and on medium screens', async () => {
     mount(); await settle();
     button('Collapse menu').click(); await settle();
@@ -194,7 +236,7 @@ describe('Responsive navigation', () => {
       link.getAttribute('aria-label') === 'Data Analysis Application'
       || link.getAttribute('aria-label') === 'Activities'
       || link.classList.contains('activity-nav-active'));
-    expect(activityLinks()).toHaveLength(4);
+    expect(activityLinks()).toHaveLength(5);
     expect(activityLinks().every(link => link.getAttribute('href') === '/activities/table')).toBe(true);
     for (const view of ['charts', 'calendar', 'custom'] as const) {
       preferences.value.tabs.defaultView = view; await settle();
@@ -210,7 +252,7 @@ describe('Responsive navigation', () => {
     button('Open menu').click(); await settle();
     const links = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a')]
       .filter(link => link.classList.contains('activity-nav-active') || link.getAttribute('aria-label') === 'Data Analysis Application');
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(1);
     expect(links.every(link => link.getAttribute('href') === '/activities/charts')).toBe(true);
   });
   it('starts expanded on desktop and shares collapse state with the content area', async () => {

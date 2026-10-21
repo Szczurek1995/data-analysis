@@ -1,8 +1,10 @@
 <template>
     <Dialog v-model:open="dialogOpen">
+        <ResponsivePageActions v-if="hasActivities">
         <DialogTrigger as-child>
-            <Button v-if="hasActivities" class="absolute top-3 right-3 z-10 w-9 px-0 sm:static sm:z-auto sm:w-auto sm:px-4" type="button" aria-label="Generate analysis" title="Generate analysis"><Icon icon="radix-icons:magic-wand" aria-hidden="true" /><span class="hidden sm:inline">Generate analysis</span></Button>
+            <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" aria-label="Generate analysis" title="Generate analysis"><Icon icon="radix-icons:magic-wand" aria-hidden="true" /><span class="hidden sm:inline">Generate analysis</span></Button>
         </DialogTrigger>
+        </ResponsivePageActions>
         <DialogContent size="lg">
             <template #header>
             <DialogHeader>
@@ -180,6 +182,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import ResponsivePageActions from '~/components/ResponsivePageActions.vue';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ActivityDateRangePicker from '~/components/ActivityDateRangePicker.vue';
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';

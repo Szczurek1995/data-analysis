@@ -1,8 +1,8 @@
 <template>
     <nav aria-label="Main navigation" class="h-full overflow-y-auto">
-        <div class="relative min-h-full flex flex-col px-4 py-6 overflow-y-auto">
+        <div class="relative min-h-full flex flex-col overflow-y-auto" :class="overlay ? '' : 'px-4 py-6'">
             <ul class="flex flex-1 flex-col p-0 font-medium list-none gap-3">
-                <li>
+                <li v-if="!overlay">
                     <NuxtLink :to="activityHref" aria-label="Data Analysis Application" class="flex items-center px-2 py-1.5" active-class="brand-link" exact-active-class="brand-link" @click="emit('navigate')">
                         <img src="/logo.png" alt="Data Analysis Application" class="h-12 w-12 object-contain">
                         <span class="ms-3">
@@ -10,7 +10,7 @@
                         </span>
                     </NuxtLink>
                 </li>
-                <li class="pt-5">
+                <li :class="overlay ? '' : 'pt-5'">
                     <div class="relative">
                     <NuxtLink
                         :to="activityHref" :aria-current="isActivityPath(route.path) ? 'page' : undefined" :class="{ 'activity-nav-active': isActivityPath(route.path) }" class="nav-link flex items-center gap-3 pl-3 pr-10 py-3 rounded-lg"
@@ -66,16 +66,16 @@
                         Log out
                     </button>
                     <button
-                        class="block mt-3 text-xs text-muted-foreground underline underline-offset-4 disabled:opacity-50" :disabled="logoutBusy"
+                        class="block mt-3 text-xs text-muted-foreground underline underline-offset-4 disabled:opacity-50" :class="{ 'mx-auto text-center': overlay }" :disabled="logoutBusy"
                         @click="emit('logout', true)">
                         Disconnect Strava account
                     </button>
                     <p v-if="logoutError" role="alert" class="mt-2 text-sm text-red-300">{{ logoutError }}</p>
                     <ClientOnly>
-                        <FirestoreStatus />
+                        <FirestoreStatus :compact="overlay" />
                     </ClientOnly>
                 </li>
-                <li class="mt-auto pt-6 text-xs text-muted-foreground">
+                <li v-if="!overlay" class="mt-auto pt-6 text-xs text-muted-foreground">
                     <small>&copy; {{ new Date().getFullYear() }} Data Analysis Application</small>
                 </li>
             </ul>
@@ -102,7 +102,7 @@ const viewDefinitions = {
 };
 const activityViews = computed(() => preferences.state.value.tabs.order.map(id => ({ id, ...viewDefinitions[id] })));
 const defaultViewLabel = computed(() => viewDefinitions[preferences.state.value.tabs.defaultView].label);
-defineProps<{ logoutBusy: boolean; logoutError: string }>();
+defineProps<{ logoutBusy: boolean; logoutError: string; overlay?: boolean }>();
 const emit = defineEmits<{ navigate: []; logout: [disconnectStrava: boolean] }>();
 </script>
 <style scoped>

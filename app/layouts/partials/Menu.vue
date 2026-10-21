@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="sticky top-0 z-40 sm:static sm:z-auto">
         <Dialog v-model:open="menuOpen">
             <aside class="fixed top-0 left-0 z-40 hidden h-full w-20 overflow-hidden border-r border-border bg-card sm:block" :class="sidebarCollapsed ? '' : 'xl:w-64'" aria-label="Sidebar">
                 <CompactNavigation ref="compactNavigation" :class="sidebarCollapsed ? '' : 'xl:hidden'" :logout-busy="logoutBusy" :logout-error="logoutError" :expand-label="wideScreen ? 'Expand menu' : 'Open full menu'" @expand="expandMenu" @logout="logoutHandler(false)" />
@@ -9,12 +9,18 @@
                 </template>
             </aside>
             <div class="flex items-center justify-between gap-3 border-b border-border bg-card p-3 sm:hidden">
+                <NuxtLink :to="activityHref" aria-label="Data Analysis Application" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+                    <img src="/logo.png" alt="" class="size-9 object-contain">
+                </NuxtLink>
+                <div class="ml-auto flex shrink-0 items-center gap-2">
+                <div id="mobile-page-actions" class="flex items-center gap-2" />
                 <DialogTrigger as-child>
                     <Button variant="outline" type="button" @click="rememberTrigger">
                         <Icon icon="radix-icons:hamburger-menu" aria-hidden="true" />
                         Open menu
                     </Button>
                 </DialogTrigger>
+                </div>
             </div>
             <DialogContent size="sm" @close-auto-focus="restoreMenuFocus">
                 <template #header>
@@ -23,8 +29,7 @@
                         <DialogDescription>Choose a page or manage your account.</DialogDescription>
                     </DialogHeader>
                 </template>
-                <NavigationContent :logout-busy="logoutBusy" :logout-error="logoutError" @navigate="menuOpen = false" @logout="logoutHandler" />
-                <template #footer><DialogClose as-child><Button type="button" variant="outline">Close</Button></DialogClose></template>
+                <NavigationContent overlay :logout-busy="logoutBusy" :logout-error="logoutError" @navigate="menuOpen = false" @logout="logoutHandler" />
             </DialogContent>
         </Dialog>
     </div>
@@ -33,11 +38,13 @@
 import { Icon } from '@iconify/vue';
 import { useMediaQuery } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
-import { Dialog, DialogClose, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '~/components/ui/dialog';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '~/components/ui/dialog';
 import NavigationContent from './NavigationContent.vue';
 import CompactNavigation from './CompactNavigation.vue';
 import { nextTick, ref, shallowRef, watch } from 'vue';
 import { useSidebarCollapsed } from '~/composables/useSidebarCollapsed';
+import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
+const activityHref = useDefaultActivityHref();
 const menuOpen = ref(false);
 const sidebarCollapsed = useSidebarCollapsed();
 const wideScreen = useMediaQuery('(min-width: 1280px)');

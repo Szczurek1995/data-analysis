@@ -6,16 +6,16 @@
                 <p class="my-0 mt-2 text-sm text-muted-foreground">Your activities, your progress. Every session counts.</p>
             </div>
             <Dialog v-model:open="dialogOpen">
-                <div class="absolute top-3 right-3 z-10 flex items-center gap-2 sm:static sm:z-auto">
-                    <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" aria-label="Sync new activities" title="Sync new activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openSyncDownload($event)">
+                <ResponsivePageActions>
+                    <Button size="icon" class="shrink-0 border border-transparent p-0 sm:w-auto sm:px-4" type="button" aria-label="Sync new activities" title="Sync new activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openSyncDownload($event)">
                         <Icon icon="radix-icons:download" class="size-4" aria-hidden="true" />
                         <span class="hidden sm:inline">Sync new activities</span>
                     </Button>
-                    <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" variant="outline" aria-label="Refresh older activities" title="Refresh older activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openHistoryDownload($event)">
+                    <Button size="icon" class="shrink-0 p-0 sm:w-auto sm:px-4" type="button" variant="outline" aria-label="Refresh older activities" title="Refresh older activities" aria-haspopup="dialog" aria-controls="activity-download-dialog" :disabled="loading || !data.ready.value" @click="openHistoryDownload($event)">
                         <Icon icon="radix-icons:reload" class="size-4" aria-hidden="true" />
                         <span class="hidden sm:inline">Refresh older activities</span>
                     </Button>
-                </div>
+                </ResponsivePageActions>
                 <DialogContent id="activity-download-dialog" size="sm" @close-auto-focus="restoreDownloadFocus">
                     <template #header>
                     <DialogHeader>
@@ -89,6 +89,7 @@ import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
 import { activityEntryPath } from '~/utils/interface-preferences';
+import ResponsivePageActions from '~/components/ResponsivePageActions.vue';
 
 const appStore = useAppStore()
 const data = useFirestoreData();

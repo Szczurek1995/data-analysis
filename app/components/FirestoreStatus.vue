@@ -1,5 +1,5 @@
 <template>
-  <div v-if="appStore.isAuth" class="mt-3 p-3 border border-border bg-muted/30 rounded-lg text-sm font-normal break-words" aria-live="polite">
+  <div v-if="appStore.isAuth" class="mt-3 border border-border bg-muted/30 rounded-lg font-normal break-words" :class="compact ? 'p-2 text-center text-xs [&_p]:text-xs [&_p]:my-0' : 'p-3 text-sm'" aria-live="polite">
     <template v-if="data.error.value">
       <p>{{ data.error.value }}</p>
       <button class="underline" @click="data.initialize()">Retry connection</button>
@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import { useAppStore } from "~/utils/stores/app";
+defineProps<{ compact?: boolean }>();
 const appStore = useAppStore();
 const data = useFirestoreData();
 const busy = ref(false);
