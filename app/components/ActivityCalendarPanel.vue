@@ -1,20 +1,36 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, useId } from 'vue';
-import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
-import { endOfMonth, getLocalTimeZone, isSameDay, today, type DateValue } from '@internationalized/date';
+import { createReusableTemplate, useMediaQuery, useNow } from '@vueuse/core';
+import { getLocalTimeZone, isSameDay, isSameMonth, parseDate, today, type DateValue } from '@internationalized/date';
 import {
   CalendarRoot, CalendarHeader, CalendarHeading, CalendarPrev, CalendarNext,
   CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
   CalendarHeadCell, CalendarCell, CalendarCellTrigger,
 } from 'reka-ui';
-import { Activity, Bike, ChevronLeft, ChevronRight, Dumbbell, Footprints, Waves } from 'lucide-vue-next';
+import { Activity, Bike, Check, ChevronLeft, ChevronRight, Dumbbell, Footprints, GripVertical, Waves } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import type { ActivityModel } from '~/utils/types/types';
 import { groupActivitiesByLocalDay } from '~/utils/activity-dates';
-import { calculatePace, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '~/utils/ui';
+import { calculatePace, formatActivityTime, formatDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/ui';
+import type { PlannedWorkout } from '#shared/types/training';
+import { localDay, matchingRuns, workoutStatus } from '~/utils/running';
+import { useAppStore } from '~/utils/stores/app';
+import TrainingStatus from './TrainingStatus.vue';
+import TrainingWeekSummary from './TrainingWeekSummary.vue';
+import WorkoutEditor from './WorkoutEditor.vue';
+import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
+import { activityType, activityTypeColor } from '~/utils/activity-charts';
 
 const props = defineProps<{ activities: ActivityModel[]; controlsTarget?: string; embedded?: boolean; sideDetails?: boolean }>();
+const data = useFirestoreData(), training = data.training, appStore = useAppStore();
+const now = useNow({ interval: 60_000 });
+const showPlanned = ref(true), showActual = ref(true), workoutOpen = ref(false), editingWorkout = ref<PlannedWorkout | null>(null);
+const selectedWorkouts = computed(() => dayWorkouts(selectedDate.value));
+function dayWorkouts(date: DateValue) { return showPlanned.value ? training.workouts.value.filter(row => row.date === date.toString()).sort((a, b) => a.kind.localeCompare(b.kind)) : []; }
+function editWorkout(workout: PlannedWorkout | null) { editingWorkout.value = workout; workoutOpen.value = true; }
+function actual(workout: PlannedWorkout) { return appStore.activities.find(row => row.id === workout.activityId); }
+function status(workout: PlannedWorkout) { return workoutStatus(workout, appStore.activities, localDay(now.value)); }
 const instanceId = useId();
 const detailsId = instanceId + '-day-activities';
 const headingId = instanceId + '-day-heading';
@@ -28,6 +44,30 @@ watch(desktop, (isDesktop) => {
 const timeZone = getLocalTimeZone();
 const selectedDate = shallowRef<DateValue>(today(timeZone));
 const visibleDate = shallowRef<DateValue>(selectedDate.value.copy());
+const canMoveWorkouts = computed(() => data.ready.value && training.loaded.value && !training.busy.value);
+const moving = useWorkoutMoving({
+  workouts: () => training.workouts.value, canEdit: canMoveWorkouts, accountId: data.uid,
+  today: () => localDay(new Date()),
+  save: training.saveWorkout,
+  onMoved: day => { selectedDate.value = parseDate(day); visibleDate.value = selectedDate.value.copy(); },
+});
+const calendarArea = moving.grid;
+function viewWorkout(row: PlannedWorkout, event: Event) {
+  if (moving.ignoreClick(row.id)) return;
+  const date = parseDate(row.date);
+  selectDate(date); openDayDetails(date, event);
+}
+function selectDayContent(date: DateValue, event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('[data-reka-calendar-cell-trigger], button')) return;
+  selectDate(date); openDayDetails(date, event);
+}
+function workoutKey(event: KeyboardEvent, row: PlannedWorkout) {
+  if (event.key === 'Escape') { event.preventDefault(); moving.cancel(); }
+  else if (event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
+    const offset = { ArrowRight: 1, ArrowDown: 7, ArrowLeft: -1, ArrowUp: -7 };
+    event.preventDefault(); moving.moveBy(row, offset[event.key as keyof typeof offset]);
+  }
+}
 const dateFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone });
 const timeFormatter = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone });
 const selectedDayLabel = computed(() => dateFormatter.format(selectedDate.value.toDate(timeZone)));
@@ -41,11 +81,10 @@ const activitiesByDay = computed(() => {
 const selectedActivities = computed(() => dayActivities(selectedDate.value));
 
 function dayActivities(date: DateValue): ActivityModel[] {
-  return activitiesByDay.value[date.toString()] ?? [];
+  return showActual.value ? activitiesByDay.value[date.toString()] ?? [] : [];
 }
 function isDateUnavailable(date: DateValue): boolean {
-  return date.compare(endOfMonth(today(timeZone))) > 0
-    || (!isSameDay(date, today(timeZone)) && dayActivities(date).length === 0);
+  return !showPlanned.value && !isSameDay(date, today(timeZone)) && dayActivities(date).length === 0;
 }
 function selectDate(date: DateValue | undefined) {
   if (date && !isDateUnavailable(date)) selectedDate.value = date;
@@ -67,12 +106,12 @@ function goToToday() {
   visibleDate.value = selectedDate.value.copy();
 }
 function sport(activity: ActivityModel) {
-  const type = activity.type || activity.sport_type || 'Activity';
-  if (/run|walk|hike/i.test(type)) return { type, icon: Footprints, className: 'sport-foot' };
-  if (/ride|cycl/i.test(type)) return { type, icon: Bike, className: 'sport-bike' };
-  if (/swim/i.test(type)) return { type, icon: Waves, className: 'sport-swim' };
-  if (/weight|workout|strength/i.test(type)) return { type, icon: Dumbbell, className: 'sport-strength' };
-  return { type, icon: Activity, className: 'sport-other' };
+  const type = activityType(activity);
+  const icon = /run|walk|hike/i.test(type) ? Footprints
+    : /ride|cycl/i.test(type) ? Bike
+      : /swim/i.test(type) ? Waves
+        : /weight|workout|strength/i.test(type) ? Dumbbell : Activity;
+  return { type, icon, style: { '--sport-color': activityTypeColor(type) } };
 }
 function startTime(activity: ActivityModel): string {
   const date = new Date(activity.start_date);
@@ -90,12 +129,36 @@ function metrics(activity: ActivityModel) {
 </script>
 
 <template>
-  <div class="training-calendar-layout" :class="{ embedded, 'side-details': sideDetails }">
+  <div ref="calendarArea" class="training-calendar-layout" :class="{ embedded, 'side-details': sideDetails }">
+    <div class="col-span-full min-w-0 space-y-3">
+      <TrainingWeekSummary :activities="appStore.activities" />
+      <TrainingStatus />
+      <div class="flex flex-wrap items-center gap-4 text-sm">
+        <label class="flex items-center gap-2"><input v-model="showPlanned" type="checkbox">Show planned runs</label>
+        <label class="flex items-center gap-2"><input v-model="showActual" type="checkbox">Show Strava activities</label>
+        <Button size="sm" :disabled="!data.ready.value || !training.loaded.value || training.busy.value" @click="editWorkout(null)">Add planned run</Button>
+      </div>
+      <p v-if="showPlanned && training.workouts.value.length" class="text-xs text-muted-foreground">Drag an unfinished run to today or a future day. Alt + Left/Right: move by a day; Alt + Up/Down: move by a week. Past dates and completed runs are locked.</p>
+      <p class="sr-only" role="status" aria-live="polite">{{ moving.announcement.value }}</p>
+      <p v-if="moving.error.value" role="alert" class="text-sm text-destructive">{{ moving.error.value }}</p>
+    </div>
     <DefineDayActivities>
+      <div v-if="selectedWorkouts.length" class="mb-4 space-y-3">
+        <article v-for="workout in selectedWorkouts" :key="workout.id" class="workout-details space-y-2 rounded-xl border border-dashed border-primary p-3" :class="{ 'is-completed': status(workout) === 'Completed' }">
+          <h3 class="text-sm font-semibold">{{ workout.kind }} · {{ status(workout) }}</h3>
+          <p class="whitespace-pre-wrap break-words text-sm">{{ workout.description }}</p>
+          <p class="text-xs text-muted-foreground">Planned: {{ workout.distance === null ? 'No distance target' : formatDistance(workout.distance) }} · {{ workout.seconds === null ? 'No time target' : formatDuration(workout.seconds) }}</p>
+          <p v-if="actual(workout)" class="text-xs">Actual: {{ formatDistance(actual(workout)!.distance) }} · {{ formatDuration(actual(workout)!.moving_time) }}{{ formatPlannedDifference(actual(workout)!.distance, workout.distance, 'distance') }}{{ formatPlannedDifference(actual(workout)!.moving_time, workout.seconds, 'seconds') }}</p>
+          <p v-else-if="!workout.skipped && matchingRuns(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava run on this day is available. Edit this workout to review and link it.</p>
+          <p v-if="workout.notes" class="whitespace-pre-wrap break-words text-sm">{{ workout.notes }}</p>
+          <p v-if="workout.effort !== null" class="text-xs">Perceived effort: {{ workout.effort }}/10</p>
+          <Button size="sm" variant="outline" :disabled="training.busy.value || !training.loaded.value" @click="editWorkout(workout)">Edit {{ workout.kind }}</Button>
+        </article>
+      </div>
       <div v-if="selectedActivities.length" class="space-y-3">
         <article v-for="activity in selectedActivities" :key="activity.id" class="rounded-xl border border-border p-4">
           <div class="flex items-start gap-3">
-            <span class="sport-symbol" :class="sport(activity).className" aria-hidden="true"><component :is="sport(activity).icon" class="size-5" /></span>
+            <span class="sport-symbol" :style="sport(activity).style" aria-hidden="true"><component :is="sport(activity).icon" class="size-5" /></span>
             <div class="min-w-0 flex-1">
               <h3 class="break-words text-sm font-semibold leading-snug">{{ activity.name || sport(activity).type }}</h3>
               <p class="mt-1 break-words text-xs text-muted-foreground">{{ sport(activity).type }} · {{ startTime(activity) }}</p>
@@ -109,7 +172,7 @@ function metrics(activity: ActivityModel) {
           </dl>
         </article>
       </div>
-      <div v-else class="flex flex-col items-center rounded-xl bg-muted/50 px-4 py-10 text-center">
+      <div v-else-if="!selectedWorkouts.length" class="flex flex-col items-center rounded-xl bg-muted/50 px-4 py-10 text-center">
         <Activity class="mb-3 size-7 text-muted-foreground" aria-hidden="true" />
         <p class="text-sm font-medium">No activities on this day</p>
         <p class="mt-2 text-xs leading-relaxed text-muted-foreground">Select another day to explore your training.</p>
@@ -122,7 +185,6 @@ function metrics(activity: ActivityModel) {
       :model-value="selectedDate"
       :week-starts-on="0"
       :is-date-unavailable="isDateUnavailable"
-      :max-value="endOfMonth(today(timeZone))"
       locale="en-GB"
       weekday-format="short"
       calendar-label="Training activities"
@@ -154,24 +216,35 @@ function metrics(activity: ActivityModel) {
         </CalendarGridHead>
         <CalendarGridBody>
           <CalendarGridRow v-for="(week, index) in month.rows" :key="index">
-            <CalendarCell v-for="date in week" :key="date.toString()" :date="date" class="day-cell">
+            <CalendarCell v-for="date in week" :key="date.toString()" :date="date" class="day-cell" :data-workout-day="date.toString()" :class="{ 'is-selected': isSameDay(date, selectedDate), 'is-drop-target': moving.targetDay.value === date.toString() }">
+              <div class="day-content" :data-outside-view="!isSameMonth(date, month.value) || undefined" @click="selectDayContent(date, $event)">
               <CalendarCellTrigger
-                v-slot="{ today: isToday, outsideView }"
+                v-slot="{ today: isToday }"
                 :day="date"
                 :month="month.value"
                 class="day-trigger"
-                :aria-label="`${dateFormatter.format(date.toDate(timeZone))}, ${dayActivities(date).length} activities`"
+                :aria-label="`${dateFormatter.format(date.toDate(timeZone))}, ${dayActivities(date).length} activities, ${dayWorkouts(date).length} planned runs`"
                 :aria-controls="desktop ? detailsId : undefined"
                 :aria-haspopup="desktop || isDateUnavailable(date) ? undefined : 'dialog'"
                 @click="openDayDetails(date, $event)"
                 @keydown.enter.space="openDayDetails(date, $event)">
                 <span class="day-number" :class="{ 'day-number-today': isToday }">{{ date.day }}</span>
-                <span class="desktop-activities" :class="{ 'outside-activities': outsideView }" aria-hidden="true">
+              </CalendarCellTrigger>
+              <div v-if="dayWorkouts(date).length" class="planned-workouts">
+                <button
+                  v-for="workout in dayWorkouts(date)" :key="workout.id" type="button" class="planned-run" :data-workout-id="workout.id" :data-movable="moving.canMove(workout)" :class="{ 'can-move': moving.canMove(workout), 'is-completed': status(workout) === 'Completed', 'is-dragging': moving.dragging.value && moving.source.value?.id === workout.id }" :title="`${workout.kind} · ${status(workout)}${moving.canMove(workout) ? ' · Drag to today or a future day, or Alt + arrow keys' : ''}`" :aria-label="`${workout.kind} on ${workout.date}: ${status(workout)}`"
+                  @pointerdown.stop="moving.start($event, workout)" @pointermove="moving.track" @pointerup="moving.finish" @pointercancel="moving.cancel" @lostpointercapture="moving.cancel" @dragstart.prevent
+                  @click.stop="viewWorkout(workout, $event)" @keydown.stop="workoutKey($event, workout)">
+                  <Check v-if="status(workout) === 'Completed'" class="size-3 shrink-0" aria-hidden="true" /><GripVertical v-else-if="moving.canMove(workout)" class="size-3 shrink-0" aria-hidden="true" />
+                  <span class="truncate">{{ workout.kind }}</span>
+                </button>
+              </div>
+                <span class="desktop-activities" :class="{ 'outside-activities': !isSameMonth(date, month.value) }" aria-hidden="true">
                   <span
                     v-for="activity in dayActivities(date).slice(0, 2)"
                     :key="activity.id"
                     class="calendar-entry"
-                    :class="sport(activity).className"
+                    :style="sport(activity).style"
                     :title="`${activity.name} · ${sport(activity).type} · ${formatDistance(activity.distance)}`">
                     <span class="entry-title">
                       <component :is="sport(activity).icon" class="size-3 shrink-0" />
@@ -182,10 +255,10 @@ function metrics(activity: ActivityModel) {
                   <span v-if="dayActivities(date).length > 2" class="more-activities">+{{ dayActivities(date).length - 2 }} more</span>
                 </span>
                 <span v-if="dayActivities(date).length" class="mobile-activities" aria-hidden="true">
-                  <component :is="sport(activity).icon" v-for="activity in dayActivities(date).slice(0, 2)" :key="activity.id" class="size-3 shrink-0 text-primary" />
+                  <component :is="sport(activity).icon" v-for="activity in dayActivities(date).slice(0, 2)" :key="activity.id" :style="sport(activity).style" class="sport-icon size-3 shrink-0" />
                   <span class="tabular-nums">{{ dayActivities(date).length }}</span>
                 </span>
-              </CalendarCellTrigger>
+              </div>
             </CalendarCell>
           </CalendarGridRow>
         </CalendarGridBody>
@@ -220,6 +293,7 @@ function metrics(activity: ActivityModel) {
         </template>
       </DialogContent>
     </Dialog>
+    <WorkoutEditor v-model:open="workoutOpen" :workout="editingWorkout" :date="selectedDate.toString()" />
   </div>
 </template>
 
@@ -236,30 +310,36 @@ function metrics(activity: ActivityModel) {
 .weekday-heading { padding: 0.75rem 0.25rem; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.5); font-size: 0.6875rem; font-weight: 500; color: hsl(var(--muted-foreground)); text-align: center; }
 .day-cell { padding: 0; border-top: 1px solid hsl(var(--border)); border-right: 1px solid hsl(var(--border)); vertical-align: top; }
 .day-cell:last-child { border-right: 0; }
-.day-trigger { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; min-height: 4.5rem; height: 100%; padding: 0.375rem 0.125rem; cursor: pointer; }
+.day-content { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; min-height: 4.5rem; height: 100%; padding: 0.375rem 0.125rem; cursor: pointer; }
+.day-trigger { display: flex; justify-content: center; min-width: 0; width: 100%; cursor: pointer; }
 .day-trigger:not([data-unavailable]):hover { background: hsl(var(--muted) / 0.6); }
 .day-trigger[data-outside-view] { color: hsl(var(--muted-foreground)); background: hsl(var(--muted) / 0.3); }
 .day-trigger[data-unavailable] { cursor: default; color: hsl(var(--muted-foreground)); }
-.day-trigger[data-selected] { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 0 0 1px hsl(var(--primary)); }
+.day-cell.is-selected { background: hsl(var(--primary) / 0.08); box-shadow: inset 0 0 0 1px hsl(var(--primary)); }
+.day-cell.is-drop-target { background: hsl(var(--primary) / 0.16); box-shadow: inset 0 0 0 2px hsl(var(--primary)); }
+.day-content[data-outside-view] { color: hsl(var(--muted-foreground)); background: hsl(var(--muted) / 0.3); }
+.planned-workouts { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.planned-run { display: flex; align-items: center; gap: 0.125rem; min-width: 0; max-width: 100%; min-height: 1.5rem; padding: 0.125rem 0.25rem; border: 1px dashed hsl(var(--primary)); border-radius: 0.25rem; color: hsl(var(--primary)); font-size: 0.625rem; text-align: left; }
+.planned-run.can-move { cursor: grab; touch-action: none; user-select: none; }
+.planned-run.is-dragging { opacity: 0.5; cursor: grabbing; }
+.planned-run:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.planned-run.is-completed, .workout-details.is-completed { border-style: solid; border-color: #16a34a; }
+.planned-run.is-completed { color: #15803d; }
+.dark .planned-run.is-completed { border-color: #4ade80; color: #86efac; }
+.dark .workout-details.is-completed { border-color: #4ade80; }
 .day-number { display: flex; align-items: center; justify-content: center; align-self: center; width: 1.625rem; height: 1.625rem; border: 1px solid transparent; border-radius: 50%; font-size: 0.75rem; font-weight: 500; }
 .day-number-today { border-color: hsl(var(--primary)); color: hsl(var(--primary)); font-weight: 700; }
 .desktop-activities { display: none; }
 .mobile-activities { display: flex; justify-content: center; align-items: center; gap: 0.125rem; font-size: 0.625rem; }
 .day-trigger[data-outside-view] .mobile-activities, .outside-activities { opacity: 0.5; }
-.calendar-entry, .sport-symbol { color: hsl(var(--sport-color)); background: hsl(var(--sport-color) / 0.1); }
-.sport-foot { --sport-color: 17 88% 40%; }
-.sport-bike { --sport-color: 173 75% 28%; }
-.sport-swim { --sport-color: 210 80% 42%; }
-.sport-strength { --sport-color: 270 55% 45%; }
-.sport-other { --sport-color: var(--muted-foreground); }
-.dark .sport-foot { --sport-color: 25 95% 65%; }
-.dark .sport-bike { --sport-color: 173 65% 60%; }
-.dark .sport-swim { --sport-color: 210 85% 70%; }
-.dark .sport-strength { --sport-color: 270 75% 75%; }
+.calendar-entry, .sport-symbol, .sport-icon { color: color-mix(in srgb, var(--sport-color) 65%, black); }
+.calendar-entry, .sport-symbol { background: color-mix(in srgb, var(--sport-color) 12%, transparent); }
+.dark .calendar-entry, .dark .sport-symbol, .dark .sport-icon { color: color-mix(in srgb, var(--sport-color) 60%, white); }
 .sport-symbol { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; }
 @media (min-width: 640px) {
   .weekday-heading { text-align: left; padding-left: 0.75rem; font-size: 0.75rem; }
-  .day-trigger { min-height: 10rem; padding: 0.5rem; }
+  .day-content { min-height: 10rem; padding: 0.5rem; }
+  .day-trigger { justify-content: flex-start; }
   .day-number { align-self: flex-start; font-size: 0.8125rem; }
   .desktop-activities { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
   .mobile-activities { display: none; }
@@ -273,7 +353,7 @@ function metrics(activity: ActivityModel) {
   .embedded.training-calendar-layout.side-details { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 @container embedded-calendar (max-width: 40rem) {
- .day-trigger { min-height: 5rem; padding: 0.25rem; }
+ .day-content { min-height: 5rem; padding: 0.25rem; }
  .desktop-activities { display: none; }
  .mobile-activities { display: flex; }
 }

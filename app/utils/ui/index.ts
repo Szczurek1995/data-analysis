@@ -50,6 +50,15 @@ export function formatDistance(distance: unknown): string {
   return value === "-" ? value : `${value}\u00A0km`;
 }
 
+/** Show deviations only when they are nonzero at the displayed precision. */
+export function formatPlannedDifference(actual: unknown, planned: unknown, metric: 'distance' | 'seconds'): string {
+  if (!nonNegative(actual) || !nonNegative(planned)) return '';
+  const format = metric === 'distance' ? formatDistance : formatDuration;
+  const delta = actual - planned;
+  const value = format(Math.abs(delta));
+  return value === format(0) ? '' : ` · Δ ${value} ${delta > 0 ? 'above' : 'below'} planned`;
+}
+
 export function formatMetric(value: unknown): string {
   return nonNegative(value) ? String(value) : "-";
 }

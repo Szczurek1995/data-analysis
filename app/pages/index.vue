@@ -55,7 +55,8 @@
                 </DialogContent>
             </Dialog>
         </div>
-        <ActivitiesMain v-if="activities.length > 0 && (route.path !== '/' || interfacePrefs.loaded.value)" />
+        <RunningMatchSuggestions />
+        <ActivitiesMain v-if="showActivityViews && (route.path !== '/' || interfacePrefs.loaded.value)" />
         <p v-else-if="activities.length > 0 && !interfacePrefs.loadError.value" class="text-sm text-muted-foreground" role="status">Loading your preferences…</p>
         <InterfacePreferencesStatus v-else-if="interfacePrefs.loadError.value" />
         <div v-else>
@@ -100,6 +101,7 @@ watch([() => route.path, interfacePrefs.loaded], ([path, loaded]) => {
 }, { immediate: true });
 const { fetchActivities } = useStrava();
 const { activities } = storeToRefs(appStore);
+const showActivityViews = computed(() => activities.value.length > 0 || data.training.workouts.value.length > 0 || route.path === '/activities/calendar');
 const { toast } = useToast();
 
 const downloadTrigger = shallowRef<HTMLElement | null>(null);

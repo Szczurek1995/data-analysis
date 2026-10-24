@@ -43,3 +43,7 @@ Zatwierdzony plan i raport: [08-shared-activity-filters.md](08-shared-activity-f
 ## Wspólne zapisane filtry
 
 Rozszerzenie o jedną listę presetów dla Table, Charts i Custom: [09-global-saved-filters.md](09-global-saved-filters.md).
+
+## Postępy biegowe i realizacja planu
+
+Porównania okresów, cele, edytowalne plany w kalendarzu, powiązania ze Strava i analizy realizacji Gemini: [10-running-training.md](10-running-training.md).

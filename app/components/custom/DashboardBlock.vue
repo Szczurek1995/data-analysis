@@ -11,6 +11,7 @@ import ActivityTypesChart from '../charts/ActivityTypesChart.vue';
 import ChartSummaries from '../charts/ChartSummaries.vue';
 import ActivitiesTable from '../ActivitiesTable.vue';
 import DashboardBlockControls from './DashboardBlockControls.vue';
+import RunningGoals from '../RunningGoals.vue';
 const ActivityCalendarPanel = defineAsyncComponent(() => import('../ActivityCalendarPanel.vue'));
 const props = defineProps<{ dataset?: DashboardDataset; block: DashboardBlock; filters: DashboardFilters; activities: ActivityModel[]; active: boolean; dark: boolean }>();
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -37,6 +38,7 @@ const summary = computed(() => [{ label: title.value,
         <ActivitiesTable v-else embedded :active="active" :records="rows" :comparison-records="activities" :settings="{ columns: block.columns, pageSize: block.pageSize }" :filter-key="JSON.stringify(filters)" />
       </template>
       <ActivityCalendarPanel v-else-if="block.kind === 'calendar'" embedded :side-details="block.width === 2" :activities="rows" />
+      <RunningGoals v-else-if="block.kind === 'runningGoals'" embedded :activities="activities" />
     </section>
   </div>
 </template>

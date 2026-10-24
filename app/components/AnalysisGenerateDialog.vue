@@ -13,6 +13,7 @@
             </DialogHeader>
             </template>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                <p class="text-sm text-muted-foreground sm:col-span-2">Running activities only. Your saved plan, linked runs, notes and effort in the selected period inform a proposal for next week. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
                 <div class="grid gap-3">
@@ -91,25 +92,7 @@
                     <Label for="date">
                         Competition date
                     </Label>
-                    <Popover>
-                        <PopoverTrigger as-child>
-                            <Button
-                                id="date" variant="outline"
-                                :class="cn('w-full min-w-0 justify-start text-left font-normal', !form.date && 'text-muted-foreground')"
-                                :disabled="loading">
-                                <CalendarIcon />
-                                <span class="min-w-0 truncate">{{ form.date ? df.format(form.date.toDate(getLocalTimeZone())) : "Pick a date"
-                                }}</span>
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent class="w-auto p-0" align="start">
-                            <Calendar
-                                :model-value="form.date ?? undefined" :default-placeholder="defaultPlaceholder"
-                                layout="month-and-year" initial-focus :min-value="defaultPlaceholder"
-                                :week-starts-on="0"
-                                @update:model-value="(value) => { form.date = value instanceof CalendarDate ? value : null }" />
-                        </PopoverContent>
-                    </Popover>
+                    <DatePicker id="date" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
                 </div>
                 </fieldset>
                 <fieldset class="min-w-0 space-y-5 rounded-xl border border-border p-4">
@@ -193,11 +176,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@iconify/vue';
-import { CalendarIcon } from 'lucide-vue-next';
-import { DateFormatter, getLocalTimeZone, today, CalendarDate } from '@internationalized/date';
-import Calendar from '@/components/ui/calendar/Calendar.vue';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
+import { getLocalTimeZone, today } from '@internationalized/date';
+import DatePicker from './DatePicker.vue';
 import { WEEKDAYS, TRAINING_GOALS, DISTANCE_PRESETS, type Weekday } from '~/utils/types/types';
 import type { AnalysisForm } from '~/utils/types/analysis-form';
 
@@ -229,5 +209,4 @@ const form = computed(() => new Proxy(props.form, {
     },
 }));
 const defaultPlaceholder = today(getLocalTimeZone());
-const df = new DateFormatter('en-GB', { dateStyle: 'short' });
 </script>

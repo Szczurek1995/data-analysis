@@ -8,6 +8,8 @@ import type {
   TrainingGoal,
   ActivitySelection,
 } from "../utils/types/types";
+import { currentRange, isRun, localDay, shiftDay } from '~/utils/running';
+import { toLocalDate } from '~/utils/activity-dates';
 
 export function useAnalyze() {
   const analyze = async (
@@ -20,9 +22,11 @@ export function useAnalyze() {
     selectedDays?: Weekday[],
     longRunDay?: Weekday,
     trainingGoal?: TrainingGoal,
+    structuredPlan = false,
   ): Promise<{ data: AnalyzeResponse | null; error: ApiError | null }> => {
     try {
-      const analysisActivities: AnalysisActivityInput[] = activities.map((activity) => ({
+      const selected = structuredPlan ? activities.filter(isRun) : activities;
+      const analysisActivities: AnalysisActivityInput[] = selected.map((activity) => ({
         sport_type: activity.sport_type || activity.type,
         start_date: activity.start_date,
         distance: activity.distance,
@@ -31,9 +35,13 @@ export function useAnalyze() {
         average_heartrate: activity.average_heartrate ?? null,
         total_elevation_gain: activity.total_elevation_gain ?? null,
       }));
+      const dates = selected.map(row => toLocalDate(row.start_date)).filter(Boolean).sort();
+      const contextRange = activitySelection.mode === 'range' ? { start: toLocalDate(activitySelection.startAt), end: toLocalDate(activitySelection.endAt) } : { start: dates[0] ?? localDay(new Date()), end: dates.at(-1) ?? localDay(new Date()) };
+      const nextMonday = shiftDay(currentRange('week').start, 7);
       const data = await $fetch<AnalyzeResponse>("/api/analyze", {
         method: "POST",
-        body: { activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal },
+        body: { activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
+          ...(structuredPlan ? { structuredPlan: true, trainingContextRange: contextRange, planningWeek: { start: nextMonday, end: shiftDay(nextMonday, 6) } } : {}) },
       });
       return { data, error: null };
     } catch (error) {

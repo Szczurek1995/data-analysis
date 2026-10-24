@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
+  // Browser tests can run beside the user's local development server.
+  buildDir: process.env.NUXT_TEST_RUNTIME === 'true' ? '.nuxt-e2e' : '.nuxt',
   future: {
     compatibilityVersion: 4,
   },
@@ -15,7 +17,7 @@ export default defineNuxtConfig({
     },
   },
 
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NUXT_TEST_RUNTIME !== 'true' },
   devServer: { host: "127.0.0.1" },
   // Local installation keeps node_modules; a portable deployment bundle is unnecessary.
   nitro: { externals: { trace: false } },
@@ -33,6 +35,8 @@ export default defineNuxtConfig({
   components: [{ path: "~/components", ignore: ["**/index.ts"] }],
 
   vite: {
+    cacheDir: process.env.NUXT_TEST_RUNTIME === 'true' ? '.cache/vite-e2e' : undefined,
+    server: process.env.NUXT_TEST_RUNTIME === 'true' ? { hmr: { port: 24679 } } : undefined,
     plugins: [tailwindcss()],
     // Firestore is a separately lazy-loaded vendor chunk (~550 kB minified).
     build: { chunkSizeWarningLimit: 600 },

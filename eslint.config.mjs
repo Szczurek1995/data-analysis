@@ -6,6 +6,7 @@ export default createConfigForNuxt({
     stylistic: false,
   },
 })
+  .append({ ignores: ['.nuxt-e2e/**'] })
   .override("nuxt/vue/rules", {
     rules: {
       "vue/multi-word-component-names": "off",

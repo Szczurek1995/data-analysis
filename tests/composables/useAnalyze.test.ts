@@ -29,6 +29,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Analysis activity payload", () => {
+  it('requests next week as a structured running plan without sending client notes or private activity data', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
+    try {
+      await useAnalyze().analyze([activity, { ...activity, id: 43, type: 'Ride', sport_type: 'Ride' }], { mode: 'latest', limit: 2 }, undefined, undefined, 3, '10km', undefined, undefined, 'endurance', true);
+      const body = fetch.mock.calls[0]![1].body;
+      expect(body.structuredPlan).toBe(true);
+      expect(body.planningWeek).toEqual({ start: '2026-11-02', end: '2026-11-08' });
+      expect(body.trainingContextRange).toEqual({ start: '2026-10-01', end: '2026-10-01' });
+      expect(body.activities).toHaveLength(1);
+      expect(Object.keys(body.activities[0])).toHaveLength(7);
+      expect(JSON.stringify(body)).not.toContain('Private activity name');
+    } finally { vi.useRealTimers(); }
+  });
   it("sends exactly seven fields without mutating source activity records", async () => {
     const source = [activity];
     const original = structuredClone(source);

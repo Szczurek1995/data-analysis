@@ -19,6 +19,60 @@ service cloud.firestore {
     match /users/{uid}/settings/{id} {
       allow read, write: if owns(uid) && id in ['training', 'sync', 'migration', 'interface'];
     }
+    function optionalTarget(value, maximum) { return value == null || (value is number && value > 0 && value <= maximum); }
+    function workoutShape(d, id) {
+      return d.keys().hasOnly(['id', 'planId', 'date', 'kind', 'description', 'distance', 'seconds', 'activityId', 'skipped', 'notes', 'effort'])
+        && d.id == id && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.kind is string && d.kind.size() > 0 && d.kind.size() <= 100
+        && d.description is string && d.description.size() <= 2000
+        && optionalTarget(d.distance, 1000000) && optionalTarget(d.seconds, 604800)
+        && (d.planId == null || (d.planId is string && d.planId.size() <= 100))
+        && d.skipped is bool && (!d.skipped || d.activityId == null)
+        && d.notes is string && d.notes.size() <= 2000
+        && (d.effort == null || (d.effort is int && d.effort >= 1 && d.effort <= 10));
+    }
+    function hasLink(uid, id, activityId) {
+      return activityId == null || (activityId is int && activityId > 0
+        && getAfter(/databases/$(database)/documents/users/$(uid)/activityLinks/$(string(activityId))).data.workoutId == id
+        && (get(/databases/$(database)/documents/users/$(uid)/activities/$(string(activityId))).data.type == 'Run'
+          || get(/databases/$(database)/documents/users/$(uid)/activities/$(string(activityId))).data.sport_type in ['Run', 'TrailRun', 'VirtualRun']));
+    }
+    function clearedPreviousLink(uid) {
+      return resource.data.activityId == null || resource.data.activityId == request.resource.data.activityId
+        || !existsAfter(/databases/$(database)/documents/users/$(uid)/activityLinks/$(string(resource.data.activityId)));
+    }
+    match /users/{uid}/runningGoals/{id} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid) && request.resource.data.keys().hasOnly(['id', 'period', 'metric', 'target'])
+        && request.resource.data.id == id && request.resource.data.period in ['week', 'month']
+        && request.resource.data.metric in ['distance', 'seconds', 'count']
+        && request.resource.data.target is number && request.resource.data.target > 0 && request.resource.data.target <= 100000000
+        && (request.resource.data.metric != 'count' || request.resource.data.target is int);
+    }
+    match /users/{uid}/trainingPlans/{id} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && request.resource.data.keys().hasOnly(['id', 'title', 'createdAt'])
+        && request.resource.data.id == id && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+        && request.resource.data.createdAt is string;
+    }
+    match /users/{uid}/plannedWorkouts/{id} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && workoutShape(request.resource.data, id) && hasLink(uid, id, request.resource.data.activityId);
+      allow update: if owns(uid) && workoutShape(request.resource.data, id) && hasLink(uid, id, request.resource.data.activityId) && clearedPreviousLink(uid);
+      allow delete: if owns(uid) && (resource.data.activityId == null
+        || !existsAfter(/databases/$(database)/documents/users/$(uid)/activityLinks/$(string(resource.data.activityId))));
+    }
+    match /users/{uid}/activityLinks/{id} {
+      allow read: if owns(uid);
+      allow create, update: if owns(uid) && request.resource.data.keys().hasOnly(['activityId', 'workoutId'])
+        && request.resource.data.activityId is int && id == string(request.resource.data.activityId)
+        && request.resource.data.workoutId is string
+        && (!exists(/databases/$(database)/documents/users/$(uid)/activityLinks/$(id)) || resource.data.workoutId == request.resource.data.workoutId)
+        && getAfter(/databases/$(database)/documents/users/$(uid)/plannedWorkouts/$(request.resource.data.workoutId)).data.activityId == request.resource.data.activityId;
+      allow delete: if owns(uid) && (!existsAfter(/databases/$(database)/documents/users/$(uid)/plannedWorkouts/$(resource.data.workoutId))
+        || getAfter(/databases/$(database)/documents/users/$(uid)/plannedWorkouts/$(resource.data.workoutId)).data.activityId != resource.data.activityId);
+    }
     match /{document=**} {
       allow read, write: if false;
     }

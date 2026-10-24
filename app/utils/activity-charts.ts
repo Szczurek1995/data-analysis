@@ -23,12 +23,26 @@ export interface ActivityChartData {
   monthly: boolean;
 }
 
-const palette = ['#ea580c', '#0891b2', '#7c3aed', '#059669', '#db2777', '#2563eb', '#a16207'];
+const sportColors: Record<string, string> = {
+  Run: '#ea580c', Ride: '#0891b2', Swim: '#2563eb', Walk: '#059669',
+  Hike: '#a16207', WeightTraining: '#7c3aed', Workout: '#db2777', Yoga: '#0d9488',
+  TrailRun: '#dc2626', VirtualRun: '#be123c', VirtualRide: '#4f46e5', EBikeRide: '#65a30d',
+};
 export function activityTypeColor(type: string): string {
-  const known: Record<string, string> = { Run: palette[0]!, Ride: palette[1]!, Swim: palette[5]!, Walk: palette[3]!, WeightTraining: palette[2]! };
+  if (Object.hasOwn(sportColors, type)) return sportColors[type]!;
   let hash = 0;
   for (const letter of type) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
-  return Object.hasOwn(known, type) ? known[type]! : palette[hash % palette.length]!;
+  // Stable individual colours rather than repeating a short palette for other sports.
+  const hue = (hash % 3600) / 10;
+  const saturation = (60 + ((hash >>> 12) % 16)) / 100;
+  const lightness = (38 + ((hash >>> 20) % 12)) / 100;
+  const amplitude = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (offset: number) => {
+    const k = (offset + hue / 30) % 12;
+    const value = lightness - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(255 * value).toString(16).padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 export function activityType(activity: ActivityModel): string {
   return activity.type || activity.sport_type || 'Unknown';

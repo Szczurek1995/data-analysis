@@ -46,6 +46,10 @@ Run `npm run emulators`, then `npm run dev` in another terminal. Emulator UI: ht
 - `users/{uid}/settings/interface`: account personalization, including the default tab, tab order, table/chart filters, chart layout and named saved views.
 - `users/{uid}/settings/sync`: latest saved activity date; advanced only after all writes are confirmed.
 - `users/{uid}/settings/migration`: import completion marker.
+- `users/{uid}/runningGoals/{id}`: recurring running goals, one for each week/month and distance/time/count combination.
+- `users/{uid}/plannedWorkouts/{id}`: planned runs, optional targets in metres/seconds, notes, effort (1–10), skipped state and optional Strava activity link.
+- `users/{uid}/trainingPlans/{id}`: approval marker for each generated proposal; the analysis ID prevents importing the same proposal twice.
+- `users/{uid}/activityLinks/{activityId}`: reciprocal link to a planned workout. Both documents change in one transaction; the rules enforce one-to-one assignment.
 - `analysisLimits/{uid}`: server-only counter, five Gemini calls per ten minutes. Rules deny client access.
 
 When legacy history is detected, the app offers to import it into the displayed account. Confirm the owner: legacy history was not associated with an account. Imports can be retried; stable IDs prevent duplicates. Originals in `localStorage` remain as backups. Corrupt history displays an error and is not deleted. The old synchronization cookie is not imported, to avoid skipping unsaved activities.
@@ -91,6 +95,22 @@ A Firebase error during logout does not block clearing Strava cookies; a full pa
 ## Language
 
 The interface, messages, and calendar use English. Gemini analyses and training plans remain in Polish. README is in Polish; this setup guide is in English.
+
+## Running plans and progress
+
+Publish the updated `firestore.rules` using the existing deployment instructions before using goals or planned workouts against the cloud database. The application does not deploy rules automatically. No migration is required: existing activities, preferences and HTML analyses retain their format. Training subscriptions report their own loading errors and offer retry without blocking the original activity views.
+
+Charts includes an independent running period comparison, recurring goals and pace/heart-rate trends. Custom can also display a Running goals block. Goals use the current Monday–Sunday week or calendar month, independently of activity filters; comparisons use their own dates. The pace and heart-rate charts use the shared sport/period filters. Trail and virtual runs count as running.
+
+Calendar supports future planned runs and independent visibility switches for planned and actual activities. Users manually confirm suggestions after synchronization, can link a run from another day, and can unlink or mark a workout skipped. Past unlinked workouts require review. Weekly totals compare matched workouts with known targets and show the completion count for the full planned week.
+
+The analysis request can opt into `structuredPlan: true`, with `trainingContextRange` and `planningWeek` containing inclusive `YYYY-MM-DD` start/end dates. The normal UI selects the next full calendar week. The response retains `analysis` HTML and adds `proposedWorkouts`; legacy requests and old saved analyses remain supported. Server-side reads obtain plans, notes and linked execution from the authenticated account only. Each context is limited to 100 workouts and a five-second read timeout; the provider keeps its existing timeout and quota.
+
+Generated proposals are saved with analysis history and are not applied automatically. Review allows editing or removing units and explicitly selecting existing unlinked, non-skipped workouts on matching dates to replace. Completed workouts are never replaced by this flow. Approval atomically records the plan and its workouts and verifies that the source analysis still exists.
+
+Deleting one or several analyses opens a shared confirmation dialog with the number of associated calendar workouts and linked Strava activities. By default the workouts are kept. The user can explicitly select **Also delete linked calendar workouts**; this removes those calendar entries, their notes/effort and reciprocal activity links, including completed entries. Downloaded Strava activities, manual workouts and workouts from other analyses remain. Existing ownership rules support this flow; no additional rule deployment is needed. Approval markers remain as records of previous imports.
+
+Calendar entries are deleted through the existing reciprocal-link transactions before analyses are deleted. If a calendar write fails or its reviewed data changes, analyses remain and the dialog offers retry for the remaining items. Large selections can partially complete; the error message states this explicitly. Account changes stop further writes.
 
 
 ## Custom activity dashboard

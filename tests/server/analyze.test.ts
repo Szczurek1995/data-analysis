@@ -12,7 +12,9 @@ const mocks = vi.hoisted(() => ({
   orderBy: vi.fn(),
   limit: vi.fn(),
   logWarn: vi.fn(),
+  trainingContext: vi.fn(),
 }));
+vi.mock('../../server/utils/training-context', async importOriginal => ({ ...await importOriginal<typeof import('../../server/utils/training-context')>(), loadTrainingContext: mocks.trainingContext }));
 
 vi.mock("../../server/utils/read-json-body", () => ({ readLimitedJsonBody: mocks.readBody }));
 
@@ -56,6 +58,7 @@ beforeEach(() => {
   mocks.orderBy.mockReturnValue({ limit: mocks.limit });
   mocks.limit.mockReturnValue({ get: mocks.historyGet });
   mocks.generate.mockResolvedValue({ response: { text: () => "<h3>Plan</h3>" } });
+  mocks.trainingContext.mockResolvedValue({ range: { start: '2026-10-01', end: '2026-10-24' }, workouts: [], completedRuns: [] });
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
   vi.stubGlobal("readBody", () => mocks.body);
   vi.stubGlobal("createError", (value: object) => Object.assign(new Error("Request failed"), value));
@@ -68,6 +71,28 @@ async function handler() {
 }
 
 describe("Analysis endpoint", () => {
+  it('returns a validated structured proposal with account-scoped execution context', async () => {
+    const planningWeek = { start: '2026-10-26', end: '2026-11-01' };
+    const trainingContextRange = { start: '2026-10-01', end: '2026-10-24' };
+    mocks.body = validRequest({ structuredPlan: true, planningWeek, trainingContextRange });
+    mocks.trainingContext.mockResolvedValue({ range: trainingContextRange, workouts: [{ notes: 'Tired after hills', effort: 8, activityId: 1 }], completedRuns: [{ distance: 5000 }] });
+    const proposal = { date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: null };
+    mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Podsumowanie</p>', workouts: [proposal] }) } });
+    await expect((await handler())({} as never)).resolves.toEqual({ analysis: '<p>Podsumowanie</p>', proposedWorkouts: [proposal] });
+    expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', trainingContextRange);
+    expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', planningWeek);
+    expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Tired after hills');
+  });
+  it.each(['<p>HTML instead of JSON</p>', JSON.stringify({ analysis: 'Plan', workouts: [{ date: '2026-10-24', kind: 'Run', description: '' }] }), JSON.stringify({ analysis: 'Plan', workouts: [{ date: '2026-10-27', kind: 'Run', description: '', distance: -1 }] })])('rejects malformed or out-of-week AI proposals: %s', async raw => {
+    mocks.body = validRequest({ structuredPlan: true, planningWeek: { start: '2026-10-26', end: '2026-11-01' }, trainingContextRange: { start: '2026-10-01', end: '2026-10-24' } });
+    mocks.generate.mockResolvedValue({ response: { text: () => raw } });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 502 });
+  });
+  it('rejects invalid context dates before quota or provider work', async () => {
+    mocks.body = validRequest({ structuredPlan: true, planningWeek: { start: '2026-02-30', end: '2026-03-06' } });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.quota).not.toHaveBeenCalled(); expect(mocks.trainingContext).not.toHaveBeenCalled();
+  });
   it('exposes the remaining quota cooldown without calling the provider', async () => {
     mocks.quota.mockRejectedValueOnce(Object.assign(new Error('Rate limited'), { statusCode: 429, data: { retryAfterSeconds: 123 } }));
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 429, data: { retryAfterSeconds: 123 } });

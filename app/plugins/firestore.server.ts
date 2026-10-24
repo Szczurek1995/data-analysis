@@ -3,6 +3,7 @@ import type { AnalysisOperation } from "~/utils/pending-analysis";
 import type { TrainingPreferences } from "#shared/types/domain";
 import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
 import type { InterfacePreferences, PreferencePatch } from '~/utils/interface-preferences';
+import type { AnalysisDeletionOptions, PlannedWorkout, ProposedWorkout, RunningGoal, TrainingPlan } from '#shared/types/training';
 
 // SSR exposes only empty view state. The Web SDK and authentication run in the browser.
 export default defineNuxtPlugin(() => {
@@ -13,6 +14,13 @@ export default defineNuxtPlugin(() => {
   const interfaceError = ref('');
   const saveInterfacePreferences = async (_patch: PreferencePatch): Promise<InterfacePreferences> => unavailable();
   return { provide: { interfacePreferences: createInterfacePreferencesController({ uid, remote: interfacePreferences, loaded: interfaceLoaded, loadError: interfaceError, save: saveInterfacePreferences }), firestoreData: {
+    training: {
+      workouts: ref<PlannedWorkout[]>([]), goals: ref<RunningGoal[]>([]), plans: ref<TrainingPlan[]>([]),
+      loaded: ref(false), error: ref(''), busy: ref(false), start: () => {}, stop: () => {},
+      saveGoal: async (_value: RunningGoal) => unavailable(), deleteGoal: async (_id: string) => unavailable(),
+      saveWorkout: async (_value: PlannedWorkout, _remove?: boolean, _expected?: PlannedWorkout) => unavailable(),
+      publishPlan: async (_sourceId: string, _title: string, _proposals: ProposedWorkout[], _replaceIds?: string[]) => unavailable(),
+    },
     uid, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
     reloadInterfacePreferences: async () => {},
     ready: ref(false),
@@ -30,7 +38,7 @@ export default defineNuxtPlugin(() => {
     disconnect: async () => {},
     saveActivities: async (_items: ActivityModel[], _options?: { advanceSync?: boolean }) => unavailable(),
     saveAnalysis: async (_entry: AnalysisEntry) => unavailable(),
-    deleteAnalyses: async (_ids: string[]) => unavailable(),
+    deleteAnalyses: async (_ids: string[], _options?: AnalysisDeletionOptions) => unavailable(),
     importLegacy: unavailable,
     savePreferences: async (_value: TrainingPreferences) => unavailable(),
   } } };

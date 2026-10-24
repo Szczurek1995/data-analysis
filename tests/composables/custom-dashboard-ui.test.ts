@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.stubGlobal('ref', ref); vi.stubGlobal('computed', computed); vi.stubGlobal('watch', watch); vi.stubGlobal('storeToRefs', storeToRefs);
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('useColorMode', () => ({ value: 'dark' }));
+  vi.stubGlobal('useFirestoreData', () => ({ uid: ref('a'), ready: ref(true), training: { workouts: ref([]), goals: ref([]), plans: ref([]), loaded: ref(true), error: ref(''), busy: ref(false), start: vi.fn() } }));
 });
 afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
 async function settle() { for (let i = 0; i < 8; i++) await nextTick(); }

@@ -1,0 +1,37 @@
+export interface DateRange { start: string; end: string }
+export type GoalMetric = 'distance' | 'seconds' | 'count';
+export interface RunningGoal {
+  id: string;
+  period: 'week' | 'month';
+  metric: GoalMetric;
+  target: number;
+}
+export interface ProposedWorkout {
+  date: string;
+  kind: string;
+  description: string;
+  distance: number | null;
+  seconds: number | null;
+}
+export interface PlannedWorkout extends ProposedWorkout {
+  id: string;
+  planId: string | null;
+  activityId: number | null;
+  skipped: boolean;
+  notes: string;
+  effort: number | null;
+}
+export interface TrainingPlan {
+  id: string;
+  createdAt: string;
+  title: string;
+}
+export interface AnalysisDeletionOptions {
+  /** Present only when the user explicitly confirms these calendar entries. */
+  workouts?: PlannedWorkout[];
+}
+export interface TrainingContext {
+  workouts: PlannedWorkout[];
+  range: DateRange;
+  completedRuns: Array<{ workoutId: string; activityId: number; date: string; distance: number | null; seconds: number | null; averageHeartrate: number | null }>;
+}

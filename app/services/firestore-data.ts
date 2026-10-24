@@ -13,6 +13,9 @@ import type { TrainingPreferences } from '#shared/types/domain';
 import { createAuthQueue, connectFirebaseSession } from './firebase-session';
 import { acknowledged, createFirestoreWrites } from './firestore-writes';
 import { createAnalysisHistory } from './analysis-history';
+import { createTrainingData } from './training-data';
+import { deleteAnalysisSelection } from './analysis-deletion';
+import type { AnalysisDeletionOptions } from '#shared/types/training';
 
 export function createFirestoreData() {
   const store = useAppStore();
@@ -39,6 +42,7 @@ export function createFirestoreData() {
   let generation = 0;
   let cancelInitialization: (() => void) | null = null;
   let reloadInterface: (() => Promise<void>) | null = null;
+  const training = createTrainingData({ sdk: () => firestore, db: () => db, uid, generation: () => generation });
   // A delayed sign-in must finish (and be signed out) before a new account signs in.
   const serializeAuth = createAuthQueue();
   const history = createAnalysisHistory((count, next, fail) => {
@@ -52,6 +56,7 @@ export function createFirestoreData() {
   const batches = createFirestoreWrites({ generation: () => generation, sdk: () => firestore, db: () => db });
 
   function stop() {
+    training.stop();
     subscriptions.forEach((unsubscribe) => unsubscribe());
     subscriptions = [];
     uid.value = null;
@@ -97,6 +102,7 @@ export function createFirestoreData() {
       const doc = (id: string) => firestoreSdk.doc(attemptDb, "users", session.uid, "settings", id);
       const migration = await firestoreSdk.getDocFromServer(doc("migration"));
       if (epoch !== generation) return;
+      training.start();
       const legacyExists = Boolean(localStorage.getItem("strava_activities") || localStorage.getItem("strava_analysis_history"));
       migrationAvailable.value = legacyExists && !migration.data()?.completed;
       const onError = (cause: Error) => {
@@ -184,8 +190,16 @@ export function createFirestoreData() {
     await acknowledged(firestore.setDoc(userDoc("analyses", id), plainData({ ...entry, id })));
   }
 
-  async function deleteAnalyses(ids: string[]) {
-    await batches(ids, (batch, id) => batch.delete(userDoc("analyses", id)));
+  async function deleteAnalyses(ids: string[], options: AnalysisDeletionOptions = {}) {
+    if (!ready.value || !uid.value) throw new Error('The Firebase connection is not ready.');
+    const epoch = generation, owner = uid.value;
+    await deleteAnalysisSelection(ids, options, {
+      isCurrent: () => epoch === generation && owner === uid.value,
+      trainingLoaded: () => training.loaded.value,
+      workouts: () => training.workouts.value,
+      deleteWorkout: row => training.saveWorkout(row, true, row),
+      deleteEntries: selected => batches(selected, (batch, id) => batch.delete(userDoc('analyses', id))),
+    });
   }
 
   async function importLegacy() {
@@ -226,6 +240,7 @@ export function createFirestoreData() {
   }
   const interfaceController = createInterfacePreferencesController({ uid, remote: interfacePreferences, loaded: interfaceLoaded, loadError: interfaceError, save: saveInterfacePreferences });
   return { provide: { interfacePreferences: interfaceController, firestoreData: {
+    training,
     uid, ready, error, analyses, lastSync,
     analysesHasMore: history.hasMore, analysesLoading: history.loading, analysesError: history.error, loadMoreAnalyses: history.loadMore, preferences, migrationAvailable, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
     reloadInterfacePreferences: async () => { await reloadInterface?.(); },

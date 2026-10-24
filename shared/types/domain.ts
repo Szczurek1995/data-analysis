@@ -69,6 +69,7 @@ export const DISTANCE_PRESETS: { value: string; label: string }[] = [
 ];
 
 export interface AnalysisEntry {
+  proposedWorkouts?: import('./training').ProposedWorkout[];
   /** Stable key for list rendering and delete (backfilled on load if missing). */
   id?: string;
   date: string;
@@ -91,6 +92,7 @@ export type ActivitySelection =
 /** Response from the /api/analyze endpoint */
 export interface AnalyzeResponse {
   analysis: string;
+  proposedWorkouts?: import('./training').ProposedWorkout[];
 }
 
 /** Structured API error shape returned by $fetch on failure */
@@ -162,6 +164,9 @@ export interface TrainingPreferences {
   longRunDay: Weekday | null; trainingGoal: TrainingGoal; activitySelection?: ActivitySelection;
 }
 export interface AnalysisRequest {
+  structuredPlan?: unknown;
+  trainingContextRange?: unknown;
+  planningWeek?: unknown;
   activities: unknown; description?: unknown; date?: unknown; days?: unknown; distance?: unknown;
   selectedDays?: unknown; longRunDay?: unknown; trainingGoal?: unknown; activitySelection?: unknown;
 }

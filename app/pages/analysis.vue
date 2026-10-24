@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="min-w-0">
                 <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">Analysis</h2>
-                <p class="my-0 mt-2 text-sm text-muted-foreground">Turn your training into a plan. Review your progress and prepare for your next goal.</p>
+                <p class="my-0 mt-2 text-sm text-muted-foreground">Review your running progress and generate a proposal for next week. Approve workouts before adding them to the calendar.</p>
             </div>
             <AnalysisGenerateDialog
 v-model:open="dialogOpen" :form="form" :loading="loading"
@@ -37,7 +37,7 @@ v-model:open="editActivitiesOpen" :activities="candidateActivities"
                 <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length" @update:model-value="toggleSelectAll" />
                 <Label for="selectAll" class="cursor-pointer text-sm text-muted-foreground">Select loaded ({{ selectedIds.length }}/{{ analysis.length }})</Label>
             </div>
-            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" @click="deleteSelected"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</Button>
+            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" :disabled="loading || !data.ready.value" @click="deleteSelected"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</Button>
         </div>
 
         <Accordion v-if="analysis.length > 0" v-model="expandedAnalysisId" type="single" collapsible class="space-y-4">
@@ -62,7 +62,7 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
                 <AccordionContent class="min-w-0 px-4 pb-5 sm:px-6 sm:pb-6">
                     <AnalysisContent :entry="element" />
                     <div class="mt-5 flex justify-end border-t border-border pt-3">
-                        <Button v-if="element.id" type="button" variant="ghost" size="sm" class="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300" @click="deleteSingle(element.id)"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete</Button>
+                        <Button v-if="element.id" type="button" variant="ghost" size="sm" class="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300" :disabled="loading || !data.ready.value" @click="deleteSingle(element.id)"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete</Button>
                     </div>
                 </AccordionContent>
             </AccordionItem>
@@ -76,6 +76,7 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
             <p v-if="data.analysesError.value" class="text-sm text-destructive" role="alert">{{ data.analysesError.value }}</p>
             <Button v-if="data.analysesHasMore.value || data.analysesError.value" variant="outline" :disabled="data.analysesLoading.value" @click="loadMoreHistory">{{ data.analysesLoading.value ? 'Loading history…' : data.analysesError.value ? 'Retry loading history' : 'Load older analyses' }}</Button>
         </div>
+        <AnalysisDeleteDialog v-model:open="deletionOpen" :ids="deletionIds" @deleted="onDeleted" />
     </div>
 </template>
 
@@ -96,6 +97,7 @@ import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from ".
 import { DISTANCE_PRESETS } from "../utils/types/types";
 import AnalysisContent from '~/components/AnalysisContent.vue';
 import AnalysisGenerateDialog from '~/components/AnalysisGenerateDialog.vue';
+import AnalysisDeleteDialog from '~/components/AnalysisDeleteDialog.vue';
 import ActivityListEditorDialog from '~/components/ActivityListEditorDialog.vue';
 import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis-presentation';
 import { useAppStore } from '~/utils/stores/app';
@@ -104,6 +106,7 @@ import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
 import type { AnalysisForm } from '~/utils/types/analysis-form';
 import { plainData } from "~/utils/firestore-data";
 import { toLocalBoundary, toLocalDate } from '~/utils/activity-dates';
+import { isRun } from '~/utils/running';
 
 const appStore = useAppStore();
 const data = useFirestoreData();
@@ -224,7 +227,7 @@ const activitySelection = computed<ActivitySelection | null>(() => {
 const candidateActivities = computed<ActivityModel[]>(() => {
     const selection = activitySelection.value;
     if (!selection) return [];
-    const activities = [...appStore.activities].sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
+    const activities = appStore.activities.filter(isRun).sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
     if (selection.mode === "latest") return activities.slice(0, selection.limit);
     return activities.filter((activity) => {
         const start = Date.parse(activity.start_date);
@@ -239,7 +242,7 @@ const selectedActivities = computed(() => {
 
 const activitySelectionError = computed(() => {
     if (!activitySelection.value) return form.activitySelectionMode === "latest" ? "Enter a whole number from 1 to 100." : "Choose a valid start and end date on or before today.";
-    if (candidateActivities.value.length === 0) return "No activities match this selection.";
+    if (candidateActivities.value.length === 0) return "No running activities match this selection.";
     if (selectedActivities.value.length === 0) return "Select at least one activity for analysis.";
     if (candidateActivities.value.length > 100) return "Narrow the date range to 100 activities or fewer.";
     return "";
@@ -307,6 +310,8 @@ function toggleDay(day: Weekday) {
 }
 
 const selectedIds = ref<string[]>([]);
+const deletionOpen = ref(false);
+const deletionIds = ref<string[]>([]);
 
 function toggleSelection(id: string, checked: boolean | "indeterminate") {
     const on = checked === true;
@@ -335,23 +340,18 @@ watch(analysis, entries => {
     selectedIds.value = selectedIds.value.filter(id => loaded.has(id));
 });
 
-async function deleteSingle(id: string) {
-    await removeEntries([id]);
+function deleteSingle(id: string) {
+    deletionIds.value = [id]; deletionOpen.value = true;
 }
 
-async function deleteSelected() {
-    await removeEntries([...selectedIds.value]);
+function deleteSelected() {
+    deletionIds.value = [...selectedIds.value]; deletionOpen.value = true;
 }
 
-async function removeEntries(ids: string[]) {
-    try {
-        await data.deleteAnalyses(ids);
-        selectedIds.value = selectedIds.value.filter((id) => !ids.includes(id));
-        if (expandedAnalysisId.value && ids.includes(expandedAnalysisId.value)) expandedAnalysisId.value = undefined;
-        toast({ title: "Analyses deleted", variant: "success" });
-    } catch {
-        toast({ title: "Deletion failed", description: "Could not delete the analyses. Please try again.", variant: "error" });
-    }
+function onDeleted(ids: string[], calendarCount: number) {
+    selectedIds.value = selectedIds.value.filter((id) => !ids.includes(id));
+    if (expandedAnalysisId.value && ids.includes(expandedAnalysisId.value)) expandedAnalysisId.value = undefined;
+    toast({ title: 'Analyses deleted', description: calendarCount ? `Also deleted ${calendarCount} linked calendar workouts. Strava activities were kept.` : 'Calendar workouts were kept.', variant: 'success' });
 }
 
 async function retrySave() {
@@ -396,7 +396,7 @@ const runAnalyze = async () => {
         const res = await analyze(
             request.activities, request.selection, snapshot.description, snapshot.date,
             snapshot.daysAISuggestion ? undefined : trainingDays,
-            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true,
         );
         if (!operation.isCurrent()) return;
         if (res.error) {
@@ -420,6 +420,7 @@ const runAnalyze = async () => {
             days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay || undefined,
             trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
+            ...(res.data?.proposedWorkouts ? { proposedWorkouts: res.data.proposedWorkouts } : {}),
         };
         data.rememberAnalysis(entry);
         await data.saveAnalysis(entry);

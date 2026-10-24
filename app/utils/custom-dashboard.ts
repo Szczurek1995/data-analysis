@@ -7,6 +7,7 @@ export const BLOCK_LABELS = {
   count: 'Activities', distance: 'Distance', time: 'Training time',
   distanceChart: 'Distance over time', timeChart: 'Training time chart', types: 'Activity types',
   table: 'Activity table', calendar: 'Activity calendar',
+  runningGoals: 'Running goals',
 } as const;
 export type BlockKind = keyof typeof BLOCK_LABELS;
 export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types'];

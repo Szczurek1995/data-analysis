@@ -79,6 +79,16 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 ## Funkcjonalności
 
+- Porównania biegowe dwóch zakresów dat w Charts: dystans, czas ruchu, liczba biegów, przewyższenie i średni dystans. Skróty obejmują pełne miesiące i czterotygodniowe okresy; porównania mają własne daty niezależne od filtrów aktywności.
+- Powtarzalne cele tygodniowe i miesięczne biegania: dystans, czas lub liczba treningów. Dostępne w Charts i jako blok Running goals w Custom. Cele uwzględniają wszystkie biegi w aktualnym tygodniu lub miesiącu.
+- Planowane biegi w istniejącym kalendarzu, również bez pobranych aktywności: dodawanie, zmiana dat i parametrów, usuwanie, notatki i odczuwany wysiłek 1–10.
+- Planowane biegi mają osobne etykiety, które można przeciągać na dziś lub przyszłe dni, także na wcześniejszą datę niż obecnie zaplanowana. Daty sprzed dzisiaj są zablokowane. Alt + lewo/prawo przesuwa o dzień, Alt + góra/dół o tydzień. Ukończone treningi mają zielone obramowanie i blokadę przesuwania; szczegóły nadal można otwierać.
+- Ręcznie zatwierdzane powiązania planu z aktywnościami Strava, sugestie z tego samego dnia i możliwość wybrania biegu z innej daty. Jeden bieg może realizować jeden trening; miniony trening bez przypisania wymaga sprawdzenia, zamiast automatycznie stawać się pominiętym.
+- Podsumowanie realizacji bieżącego tygodnia oraz wykresy tempa i tętna w Charts. Tempo wynika z łącznego czasu ruchu i dystansu prawidłowych biegów; tętno jest ważone czasem ruchu, z pominięciem braków.
+- Gemini analizuje biegi oraz zapisany plan, wykonanie, notatki i wysiłek z wybranego okresu, a następnie proponuje treningi na kolejny tydzień kalendarzowy. Propozycję można edytować i zatwierdzić przed dodaniem do kalendarza. Wcześniejsze analizy tekstowe pozostają dostępne.
+
+Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rules` zgodnie z [FIREBASE.md](FIREBASE.md). Nie jest potrzebna migracja istniejących danych. Szczegóły: [plan i realizacja treningów](docs/improvements/10-running-training.md).
+
 - Widok Charts: dystans i czas treningów oraz udział typów aktywności, z zakresami 4/12/52 tygodni lub całą historią i dostępnymi tabelami danych.
 
 - Logowanie przez Strava oraz osobne wylogowanie i odłączenie konta.
@@ -88,6 +98,7 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 - Widok kalendarza i podsumowania tygodniowych dystansów.
 - Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
 - Polskie analizy i plany treningowe Gemini, z sanitizacją HTML.
+- Usuwanie pojedynczych lub zaznaczonych analiz wymaga potwierdzenia z podglądem liczby powiązanych treningów. Opcjonalnie można usunąć również ich wpisy w kalendarzu, notatki i powiązania; aktywności Strava i treningi spoza zaznaczonych analiz pozostają zachowane.
 - Trwała historia aktywności i analiz w Firestore oraz ponawialny import dawnej historii `localStorage`.
 - Niezapisana analiza jest odzyskiwana po zmianie strony lub odświeżeniu w tej samej karcie dzięki kopii `sessionStorage` przypisanej do konta. Kopia znika po potwierdzonym zapisie lub wylogowaniu; zamknięcie karty kończy tę sesję przeglądarki.
 
@@ -103,7 +114,7 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 ## Najczęstsze problemy
 
-- **Autoryzacja Strava:** sprawdź `NUXT_PUBLIC_APP_URL`, Callback Domain oraz konto użyte do logowania.
+- **Autoryzacja Strava:** sprawdź `NUXT_PUBLIC_APP_URL`, Callback Domain oraz konto użyte do logowania. `localhost` i `127.0.0.1` mają osobne ciasteczka. Rozpoczęcie OAuth na innym hoście przekierowuje najpierw na adres z `NUXT_PUBLIC_APP_URL`, zanim zostanie zapisany stan logowania. Po błędzie `Invalid OAuth state` rozpocznij logowanie ponownie; nie odświeżaj starego callbacku.
 - **Limit sportowców:** sprawdź ustawienia API Strava. Wylogowanie lokalne nie cofa autoryzacji; służy do tego **Disconnect Strava account**.
 - **Firebase:** sprawdź konfigurację `.env`, poświadczenia serwera i wdrożenie reguł. Nie otwieraj bazy dla wszystkich.
 - **Błąd zapisu:** ponów operację. Data synchronizacji przesuwa się dopiero po potwierdzonym zapisie.

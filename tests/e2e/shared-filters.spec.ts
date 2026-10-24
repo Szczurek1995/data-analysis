@@ -47,7 +47,7 @@ test('shares sport and period across tabs, ignores old block filters and preserv
   await expect(page.getByRole('combobox', { name: 'Activity type', exact: true })).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveCount(0);
   // Both sports on the recent day are present despite selecting Ride globally.
-  await page.locator('#activity-calendar .day-trigger[aria-label$=", 2 activities"]').first().click();
+  await page.locator('#activity-calendar .day-trigger[aria-label$=", 2 activities, 0 planned runs"]').first().click();
   await expect(page.locator('#activity-calendar .day-details').getByText('2 activities', { exact: true })).toBeVisible();
   await expect(page.locator('#activity-calendar .day-details').getByRole('heading', { name: 'Recent run', exact: true })).toBeVisible();
   await expect(page.locator('#activity-calendar .day-details').getByRole('heading', { name: 'Recent ride', exact: true })).toBeVisible();

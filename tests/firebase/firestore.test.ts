@@ -21,6 +21,60 @@ beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
 
 describe("Firestore ownership", () => {
+  const planned = (id = 'w1', activityId: number | null = null) => ({ id, date: '2026-10-24', kind: 'Easy run', description: '', distance: null, seconds: null, activityId, planId: null, skipped: false, notes: '', effort: null });
+  it('isolates running goals, plans, workouts and links between accounts', async () => {
+    const owner = env.authenticatedContext('strava:42').firestore();
+    const entries = [
+      ['runningGoals/week-count', { id: 'week-count', period: 'week', metric: 'count', target: 3 }],
+      ['trainingPlans/plan', { id: 'plan', title: 'Plan', createdAt: '2026-10-24T12:00:00Z' }],
+      ['plannedWorkouts/w1', planned()],
+    ] as const;
+    for (const [suffix, value] of entries) {
+      const path = 'users/strava:42/' + suffix;
+      await assertSucceeds(owner.doc(path).set(value));
+      await assertSucceeds(owner.doc(path).get());
+      for (const db of [env.unauthenticatedContext().firestore(), env.authenticatedContext('strava:99').firestore()]) {
+        await assertFails(db.doc(path).get()); await assertFails(db.doc(path).set(value)); await assertFails(db.doc(path).delete());
+      }
+    }
+    await assertFails(owner.doc('users/strava:42/runningGoals/bad').set({ id: 'bad', period: 'week', metric: 'count', target: 1.5 }));
+    await assertFails(owner.doc('users/strava:42/plannedWorkouts/bad').set({ ...planned('bad'), effort: 11 }));
+  });
+  it('requires reciprocal links and atomically unlinks when a workout is deleted', async () => {
+    const db = env.authenticatedContext('strava:42').firestore();
+    const root = 'users/strava:42/';
+    await db.doc(root + 'activities/1').set({ id: 1, type: 'Run', distance: 5000, start_date: '2026-10-24' });
+    await assertFails(db.doc(root + 'plannedWorkouts/w1').set(planned('w1', 1)));
+    const batch = db.batch();
+    batch.set(db.doc(root + 'plannedWorkouts/w1'), planned('w1', 1));
+    batch.set(db.doc(root + 'activityLinks/1'), { activityId: 1, workoutId: 'w1' });
+    await assertSucceeds(batch.commit());
+    await assertFails(db.doc(root + 'plannedWorkouts/w1').delete());
+    await assertFails(db.doc(root + 'plannedWorkouts/w1').set(planned()));
+    await assertFails(db.doc(root + 'activityLinks/1').delete());
+    const reused = db.batch();
+    reused.set(db.doc(root + 'plannedWorkouts/w2'), planned('w2', 1));
+    reused.set(db.doc(root + 'activityLinks/1'), { activityId: 1, workoutId: 'w2' });
+    await assertFails(reused.commit());
+    const unlink = db.batch();
+    unlink.delete(db.doc(root + 'plannedWorkouts/w1'));
+    unlink.delete(db.doc(root + 'activityLinks/1'));
+    await assertSucceeds(unlink.commit());
+  });
+  it('admits at most one concurrent assignment to the same Strava run', async () => {
+    const db = env.authenticatedContext('strava:42').firestore();
+    const root = 'users/strava:42/';
+    await db.doc(root + 'activities/1').set({ id: 1, type: 'Run', distance: 5000, start_date: '2026-10-24' });
+    const assign = (id: string) => db.runTransaction(async tx => {
+      const link = db.doc(root + 'activityLinks/1');
+      if ((await tx.get(link)).exists) throw new Error('Already linked');
+      tx.set(db.doc(root + 'plannedWorkouts/' + id), planned(id, 1));
+      tx.set(link, { activityId: 1, workoutId: id });
+    });
+    const results = await Promise.allSettled([assign('w1'), assign('w2')]);
+    expect(results.filter(row => row.status === 'fulfilled')).toHaveLength(1);
+    expect((await db.collection(root + 'plannedWorkouts').get()).size).toBe(1);
+  });
   const path = "users/strava:42/analyses/test";
   const entry = { id: "test", date: "2026-10-11", analysis: "<p>Plan po polsku</p>" };
   it("owner can create, read, update and delete", async () => {

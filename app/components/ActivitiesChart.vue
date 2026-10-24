@@ -13,6 +13,9 @@
       <Button variant="outline" :disabled="!prefs.canEdit.value" @click="customizeOpen = true">Customize view</Button>
     </div>
     <DashboardGrid v-else :blocks="blocks" :filters="prefs.state.value.activityFilters" :activities="activities" :active="active" :dark="dark" @update:blocks="prefs.update({ 'layout.blocks': $event }, true)" />
+    <RunningComparison :activities="activities" />
+    <RunningGoals :activities="activities" />
+    <RunningTrends :activities="filteredActivities" :period="period" :active="active" :dark="dark" />
   </div>
 </template>
 <script setup lang="ts">
@@ -22,13 +25,20 @@ import { Button } from '@/components/ui/button';
 import DashboardGrid from './custom/DashboardGrid.vue';
 import DashboardEditor from './custom/DashboardEditor.vue';
 import PreferenceResetButton from './PreferenceResetButton.vue';
+import RunningComparison from './RunningComparison.vue';
+import RunningGoals from './RunningGoals.vue';
+import RunningTrends from './RunningTrends.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { chartDashboardBlocks } from '~/utils/interface-preferences';
+import { filterActivitiesByPeriod } from '~/utils/activity-charts';
+import { useNow } from '@vueuse/core';
 defineProps<{ active: boolean }>();
 const { activities } = storeToRefs(useAppStore());
 const prefs = useInterfacePreferences();
 const customizeOpen = ref(false);
 const period = computed(() => prefs.state.value.activityFilters.period);
+const now = useNow({ interval: 60_000 });
+const filteredActivities = computed(() => filterActivitiesByPeriod(activities.value, period.value, prefs.state.value.activityFilters.type, now.value));
 const blocks = computed(() => chartDashboardBlocks(prefs.state.value.layout));
 const colorMode = useColorMode();
 const dark = computed(() => colorMode.value === 'dark');

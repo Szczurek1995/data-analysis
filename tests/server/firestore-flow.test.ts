@@ -230,7 +230,7 @@ describe("Firestore data flow", () => {
     await data.saveAnalysis({ id: "plan", date: "2026-10-11", analysis: "<p>Polski plan treningowy</p>" });
     await data.disconnect();
     expect(data.analyses.value).toEqual([]);
-    expect(memory.unsubscribed).toBe(5);
+    expect(memory.unsubscribed).toBe(8);
     await data.initialize();
     expect(data.analyses.value[0]?.analysis).toContain("Polski plan");
     await data.deleteAnalyses(["plan"]);
@@ -246,14 +246,14 @@ describe("Firebase initialization lifecycle", () => {
     try {
       memory.holdSnapshots = true;
       const connecting = data.initialize();
-      await vi.waitFor(() => expect(memory.deliveries).toHaveLength(5));
+      await vi.waitFor(() => expect(memory.deliveries).toHaveLength(8));
       const late = [...memory.deliveries];
       await vi.advanceTimersByTimeAsync(20_000);
       await connecting;
       expect(data.ready.value).toBe(false);
       expect(data.uid.value).toBeNull();
       expect(data.error.value).toContain("timed out");
-      expect(memory.unsubscribed).toBe(5);
+      expect(memory.unsubscribed).toBe(8);
       memory.holdSnapshots = false;
       vi.stubGlobal("$fetch", async () => ({ uid: "strava:99", token: "new" }));
       await data.initialize();

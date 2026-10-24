@@ -8,6 +8,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL: 'http://127.0.0.1:3100', browserName: 'chromium', trace: 'retain-on-failure' },
   webServer: {
+    env: { NUXT_TEST_RUNTIME: 'true' },
     command: 'npm run dev -- --port 3100 --dotenv tests/e2e/fixture.env',
     url: 'http://127.0.0.1:3100/login',
     reuseExistingServer: false,
