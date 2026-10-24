@@ -11,6 +11,38 @@ async function filters(page: Page, sport: string, period: string) {
   await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toHaveText(period);
 }
 
+test('shows the saved sport before and after activities arrive and after a cache-disabled reload', async ({ page, account }) => {
+  test.setTimeout(120_000);
+  const settings = account.db.doc(`users/${account.uid}/settings/interface`);
+  await settings.set({ activityFilters: { type: 'Run', period: 'all' } });
+  await account.db.doc(`users/${account.uid}/activities/1`).set({ ...activity(1), type: 'Ride', sport_type: 'Ride' });
+  const network = await page.context().newCDPSession(page);
+  await network.send('Network.enable');
+  await network.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.goto('/activities/charts');
+  const type = page.getByRole('combobox', { name: 'Activity type', exact: true });
+  await expect(type).toHaveText('Run (no activities)', { timeout: 60_000 });
+  await expect(type).toBeEnabled();
+  const batch = account.db.batch();
+  for (const id of [2, 3]) batch.set(account.db.doc(`users/${account.uid}/activities/${id}`), activity(id));
+  await batch.commit();
+  await filters(page, 'Run (2)', 'All history');
+  await account.db.doc(`users/${account.uid}/activities/4`).set(activity(4));
+  await filters(page, 'Run (3)', 'All history');
+  await page.reload();
+  await filters(page, 'Run (3)', 'All history');
+  await expect(type).toBeEnabled();
+  await type.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Run (3)', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(type).toBeFocused();
+  await select(page, 'Activity type', 'All (4)');
+  await account.db.doc(`users/${account.uid}/activities/5`).set(activity(5));
+  await filters(page, 'All (5)', 'All history');
+  await expect.poll(async () => (await settings.get()).data()?.activityFilters).toEqual({ type: 'all', period: 'all' });
+});
+
 test('shares sport and period across tabs, ignores old block filters and preserves Calendar', async ({ page, account }) => {
   const recentRun = { ...activity(1), name: 'Recent run' };
   const oldDate = new Date(); oldDate.setDate(oldDate.getDate() - 120);

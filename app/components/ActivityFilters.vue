@@ -1,24 +1,32 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ActivityFilters } from '~/utils/activity-filters';
 import type { ActivityTypeWithCount } from '~/utils/types/types';
 
-defineProps<{ modelValue: ActivityFilters; types: ActivityTypeWithCount[]; disabled?: boolean }>();
+const props = defineProps<{ modelValue: ActivityFilters; types: ActivityTypeWithCount[]; disabled?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: ActivityFilters] }>();
 const id = useId();
+const typeOptions = computed(() => {
+  const items = props.types.map(item => ({ value: item.type, label: `${item.type} (${item.count})` }));
+  if (props.modelValue.type !== 'all' && !props.types.some(item => item.type === props.modelValue.type)) {
+    items.unshift({ value: props.modelValue.type, label: `${props.modelValue.type} (no activities)` });
+  }
+  return [{ value: 'all', label: `All (${props.types.reduce((sum, item) => sum + item.count, 0)})` }, ...items];
+});
+// Async options may mount after the saved value. Render the label from the same
+// reactive source as the items instead of Select's mount-time text registry.
+const selectedTypeLabel = computed(() => typeOptions.value.find(item => item.value === props.modelValue.type)?.label);
 </script>
 <template>
   <div class="grid w-96 max-w-full grid-cols-2 gap-2 sm:gap-3" data-activity-filters>
     <div class="min-w-0">
       <Label :for="id + '-type'" class="sr-only">Activity type</Label>
       <Select :model-value="modelValue.type" :disabled="disabled" @update:model-value="emit('update:modelValue', { ...modelValue, type: String($event) })">
-        <SelectTrigger :id="id + '-type'"><SelectValue /></SelectTrigger>
+        <SelectTrigger :id="id + '-type'"><SelectValue>{{ selectedTypeLabel }}</SelectValue></SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All ({{ types.reduce((sum, item) => sum + item.count, 0) }})</SelectItem>
-          <SelectItem v-if="modelValue.type !== 'all' && !types.some(item => item.type === modelValue.type)" :value="modelValue.type">{{ modelValue.type }} (no activities)</SelectItem>
-          <SelectItem v-for="item in types" :key="item.type" :value="item.type">{{ item.type }} ({{ item.count }})</SelectItem>
+          <SelectItem v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</SelectItem>
         </SelectContent>
       </Select>
     </div>
