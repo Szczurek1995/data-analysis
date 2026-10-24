@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, useId } from 'vue';
+import { computed, reactive } from 'vue';
 import type { ActivityModel } from '#shared/types/domain';
 import { comparisonPreset, difference, localDay, runningSummary, runsInRange, validRange } from '~/utils/running';
 import { formatDistance, formatDuration } from '~/utils/ui';
 import { Button } from '@/components/ui/button';
-const props = defineProps<{ activities: ActivityModel[] }>();
-const id = useId();
+import ActivityDateRangePicker from './ActivityDateRangePicker.vue';
+import DashboardBlockHeader from './custom/DashboardBlockHeader.vue';
+const props = withDefaults(defineProps<{ activities: ActivityModel[]; title?: string }>(), { title: 'Running period comparison' });
 const ranges = reactive(comparisonPreset('weeks'));
 function preset(value: 'weeks' | 'months') { Object.assign(ranges, comparisonPreset(value)); }
 const valid = computed(() => validRange(ranges.current) && validRange(ranges.previous) && ranges.current.end <= localDay(new Date()) && ranges.previous.end <= localDay(new Date()));
@@ -24,15 +25,13 @@ function format(key: string, value: number | null): string {
 function delta(key: string, value: number | null) { return value === null ? '—' : `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(key, Math.abs(value))}`; }
 </script>
 <template>
-  <section class="activity-card min-w-0 space-y-4 p-4 sm:p-6" aria-label="Running period comparison">
-    <div><h3 class="text-lg font-bold">Running period comparison</h3><p class="mt-1 text-sm text-muted-foreground">Running only · uses the dates below independently of activity filters. Higher volume does not necessarily mean better fitness.</p></div>
+  <section class="activity-card min-w-0 space-y-4 p-4 sm:p-6" :aria-label="title">
+    <DashboardBlockHeader :title="title">Running only · uses the dates below independently of activity filters. Higher volume does not necessarily mean better fitness.</DashboardBlockHeader>
     <div class="flex flex-wrap gap-2"><Button size="sm" variant="outline" @click="preset('weeks')">Last 4 full weeks</Button><Button size="sm" variant="outline" @click="preset('months')">Last full month</Button></div>
     <div class="grid gap-4 md:grid-cols-2">
       <fieldset v-for="key in (['previous', 'current'] as const)" :key="key" class="min-w-0 rounded-lg border border-border p-3">
         <legend class="px-1 text-sm font-medium">{{ key === 'current' ? 'Period B' : 'Period A' }}</legend>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label v-for="edge in (['start', 'end'] as const)" :key="edge" :for="`${id}-${key}-${edge}`" class="min-w-0 text-sm">{{ edge === 'start' ? 'From' : 'To' }}<input :id="`${id}-${key}-${edge}`" v-model="ranges[key][edge]" type="date" :max="localDay(new Date())" class="mt-1 block w-full min-w-0 rounded-md border border-border bg-background p-2"></label>
-        </div>
+        <ActivityDateRangePicker :start="ranges[key].start" :end="ranges[key].end" @update:start="ranges[key].start = $event" @update:end="ranges[key].end = $event" />
       </fieldset>
     </div>
     <p v-if="!valid" role="alert" class="text-sm text-destructive">Choose valid date ranges on or before today.</p>

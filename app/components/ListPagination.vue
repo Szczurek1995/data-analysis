@@ -4,17 +4,16 @@
       {{ rangeStart }}–{{ rangeEnd }} of {{ totalItems }} {{ itemsLabel }}
     </p>
     <div v-if="showPageSize || totalPages > 1" class="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-      <div v-if="showPageSize" class="flex items-center justify-center gap-2 sm:justify-start sm:mr-2">
-        <label :for="selectId" class="text-sm whitespace-nowrap">{{ pageSizeLabel }}</label>
+      <FormField v-if="showPageSize" :id="selectId" v-slot="{ controlAttrs }" :label="pageSizeLabel" class="justify-items-center sm:justify-items-start sm:mr-2">
         <Select v-model="selectedPageSize">
-          <SelectTrigger :id="selectId" class="w-20 sm:w-24">
+          <SelectTrigger v-bind="controlAttrs" class="w-20 sm:w-24">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="size in pageSizes" :key="size" :value="String(size)">{{ size }}</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </FormField>
       <nav v-if="totalPages > 1" :aria-label="ariaLabel" class="flex w-full flex-nowrap items-center justify-center gap-2 sm:w-auto sm:justify-start">
         <Button class="h-9 w-9 px-0 text-lg sm:h-8 sm:w-auto sm:px-3 sm:text-xs" variant="outline" size="sm" :disabled="currentPage <= 1" aria-label="First page" @click="changePage(1)">«</Button>
         <Button class="h-9 w-9 px-0 sm:h-8 sm:w-auto sm:px-3" variant="outline" size="sm" :disabled="currentPage <= 1" aria-label="Previous page" @click="changePage(currentPage - 1)">
@@ -33,6 +32,7 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import { Button } from "@/components/ui/button";
+import FormField from './FormField.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PAGE_SIZES } from "~/composables/usePagination";
 

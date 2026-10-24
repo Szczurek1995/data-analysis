@@ -1,14 +1,6 @@
 <template>
   <section class="activity-card p-4 sm:p-6 min-w-0" :aria-labelledby="headingId">
-    <div class="mb-5 flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h3 :id="headingId" class="text-lg font-bold tracking-tight">{{ title }}</h3>
-        <p :id="descriptionId" class="mt-1 text-sm text-muted-foreground">{{ monthly ? 'Monthly' : 'Weekly' }} totals · {{ metric === 'distance' ? 'Kilometres' : 'Hours' }}. Missing values are excluded.</p>
-      </div>
-      <div v-if="$slots.actions" class="flex shrink-0 items-center gap-1">
-        <slot name="actions" />
-      </div>
-    </div>
+    <DashboardBlockHeader class="mb-5" :title="title" :heading-id="headingId" :description-id="descriptionId">{{ monthly ? 'Monthly' : 'Weekly' }} totals · {{ metric === 'distance' ? 'Kilometres' : 'Hours' }}. Missing values are excluded.</DashboardBlockHeader>
     <div v-if="hasValues" ref="plot" class="relative h-64 sm:h-72">
       <Bar v-if="active" :data="chartData" :options="options" role="img" :aria-label="title" :aria-describedby="descriptionId" />
     </div>
@@ -27,6 +19,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import DashboardBlockHeader from '../custom/DashboardBlockHeader.vue';
 import { computed, ref, useId } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { Bar } from 'vue-chartjs';

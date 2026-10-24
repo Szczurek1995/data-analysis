@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDashboardBlock } from '../../app/utils/custom-dashboard';
+import { createDashboardBlock, RUNNING_CHART_BLOCK_KINDS } from '../../app/utils/custom-dashboard';
 import { activityEntryPath, applyPreferencePatch, chartDashboardBlocks, defaultChartLayout, hasCustomPreferences, moveItem, normalizeInterfacePreferences, preferenceResetPatch, preferredTableColumns, suggestSavedViewName, visibleTiles } from '../../app/utils/interface-preferences';
 import { ColumnsHr, type TableColumnsHr } from '../../app/utils/types/types';
 
@@ -8,7 +8,7 @@ describe('Interface preferences', () => {
     const filters = { type: 'Run', period: 4 };
     const prefs = normalizeInterfacePreferences({ presetOrder: ['linked', 'plain'], presets: {
       plain: { name: 'Recent runs', activityFilters: filters },
-      linked: { name: 'My views', activityFilters: filters, table: { columns: ['date'], columnsVersion: 2, pageSize: '50' }, layout: { blocks: [] } },
+      linked: { name: 'My views', activityFilters: filters, table: { columns: ['date'], columnsVersion: 2, pageSize: '50' }, layout: { blocks: [], blocksVersion: 2 } },
       invalid: { name: 'No filters' },
     } });
     expect(prefs.presets.plain).toEqual({ name: 'Recent runs', activityFilters: filters });
@@ -22,13 +22,13 @@ describe('Interface preferences', () => {
   it('excludes tables and calendars from Charts and saved chart layouts while preserving Custom', () => {
     const filters = { type: 'all', period: 12 as const };
     const blocks = [createDashboardBlock('distance'), createDashboardBlock('table'), createDashboardBlock('calendar'), createDashboardBlock('types')];
-    const prefs = normalizeInterfacePreferences({ layout: { blocks }, custom: { blocks }, presets: {
-      saved: { name: 'Old chart dashboard', view: 'charts', charts: filters, includeLayout: true, layout: { blocks } },
+    const prefs = normalizeInterfacePreferences({ layout: { blocks, blocksVersion: 2 }, custom: { blocks }, presets: {
+      saved: { name: 'Old chart dashboard', view: 'charts', charts: filters, includeLayout: true, layout: { blocks, blocksVersion: 2 } },
     } });
     expect(chartDashboardBlocks(prefs.layout).map(block => block.kind)).toEqual(['distance', 'types']);
     expect(prefs.custom.blocks).toEqual(blocks);
     expect(prefs.presets.saved).toMatchObject({ layout: { blocks: [blocks[0], blocks[3]] } });
-    expect(chartDashboardBlocks({ ...defaultChartLayout(), blocks }).map(block => block.kind)).toEqual(['distance', 'types']);
+    expect(chartDashboardBlocks({ ...defaultChartLayout(), blocks, blocksVersion: 2 }).map(block => block.kind)).toEqual(['distance', 'types']);
     expect(applyPreferencePatch(prefs, { 'layout.blocks': blocks }).layout.blocks).toEqual([blocks[0], blocks[3]]);
   });
 
@@ -60,12 +60,29 @@ describe('Interface preferences', () => {
       charts: { order: ['types', 'distance', 'time'], hidden: ['time'], fullWidth: ['distance'] },
     } });
     const blocks = chartDashboardBlocks(prefs.layout);
-    expect(blocks.map(block => block.id)).toEqual(['summary-time', 'summary-distance', 'chart-types', 'chart-distance']);
-    expect(blocks.map(block => block.kind)).toEqual(['time', 'distance', 'types', 'distanceChart']);
+    expect(blocks.slice(0, 4).map(block => block.id)).toEqual(['summary-time', 'summary-distance', 'chart-types', 'chart-distance']);
+    expect(blocks.map(block => block.kind)).toEqual(['time', 'distance', 'types', 'distanceChart', ...RUNNING_CHART_BLOCK_KINDS]);
     expect(blocks.slice(0, 2).every(block => block.compact && block.summaryWidth === 1)).toBe(true);
     expect(blocks[3]!.width).toBe(2);
     expect(blocks.every(block => !('filters' in block) && !('inheritFilters' in block))).toBe(true);
     expect(chartDashboardBlocks(prefs.layout)).toEqual(blocks);
+  });
+  it('moves fixed running sections into existing saved layouts once and respects subsequent removal', () => {
+    const original = createDashboardBlock('distanceChart');
+    original.id = 'chart-runningGoals'; // A legacy user block may already occupy a new stable ID.
+    original.title = 'My distance';
+    const prefs = normalizeInterfacePreferences({ layout: { blocks: [original] } });
+    const blocks = chartDashboardBlocks(prefs.layout);
+    expect(blocks[0]).toEqual(original);
+    expect(blocks.slice(1).map(block => block.kind)).toEqual(RUNNING_CHART_BLOCK_KINDS);
+    expect(blocks.slice(1).every(block => block.width === 2)).toBe(true);
+    expect(new Set(blocks.map(block => block.id)).size).toBe(4);
+    expect(normalizeInterfacePreferences(prefs)).toEqual(prefs);
+    expect(chartDashboardBlocks({ ...defaultChartLayout(), blocks: [] }).map(block => block.kind)).toEqual(RUNNING_CHART_BLOCK_KINDS);
+    const saved = applyPreferencePatch(prefs, { 'layout.blocks': blocks.filter(block => block.kind !== 'runningGoals') });
+    expect(saved.layout.blocksVersion).toBe(2);
+    expect(chartDashboardBlocks(normalizeInterfacePreferences(saved).layout).some(block => block.kind === 'runningGoals')).toBe(false);
+    expect(chartDashboardBlocks(applyPreferencePatch(saved, { 'layout.blocks': [] }).layout)).toEqual([]);
   });
   it('persists mixed block order and per-block sizes without changing Custom, and resets the full chart layout', () => {
     const prefs = normalizeInterfacePreferences(null);

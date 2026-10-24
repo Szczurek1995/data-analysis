@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
+import FormField from './FormField.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ActivityView } from '#shared/utils/activity-views';
 const prefs = useInterfacePreferences();
@@ -19,14 +20,12 @@ function save() {
 <template>
   <section class="activity-card space-y-5 p-4 sm:p-6" aria-labelledby="personalization-heading">
     <div><h3 id="personalization-heading" class="text-xl font-semibold">Personalization</h3><p class="mt-2 text-sm text-muted-foreground">Your preferences follow your account across devices. Filters and table columns are remembered automatically.</p></div>
-    <div class="space-y-2">
-      <label for="default-activity-view" class="block text-sm font-medium">Default activity view</label>
+    <FormField id="default-activity-view" v-slot="{ controlAttrs }" label="Default activity view" description="Used when opening Activities. Direct links still open their specified view." class="w-60 max-w-full">
       <Select v-model="draft.defaultView" :disabled="!prefs.canEdit.value" @update:model-value="dirty = true">
-        <SelectTrigger id="default-activity-view" class="w-60 max-w-full"><SelectValue /></SelectTrigger>
+        <SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem v-for="(label, id) in labels" :key="id" :value="id">{{ label }}</SelectItem></SelectContent>
       </Select>
-      <p class="text-xs text-muted-foreground">Used when opening Activities. Direct links still open their specified view.</p>
-    </div>
+    </FormField>
     <div><h4 class="mb-2 text-sm font-medium">Tab order</h4><PreferenceReorderList :model-value="draft.order" :labels="labels" :disabled="!prefs.canEdit.value" label="Activity tab order" @update:model-value="reorder" /></div>
     <div class="flex flex-wrap gap-2">
       <Button :disabled="!dirty || !prefs.canEdit.value" @click="save">Save</Button>

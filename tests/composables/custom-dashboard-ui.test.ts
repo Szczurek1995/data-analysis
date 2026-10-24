@@ -25,6 +25,12 @@ beforeEach(() => {
 });
 afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
 async function settle() { for (let i = 0; i < 8; i++) await nextTick(); }
+async function selectOption(trigger: HTMLElement, label: string) {
+  trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.textContent?.trim() === label)!;
+  expect(option).toBeDefined();
+  option.focus(); option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle();
+}
 function preferences() {
   let server = normalizeInterfacePreferences(null);
   const remote = ref(server), uid = ref<string | null>('a');
@@ -177,7 +183,7 @@ describe('Direct dashboard layout controls', () => {
 });
 
 describe('Charts uses the Custom dashboard components', () => {
-  it.each(['Block type', 'Block type at end of list'])('offers only summaries and charts in %s, while Custom retains all block kinds', async label => {
+  it.each(['Block type', 'Block type at end of list'])('offers summaries, charts and running blocks in %s, while Custom also retains tables and calendars', async label => {
     const { prefs } = preferences();
     prefs.update({ 'custom.blocks': [createDashboardBlock('count')] }, true); await settle();
     mountEditor('charts'); await settle();
@@ -186,7 +192,7 @@ describe('Charts uses the Custom dashboard components', () => {
       return [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim());
     };
     const chartOptions = await openOptions();
-    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types']);
+    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types', 'Running period comparison', 'Running goals', 'Running pace and heart rate']);
     app!.unmount(); app = undefined;
     mountEditor('custom'); await settle();
     const customOptions = await openOptions();
@@ -216,7 +222,7 @@ describe('Charts uses the Custom dashboard components', () => {
       for (let i = 0; i < 5; i++) { handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle(); }
     }
     await settle();
-    const expected = [...before.slice(1), before[0]!];
+    const expected = [...before.slice(1, 6), before[0]!, ...before.slice(6)];
     expect(prefs.state.value.layout.blocks).toEqual(expected);
     expect([...host.querySelectorAll('[data-dashboard-block]')].map(el => el.getAttribute('data-dashboard-block'))).toEqual(expected.map(block => block.id));
     expect(document.activeElement).toBe(handle);
@@ -242,6 +248,40 @@ describe('Charts uses the Custom dashboard components', () => {
     expect(prefs.state.value.custom.blocks).toEqual([custom]);
     expect(save).toHaveBeenCalledTimes(2);
   });
+  it.each(['pointer', 'keyboard'])('uses the shared header to move running goals with %s and resize all running blocks', async method => {
+    const { prefs, save, remote } = preferences();
+    await mountCharts();
+    const before = chartDashboardBlocks(prefs.state.value.layout);
+    const goal = before.find(block => block.kind === 'runningGoals')!;
+    const handle = blockElement(goal.id).querySelector<HTMLButtonElement>('[aria-label="Reorder Running goals"]')!;
+    expect(host.querySelectorAll('[aria-label="Reorder Running goals"]')).toHaveLength(1);
+    handle.focus();
+    if (method === 'pointer') {
+      handle.setPointerCapture = vi.fn();
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement(before[0]!.id) });
+      drag(handle, 'pointerdown'); drag(handle, 'pointermove'); drag(handle, 'pointerup');
+    } else {
+      for (let i = 0; i < before.indexOf(goal); i++) {
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); await settle();
+      }
+    }
+    await settle();
+    expect(prefs.state.value.layout.blocks!.map(block => block.id)).toEqual([goal.id, ...before.filter(block => block !== goal).map(block => block.id)]);
+    expect(document.activeElement).toBe(handle);
+    for (const original of before.filter(block => block.kind.startsWith('running'))) {
+      const card = blockElement(original.id);
+      expect(card.querySelectorAll('[data-width-control]')).toHaveLength(1);
+      card.querySelector<HTMLButtonElement>('[data-width-control]')!.click(); await settle();
+      expect(blockElement(original.id).classList.contains('xl:col-span-3')).toBe(true);
+      expect(prefs.state.value.layout.blocks!.find(block => block.id === original.id)!.width).toBe(1);
+    }
+    expect(prefs.state.value.custom.blocks).toEqual([]);
+    expect(prefs.state.value.activityFilters).toEqual(filters);
+    expect(save.mock.calls.every(([patch]) => Object.keys(patch).join() === 'layout.blocks')).toBe(true);
+    const saved = JSON.parse(JSON.stringify(prefs.state.value));
+    remote.value = normalizeInterfacePreferences(saved); await settle();
+    expect(prefs.state.value.layout).toEqual(saved.layout);
+  });
   it('uses the shared editor with a draft, saves mixed order and restores the default layout', async () => {
     const { prefs, save } = preferences();
     const open = mountEditor('charts'); await settle();
@@ -258,7 +298,7 @@ describe('Charts uses the Custom dashboard components', () => {
     button('Restore default layout').click(); await settle();
     expect(prefs.state.value.layout.blocks![0]!.kind).toBe('distance');
     button('Save').click(); await settle();
-    expect(chartDashboardBlocks(prefs.state.value.layout).map(block => block.kind)).toEqual(['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types']);
+    expect(chartDashboardBlocks(prefs.state.value.layout).map(block => block.kind)).toEqual(['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types', 'runningComparison', 'runningGoals', 'runningTrends']);
   });
 });
 
@@ -309,11 +349,14 @@ describe('Custom dashboard editing', () => {
     const rows = [...document.querySelectorAll<HTMLElement>('[data-reorder-id]')];
     const title = rows[0]!.querySelector<HTMLInputElement>('input[type="text"]')!;
     input(title, 'Runs');
-    const checkbox = (label: string) => [...rows[0]!.querySelectorAll('label')].find(item => item.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input')!;
-    const width = rows[0]!.querySelector<HTMLSelectElement>('[aria-label="Summary width"]')!;
-    width.value = '2'; width.dispatchEvent(new Event('change', { bubbles: true }));
+    const checkbox = (label: string) => {
+      const element = [...rows[0]!.querySelectorAll<HTMLLabelElement>('label')].find(item => item.textContent?.trim() === label)!;
+      return document.getElementById(element.htmlFor) as HTMLButtonElement;
+    };
+    const width = rows[0]!.querySelector<HTMLElement>('[aria-label="Summary width"]')!;
+    await selectOption(width, '1/2');
     checkbox('Compact summary').click(); await settle();
-    expect(rows[0]!.querySelectorAll('[role="combobox"]')).toHaveLength(0);
+    expect(rows[0]!.querySelectorAll('[role="combobox"]')).toHaveLength(1);
     button('Save').click(); await settle();
     expect(open.value).toBe(false);
     expect(Object.keys(save.mock.calls[0]![0])).toEqual(['custom.blocks']);
@@ -357,14 +400,15 @@ describe('Custom dashboard editing', () => {
     const { prefs } = preferences();
     prefs.update({ 'custom.blocks': [createDashboardBlock('table')] }, true); await settle();
     mountEditor(); await settle();
-    const column = [...document.querySelectorAll('fieldset label')].find(label => label.textContent?.trim() === 'Pace')!.querySelector<HTMLInputElement>('input')!;
+    const columnLabel = [...document.querySelectorAll<HTMLLabelElement>('fieldset label')].find(label => label.textContent?.trim() === 'Pace')!;
+    const column = document.getElementById(columnLabel.htmlFor)!;
     column.click();
-    const width = document.querySelector<HTMLSelectElement>('[aria-label="Block width"]')!;
-    expect([...width.options].map(option => option.textContent)).toEqual(['1/2', 'Full']);
-    expect(width.value).toBe('2');
-    width.value = '1'; width.dispatchEvent(new Event('change', { bubbles: true }));
-    const size = document.querySelector<HTMLSelectElement>('[aria-label="Rows per page"]')!;
-    size.value = '50'; size.dispatchEvent(new Event('change', { bubbles: true }));
+    const width = document.querySelector<HTMLElement>('[aria-label="Block width"]')!;
+    expect(width.textContent).toContain('Full');
+    await selectOption(width, '1/2');
+    const sizeLabel = [...document.querySelectorAll<HTMLLabelElement>('label')].find(label => label.textContent?.trim() === 'Rows per page')!;
+    const size = document.getElementById(sizeLabel.htmlFor)!;
+    await selectOption(size, '50');
     button('Save').click(); await settle();
     expect(prefs.state.value.custom.blocks[0]!.columns).not.toContain('pace');
     expect(prefs.state.value.custom.blocks[0]!.pageSize).toBe('50');

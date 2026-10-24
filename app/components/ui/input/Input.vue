@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { useVModel } from "@vueuse/core"
 import { cn } from "@/lib/utils"
+import { formControlClasses } from '../form-control'
 
 const props = defineProps<{
   defaultValue?: string | number
@@ -20,5 +21,5 @@ const modelValue = useVModel(props, "modelValue", emits, {
 </script>
 
 <template>
-  <input v-model="modelValue" :class="cn('flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50', props.class)">
+  <input v-model="modelValue" :class="cn(formControlClasses, 'flex h-9 px-3 py-1 file:border-0 file:bg-transparent file:text-sm file:font-medium', props.class)">
 </template>

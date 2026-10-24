@@ -1,5 +1,8 @@
-import type { InjectionKey } from 'vue';
+import type { ComputedRef, InjectionKey } from 'vue';
 import type { useTileReordering } from './useTileReordering';
+import type { DashboardBlock } from '~/utils/custom-dashboard';
+
+export const dashboardBlockKey: InjectionKey<ComputedRef<DashboardBlock>> = Symbol('dashboard-block');
 
 export const dashboardControlsKey: InjectionKey<{
   reorder: ReturnType<typeof useTileReordering>;

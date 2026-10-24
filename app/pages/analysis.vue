@@ -33,11 +33,8 @@ v-model:open="editActivitiesOpen" :activities="candidateActivities"
         </section>
 
         <div v-if="analysis.length > 0" class="activity-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div class="flex items-center gap-3">
-                <Checkbox id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length" @update:model-value="toggleSelectAll" />
-                <Label for="selectAll" class="cursor-pointer text-sm text-muted-foreground">Select loaded ({{ selectedIds.length }}/{{ analysis.length }})</Label>
-            </div>
-            <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" :disabled="loading || !data.ready.value" @click="deleteSelected"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</Button>
+            <CheckboxField id="selectAll" :model-value="analysis.length > 0 && selectedIds.length === analysis.length" @update:model-value="toggleSelectAll">Select loaded ({{ selectedIds.length }}/{{ analysis.length }})</CheckboxField>
+            <DeleteButton v-if="selectedIds.length > 0" variant="destructive" :disabled="loading || !data.ready.value" @click="deleteSelected">Delete{{ selectedIds.length > 1 ? ` (${selectedIds.length})` : '' }}</DeleteButton>
         </div>
 
         <Accordion v-if="analysis.length > 0" v-model="expandedAnalysisId" type="single" collapsible class="space-y-4">
@@ -62,7 +59,7 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
                 <AccordionContent class="min-w-0 px-4 pb-5 sm:px-6 sm:pb-6">
                     <AnalysisContent :entry="element" />
                     <div class="mt-5 flex justify-end border-t border-border pt-3">
-                        <Button v-if="element.id" type="button" variant="ghost" size="sm" class="text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300" :disabled="loading || !data.ready.value" @click="deleteSingle(element.id)"><Icon icon="radix-icons:trash" aria-hidden="true" />Delete</Button>
+                        <DeleteButton v-if="element.id" :disabled="loading || !data.ready.value" @click="deleteSingle(element.id)" />
                     </div>
                 </AccordionContent>
             </AccordionItem>
@@ -88,7 +85,7 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion'
 
-import { Label } from '@/components/ui/label'
+import CheckboxField from '~/components/CheckboxField.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
@@ -98,6 +95,7 @@ import { DISTANCE_PRESETS } from "../utils/types/types";
 import AnalysisContent from '~/components/AnalysisContent.vue';
 import AnalysisGenerateDialog from '~/components/AnalysisGenerateDialog.vue';
 import AnalysisDeleteDialog from '~/components/AnalysisDeleteDialog.vue';
+import DeleteButton from '~/components/DeleteButton.vue';
 import ActivityListEditorDialog from '~/components/ActivityListEditorDialog.vue';
 import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis-presentation';
 import { useAppStore } from '~/utils/stores/app';

@@ -1,0 +1,2 @@
+/** Shared appearance for single-value controls and multiline fields. */
+export const formControlClasses = 'w-full min-w-0 rounded-md border border-input bg-background text-sm shadow-xs outline-hidden transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20';

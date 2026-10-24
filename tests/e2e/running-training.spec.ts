@@ -17,14 +17,43 @@ async function selectTrainingDate(page: Page, container: Locator, day: string) {
 
 test('compares running periods and persists a recurring goal without duplicates', async ({ page, account }) => {
   test.setTimeout(120_000); // The first Charts visit also compiles the dev chart modules.
+  await page.emulateMedia({ colorScheme: 'dark' });
   await account.db.doc(`users/${account.uid}/activities/1`).set({ ...activity(), start_date: localDay(new Date()) + 'T10:00:00Z' });
   await page.goto('/activities/charts');
   const comparison = page.getByRole('region', { name: 'Running period comparison', exact: true });
   await expect(comparison).toBeVisible({ timeout: 60_000 });
   await comparison.getByRole('button', { name: 'Last full month', exact: true }).click();
   await expect(comparison.getByRole('table')).toBeVisible();
+  for (const period of ['Period A', 'Period B']) {
+    const range = comparison.getByRole('group', { name: period, exact: true });
+    for (const edge of ['From', 'To']) {
+      await expect(range.getByLabel(edge, { exact: true }).locator('svg')).toBeVisible();
+    }
+  }
+  const periodA = comparison.getByRole('group', { name: 'Period A', exact: true });
+  const from = periodA.getByLabel('From', { exact: true });
+  const previousFrom = await from.textContent();
+  await from.focus();
+  await page.keyboard.press('Enter');
+  const calendar = page.getByRole('dialog').last();
+  await expect(calendar.getByRole('grid')).toBeVisible();
+  // The range ends in the displayed month, so the next month is unavailable.
+  await expect(calendar.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(from).toBeFocused();
+  await expect(from).not.toHaveText(previousFrom!);
+  await expect(comparison.getByRole('table')).toBeVisible();
+  await comparison.screenshot({ path: 'test-results/comparison-date-pickers-dark.png' });
   const goals = page.getByRole('region', { name: 'Running goals', exact: true });
-  await goals.getByLabel('Goal metric').selectOption('count');
+  await goals.getByLabel('Goal period', { exact: true }).click();
+  await page.getByRole('option', { name: 'Month', exact: true }).click();
+  await expect(goals.getByLabel('Goal period', { exact: true })).toHaveText('Month');
+  await goals.getByLabel('Goal period', { exact: true }).click();
+  await page.getByRole('option', { name: 'Week', exact: true }).click();
+  await goals.getByLabel('Goal metric', { exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('option', { name: 'Runs', exact: true }).click();
   await goals.getByLabel('Target (runs)').fill('3');
   await expect(goals.getByRole('button', { name: 'Save goal', exact: true })).toBeEnabled();
   await goals.getByRole('button', { name: 'Save goal', exact: true }).click();
@@ -68,6 +97,14 @@ test('creates a manual run on mobile, reviews a Strava suggestion and confirms t
   expect(saved.data()).toMatchObject({ distance: 6000, notes: 'Hilly route', effort: 7, activityId: null });
   await page.getByRole('button', { name: `Review ${localDay(new Date())} · Easy test`, exact: true }).click();
   const edit = page.getByRole('dialog', { name: 'Edit planned run', exact: true });
+  const completedRun = edit.getByLabel('Completed Strava run', { exact: true });
+  await completedRun.click();
+  await page.screenshot({ path: 'test-results/training-select-dark.png', fullPage: true });
+  await page.getByRole('option', { name: row.name, exact: false }).click();
+  await expect(edit.getByRole('button', { name: 'Unlink activity', exact: true })).toBeVisible();
+  await completedRun.click();
+  await page.getByRole('option', { name: 'No linked activity', exact: true }).click();
+  await expect(edit.getByRole('button', { name: 'Unlink activity', exact: true })).toHaveCount(0);
   await edit.getByRole('button', { name: `Use ${row.name}`, exact: true }).click();
   // Selecting a suggestion does not save or link anything until confirmation.
   expect((await saved.ref.get()).data()?.activityId).toBeNull();

@@ -17,17 +17,17 @@
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
                 <div class="grid gap-3">
-                    <Label for="activitySelectionMode">Activities to analyze</Label>
+                    <FormField id="activitySelectionMode" v-slot="{ controlAttrs }" label="Activities to analyze">
                     <Select v-model="form.activitySelectionMode" :disabled="loading">
-                        <SelectTrigger id="activitySelectionMode"><SelectValue /></SelectTrigger>
+                        <SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="latest">Latest activities</SelectItem><SelectItem value="range">Date range</SelectItem></SelectContent>
                     </Select>
-                    <template v-if="form.activitySelectionMode === 'latest'">
-                        <Label for="activityLimit">Number of latest activities</Label>
+                    </FormField>
+                    <FormField v-if="form.activitySelectionMode === 'latest'" id="activityLimit" v-slot="{ controlAttrs }" label="Number of latest activities">
                         <Input
-                            id="activityLimit" v-model="form.activityLimit" type="number" min="1" max="100"
+                            v-bind="controlAttrs" v-model="form.activityLimit" type="number" min="1" max="100"
                             :disabled="loading" />
-                    </template>
+                    </FormField>
                     <template v-else>
                         <ActivityDateRangePicker
                             :start="form.activityRangeStart" :end="form.activityRangeEnd"
@@ -60,15 +60,13 @@
                 </fieldset>
                 <fieldset class="min-w-0 space-y-5 rounded-xl border border-border p-4">
                     <legend class="px-2 text-sm font-bold text-primary">Goal</legend>
-                <div class="grid gap-3">
-                    <Label for="trainingGoal">Training goal</Label>
+                <FormField id="trainingGoal" v-slot="{ controlAttrs }" label="Training goal">
                     <Select v-model="form.trainingGoal" :disabled="loading">
-                        <SelectTrigger id="trainingGoal"><SelectValue /></SelectTrigger>
+                        <SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem v-for="goal in TRAINING_GOALS" :key="goal.value" :value="goal.value">{{ goal.label }}</SelectItem></SelectContent>
                     </Select>
-                </div>
-                <div class="grid gap-3">
-                    <Label>Distance</Label>
+                </FormField>
+                <FormField label="Distance" group>
                     <div class="flex flex-wrap gap-2">
                         <Button
                             v-for="preset in DISTANCE_PRESETS" :key="preset.value"
@@ -83,42 +81,21 @@
                             Custom
                         </Button>
                     </div>
-                    <Input
-                        v-if="form.distance === 'custom'" id="customDistance" v-model="form.customDistance"
-                        type="text" name="customDistance" placeholder="e.g. 15km, 30km" :disabled="loading"
-                        class="mt-1" />
-                </div>
-                <div class="grid gap-3">
-                    <Label for="date">
-                        Competition date
-                    </Label>
-                    <DatePicker id="date" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
-                </div>
+                    <FormField v-if="form.distance === 'custom'" id="customDistance" v-slot="{ controlAttrs }" label="Custom distance"><Input v-bind="controlAttrs" v-model="form.customDistance" type="text" name="customDistance" placeholder="e.g. 15km, 30km" :disabled="loading" /></FormField>
+                </FormField>
+                <FormField id="date" v-slot="{ controlAttrs }" label="Competition date">
+                    <DatePicker v-bind="controlAttrs" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
+                </FormField>
                 </fieldset>
                 <fieldset class="min-w-0 space-y-5 rounded-xl border border-border p-4">
                     <legend class="px-2 text-sm font-bold text-primary">Schedule</legend>
-                <div class="grid gap-3">
-                    <Label for="days">Days a week</Label>
+                <FormField id="days" v-slot="{ controlAttrs }" label="Days a week">
                     <Input
-                        id="days" v-model="form.days" type="number" name="days" default-value="1" :max="7" :min="1"
+                        v-bind="controlAttrs" v-model="form.days" type="number" name="days" default-value="1" :max="7" :min="1"
                         :disabled="form.daysAISuggestion || loading" />
-                </div>
-                <div class="grid gap-3">
-                    <div class="flex items-start gap-3">
-                        <Checkbox
-                            id="daysAISuggestion" v-model="form.daysAISuggestion" :default-value="false"
-                            :disabled="loading" />
-                        <div class="grid">
-                            <Label for="daysAISuggestion">Days a week - AI Suggestion</Label>
-                            <p class="text-muted-foreground text-sm mt-1">
-                                AI will adjust the number of days based on your activities.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="grid gap-3">
-                    <Label>Training days</Label>
-                    <p class="text-muted-foreground text-xs -mt-1">Select which days you want to train</p>
+                </FormField>
+                <CheckboxField id="daysAISuggestion" v-model="form.daysAISuggestion" :disabled="loading" label="Days a week - AI Suggestion" description="AI will adjust the number of days based on your activities." />
+                <FormField label="Training days" group description="Select which days you want to train">
                     <div class="flex flex-wrap gap-2">
                         <Button
                             v-for="day in WEEKDAYS" :key="day.value"
@@ -128,9 +105,8 @@
                             {{ day.short }}
                         </Button>
                     </div>
-                </div>
-                <div v-if="form.selectedDays.length > 0" class="grid gap-3">
-                    <Label>Long run day</Label>
+                </FormField>
+                <FormField v-if="form.selectedDays.length > 0" label="Long run day" group>
                     <div class="flex flex-wrap gap-2">
                         <Button
                             v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
@@ -140,18 +116,15 @@
                             {{ day.short }}
                         </Button>
                     </div>
-                </div>
+                </FormField>
                 </fieldset>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Additional instructions</legend>
-                <div class="grid gap-3">
-                    <Label for="description">
-                        Instructions for your plan
-                    </Label>
+                <FormField id="description" v-slot="{ controlAttrs }" label="Instructions for your plan">
                     <Textarea
-                        id="description" v-model="form.description"
-                        placeholder="Tell us about your preferences, available time or anything else the plan should consider..." class="min-h-24" :disabled="loading" />
-                </div>
+                        v-bind="controlAttrs" v-model="form.description"
+                        placeholder="Tell us about your preferences, available time or anything else the plan should consider..." :disabled="loading" />
+                </FormField>
                 </fieldset>
             </div>
             <template #footer>
@@ -170,8 +143,8 @@ import { Dialog, DialogClose, DialogContent, DialogHeader, DialogDescription, Di
 import ActivityDateRangePicker from '~/components/ActivityDateRangePicker.vue';
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import FormField from './FormField.vue';
+import CheckboxField from './CheckboxField.vue';
 import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';

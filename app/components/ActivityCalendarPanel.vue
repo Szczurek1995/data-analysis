@@ -19,6 +19,7 @@ import { useAppStore } from '~/utils/stores/app';
 import TrainingStatus from './TrainingStatus.vue';
 import TrainingWeekSummary from './TrainingWeekSummary.vue';
 import WorkoutEditor from './WorkoutEditor.vue';
+import CheckboxField from './CheckboxField.vue';
 import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
 import { activityType, activityTypeColor } from '~/utils/activity-charts';
 
@@ -134,8 +135,8 @@ function metrics(activity: ActivityModel) {
       <TrainingWeekSummary :activities="appStore.activities" />
       <TrainingStatus />
       <div class="flex flex-wrap items-center gap-4 text-sm">
-        <label class="flex items-center gap-2"><input v-model="showPlanned" type="checkbox">Show planned runs</label>
-        <label class="flex items-center gap-2"><input v-model="showActual" type="checkbox">Show Strava activities</label>
+        <CheckboxField v-model="showPlanned" label="Show planned runs" />
+        <CheckboxField v-model="showActual" label="Show Strava activities" />
         <Button size="sm" :disabled="!data.ready.value || !training.loaded.value || training.busy.value" @click="editWorkout(null)">Add planned run</Button>
       </div>
       <p v-if="showPlanned && training.workouts.value.length" class="text-xs text-muted-foreground">Drag an unfinished run to today or a future day. Alt + Left/Right: move by a day; Alt + Up/Down: move by a week. Past dates and completed runs are locked.</p>

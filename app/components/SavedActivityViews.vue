@@ -2,6 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import FormField from './FormField.vue';
+import CheckboxField from './CheckboxField.vue';
+import DeleteButton from './DeleteButton.vue';
 import { Loader2 } from 'lucide-vue-next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { chartDashboardBlocks, suggestSavedViewName, type SavedActivityView } from '~/utils/interface-preferences';
@@ -108,36 +111,24 @@ function remove() {
       <div class="space-y-4">
         <p v-if="!entries.length" class="text-sm text-muted-foreground">No saved filters yet.</p>
         <div v-for="[id, item] in entries" :key="id" class="flex items-center gap-2 rounded-lg border border-border p-2" :class="{ 'border-primary': selected === id }">
-          <button type="button" class="min-w-0 flex-1 break-words text-left text-sm font-medium" @click="selected = id">{{ item.name }}</button>
+          <Button type="button" variant="ghost" class="h-auto min-w-0 flex-1 justify-start whitespace-normal break-words text-left" @click="selected = id">{{ item.name }}</Button>
           <span v-if="item.layout" class="text-xs text-muted-foreground">With layout</span>
           <Button variant="outline" size="sm" @click="apply(id)">Apply</Button>
         </div>
         <div class="space-y-2">
-          <label class="block text-sm font-medium">Filter name<Input v-model="name" class="mt-2" placeholder="Enter a name or use the suggestion below" /></label>
+          <FormField v-slot="{ controlAttrs }" label="Filter name"><Input v-bind="controlAttrs" v-model="name" placeholder="Enter a name or use the suggestion below" /></FormField>
           <div class="text-xs text-muted-foreground">
             Suggested:
-            <button type="button" class="break-words text-left text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring" aria-label="Use suggested name" @click="name = suggestedName">{{ suggestedName }}</button>
+            <Button type="button" variant="link" class="h-auto max-w-full whitespace-normal break-words p-0 text-left" aria-label="Use suggested name" @click="name = suggestedName">{{ suggestedName }}</Button>
           </div>
         </div>
-        <div class="space-y-1">
-          <label class="flex items-center gap-2 text-sm font-medium">
-            <input v-model="includeTable" type="checkbox" class="size-4 accent-primary" aria-label="Include table settings">
-            Include table settings
-          </label>
-          <p class="text-xs text-muted-foreground">Restore columns and page size in Table.</p>
-        </div>
-        <div class="space-y-1">
-          <label class="flex items-center gap-2 text-sm font-medium">
-            <input v-model="includeLayout" type="checkbox" class="size-4 accent-primary" aria-label="Include chart layout">
-            Include chart layout
-          </label>
-          <p class="text-xs text-muted-foreground">Restore the current tile order, visibility and widths with this filter. Leave unchecked to keep the current layout.</p>
-        </div>
+        <CheckboxField v-model="includeTable" label="Include table settings" description="Restore columns and page size in Table." />
+        <CheckboxField v-model="includeLayout" label="Include chart layout" description="Restore the current tile order, visibility and widths with this filter. Leave unchecked to keep the current layout." />
         <div class="flex flex-wrap gap-2">
           <Button :disabled="!name.trim() || !prefs.canEdit.value" @click="saveNew">Save as new</Button>
           <Button v-if="chosen" variant="outline" :disabled="!name.trim()" @click="rename">Rename selected</Button>
           <Button v-if="chosen" variant="outline" :disabled="!name.trim()" @click="overwrite">Overwrite with current filters</Button>
-          <Button v-if="chosen" variant="ghost" @click="remove">Delete selected</Button>
+          <DeleteButton v-if="chosen" size="default" @click="remove">Delete selected</DeleteButton>
         </div>
       </div>
       <template #footer><Button variant="outline" @click="open = false">Close</Button></template>

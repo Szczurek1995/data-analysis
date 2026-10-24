@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
+import CheckboxField from './CheckboxField.vue';
 import { moveItem } from '~/utils/interface-preferences';
 
 const props = defineProps<{ modelValue: string[]; labels: Record<string, string>; hidden?: string[]; label: string; disabled?: boolean }>();
@@ -45,10 +46,7 @@ function cancel() { dragging.value = target.value = null; }
       <Button type="button" variant="ghost" size="sm" class="h-9 w-9 shrink-0 touch-none px-0" :disabled="disabled" :aria-label="`Drag ${labels[id]} to reorder; or use the move buttons`" @pointerdown="start($event, id)" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
         <GripVertical class="size-4" aria-hidden="true" />
       </Button>
-      <label v-if="hidden" class="flex min-w-0 flex-1 items-center gap-2 text-sm">
-        <input type="checkbox" class="size-4 accent-primary" :checked="!hidden.includes(id)" :disabled="disabled" @change="emit('toggle', id)">
-        <span>{{ labels[id] }}</span>
-      </label>
+      <CheckboxField v-if="hidden" class="flex-1" :model-value="!hidden.includes(id)" :disabled="disabled" :label="labels[id]" @update:model-value="emit('toggle', id)" />
       <span v-else class="min-w-0 flex-1 text-sm">{{ labels[id] }}</span>
       <Button type="button" variant="outline" size="sm" class="h-8 w-8 shrink-0 px-0" :aria-label="`Move ${labels[id]} up`" :disabled="disabled || index === 0" @click="move(id, index - 1)"><ArrowUp class="size-4" aria-hidden="true" /></Button>
       <Button type="button" variant="outline" size="sm" class="h-8 w-8 shrink-0 px-0" :aria-label="`Move ${labels[id]} down`" :disabled="disabled || index === modelValue.length - 1" @click="move(id, index + 1)"><ArrowDown class="size-4" aria-hidden="true" /></Button>

@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { plainData } from '~/utils/firestore-data';
 import TrainingStatus from './TrainingStatus.vue';
+import CheckboxField from './CheckboxField.vue';
+import DeleteButton from './DeleteButton.vue';
 import type { PlannedWorkout } from '#shared/types/training';
 
 const open = defineModel<boolean>('open', { required: true });
@@ -49,7 +51,7 @@ async function confirm() {
       <template v-else>
         <p v-if="related.length" class="text-sm">{{ related.length }} linked calendar {{ related.length === 1 ? 'workout' : 'workouts' }} · {{ linkedCount }} linked to Strava.</p>
         <p v-else class="text-sm text-muted-foreground">No linked calendar workouts.</p>
-        <label v-if="related.length" class="flex items-start gap-2 rounded-lg border border-border p-3 text-sm"><input v-model="deleteCalendar" type="checkbox" :disabled="busy" class="mt-1 accent-primary">Also delete linked calendar workouts ({{ related.length }})</label>
+        <CheckboxField v-if="related.length" v-model="deleteCalendar" :disabled="busy" class="rounded-lg border border-border p-3">Also delete linked calendar workouts ({{ related.length }})</CheckboxField>
       </template>
       <p v-if="removeCalendar" class="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">This will also delete {{ related.length }} calendar {{ related.length === 1 ? 'workout' : 'workouts' }}, their notes, effort ratings and activity links. Completed workouts are included.</p>
       <p v-else class="text-sm text-muted-foreground">Calendar workouts, notes and activity links will be kept.</p>
@@ -58,7 +60,7 @@ async function confirm() {
       <p v-if="busy" role="status" class="text-sm text-muted-foreground">Deleting selected entries…</p>
       <template #footer>
         <Button type="button" variant="outline" :disabled="busy" @click="open = false">Cancel</Button>
-        <Button type="button" variant="destructive" class="h-auto min-h-9 whitespace-normal" :disabled="!data.ready.value || busy || data.analysisBusy.value || (deleteCalendar && !training.loaded.value)" @click="confirm">{{ busy ? 'Deleting…' : removeCalendar ? `Delete ${noun} and workouts` : `Delete ${noun}` }}</Button>
+        <DeleteButton size="default" variant="destructive" class="h-auto min-h-9 whitespace-normal" :disabled="!data.ready.value || busy || data.analysisBusy.value || (deleteCalendar && !training.loaded.value)" @click="confirm">{{ busy ? 'Deleting…' : removeCalendar ? `Delete ${noun} and workouts` : `Delete ${noun}` }}</DeleteButton>
       </template>
     </DialogContent>
   </Dialog>

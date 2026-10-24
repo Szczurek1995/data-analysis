@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
 defineProps<{
     error: {
         statusCode?: number;
@@ -14,7 +15,7 @@ const handleError = () => clearError({ redirect: '/' })
         <h1 v-if="error.statusCode === 404">404</h1>
         <h1 v-else>Error</h1>
         <p>{{ error.message || 'Something went wrong' }}</p>
-        <button @click="handleError">Go back home</button>
+        <Button type="button" @click="handleError">Go back home</Button>
     </div>
 </template>
 
@@ -36,20 +37,6 @@ h1 {
 
 p {
     margin-bottom: 2rem;
-    color: #666;
-}
-
-button {
-    padding: 0.5rem 1rem;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-}
-
-button:hover {
-    background-color: #45a049;
+    color: hsl(var(--muted-foreground));
 }
 </style>

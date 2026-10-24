@@ -31,10 +31,7 @@
                         <div v-else class="grid gap-3">
                             <p class="text-sm">Refresh the selected number of your most recent activities, including
                                 saved records. Your sync date and remaining history will not change.</p>
-                            <Label for="quantity">Number of activities</Label>
-                            <Input
-                                id="quantity" v-model="form.quantity" type="number" name="quantity" min="1"
-                                max="10000" step="1" />
+                            <FormField id="quantity" v-slot="{ controlAttrs }" label="Number of activities"><Input v-bind="controlAttrs" v-model="form.quantity" type="number" name="quantity" min="1" max="10000" step="1" /></FormField>
                         </div>
                     </div>
                     <template #footer>
@@ -84,7 +81,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import FormField from '~/components/FormField.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';

@@ -5,6 +5,8 @@ import { validDay } from '#shared/utils/training';
 import { Button } from '@/components/ui/button';
 import TrainingStatus from './TrainingStatus.vue';
 import WorkoutFields from './WorkoutFields.vue';
+import CheckboxField from './CheckboxField.vue';
+import DeleteButton from './DeleteButton.vue';
 import { localDay } from '~/utils/running';
 const props = defineProps<{ proposals: ProposedWorkout[]; sourceId: string }>();
 const data = useFirestoreData(), training = data.training;
@@ -30,11 +32,11 @@ async function publish() {
       <fieldset :disabled="training.busy.value" class="min-w-0 space-y-3">
         <details v-for="(row, index) in draft" :key="index" class="min-w-0 rounded-lg border border-border p-3">
           <summary class="cursor-pointer text-sm font-medium">{{ row.date }} · {{ row.kind || 'Run' }}</summary>
-          <div class="mt-3 space-y-3"><WorkoutFields v-model="draft[index]!" /><Button size="sm" variant="outline" @click="draft.splice(index, 1)">Remove proposed workout</Button></div>
+          <div class="mt-3 space-y-3"><WorkoutFields v-model="draft[index]!" /><DeleteButton @click="draft.splice(index, 1)">Remove proposed workout</DeleteButton></div>
         </details>
         <div v-if="conflicts.length" class="space-y-2 rounded-lg bg-muted p-3">
           <p class="text-sm">Workouts already exist on these dates. Select any you want to replace; unchecked workouts and their notes stay unchanged.</p>
-          <label v-for="row in conflicts" :key="row.id" class="flex items-start gap-2 text-sm"><input v-model="replaceIds" type="checkbox" :value="row.id" class="mt-1">Replace {{ row.date }} · {{ row.kind }}{{ row.notes ? ' (includes notes)' : '' }}</label>
+          <CheckboxField v-for="row in conflicts" :key="row.id" v-model:values="replaceIds" :value="row.id" :disabled="training.busy.value">Replace {{ row.date }} · {{ row.kind }}{{ row.notes ? ' (includes notes)' : '' }}</CheckboxField>
         </div>
       </fieldset>
       <Button :disabled="!draft.length || !data.ready.value || !training.loaded.value || training.busy.value" @click="publish">Approve and add to calendar</Button>

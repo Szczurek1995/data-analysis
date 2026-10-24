@@ -1,6 +1,6 @@
 import type { ActivityView } from '../../shared/utils/activity-views';
 import { normalizeActivityFilters, type ActivityFilters } from './activity-filters';
-import { CHART_BLOCK_KINDS, normalizeCustomDashboard, type CustomDashboard, type DashboardBlock } from './custom-dashboard';
+import { CHART_BLOCK_KINDS, RUNNING_CHART_BLOCK_KINDS, normalizeCustomDashboard, type CustomDashboard, type DashboardBlock } from './custom-dashboard';
 import type { TableColumnsHr } from './types/types';
 import { ACTIVITY_COLUMNS, normalizeActivityColumns } from './activity-columns';
 
@@ -9,7 +9,7 @@ export const SUMMARY_IDS = ['activities', 'distance', 'time'] as const;
 export const CHART_IDS = ['distance', 'time', 'types'] as const;
 export const EDITABLE_COLUMNS = ACTIVITY_COLUMNS;
 export interface TileGroup { order: string[]; hidden: string[] }
-export interface ChartLayout { blocks?: DashboardBlock[]; summaries: TileGroup & { compact: boolean }; charts: TileGroup & { fullWidth: string[] } }
+export interface ChartLayout { blocks?: DashboardBlock[]; blocksVersion?: 2; summaries: TileGroup & { compact: boolean }; charts: TileGroup & { fullWidth: string[] } }
 export interface TablePreferences { columns: string[]; columnsVersion?: 2; pageSize: string }
 export interface SavedActivityView { name: string; activityFilters: ActivityFilters; table?: TablePreferences; layout?: ChartLayout }
 export interface InterfacePreferences {
@@ -37,7 +37,8 @@ function tablePreferences(value: unknown): TablePreferences {
 function chartLayout(value: unknown): ChartLayout {
   const data = record(value);
   const group = (value: unknown, allowed: readonly string[]): TileGroup => ({ order: order(record(value).order, allowed), hidden: ids(record(value).hidden, allowed) });
-  return { ...(Array.isArray(data.blocks) ? { blocks: normalizeCustomDashboard({ blocks: data.blocks }).blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind)) } : {}), summaries: { ...group(data.summaries, SUMMARY_IDS), compact: record(data.summaries).compact === true }, charts: { ...group(data.charts, CHART_IDS), fullWidth: ids(record(data.charts).fullWidth, CHART_IDS) } };
+  const blocks = Array.isArray(data.blocks) ? normalizeCustomDashboard({ blocks: data.blocks }).blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind)) : undefined;
+  return { ...(blocks ? { blocks: data.blocksVersion === 2 ? blocks : includeRunningBlocks(blocks), blocksVersion: 2 as const } : {}), summaries: { ...group(data.summaries, SUMMARY_IDS), compact: record(data.summaries).compact === true }, charts: { ...group(data.charts, CHART_IDS), fullWidth: ids(record(data.charts).fullWidth, CHART_IDS) } };
 }
 export function normalizeInterfacePreferences(value: unknown): InterfacePreferences {
   const data = record(value), tabs = record(data.tabs);
@@ -79,6 +80,7 @@ export function applyPreferencePatch(value: unknown, patch: PreferencePatch): In
       else next.presets[key] = raw as SavedActivityView;
     } else if (['tabs.defaultView', 'tabs.order', 'table.columns', 'table.pageSize', 'activityFilters.type', 'activityFilters.period', 'layout.summaries', 'layout.charts', 'layout.blocks', 'custom.blocks'].includes(path)) {
       (next[section as 'tabs' | 'table' | 'activityFilters' | 'layout' | 'custom'] as unknown as Record<string, unknown>)[key!] = raw;
+      if (path === 'layout.blocks') next.layout.blocksVersion = 2;
     }
   }
   return normalizeInterfacePreferences(next);
@@ -91,10 +93,24 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next;
 }
 export function visibleTiles(group: TileGroup): string[] { return group.order.filter(id => !group.hidden.includes(id)); }
-/** Upgrade the previous separate summary/chart layout without changing stored custom dashboards. */
+/** Add the previously fixed running sections once, preserving saved block settings and IDs. */
+function includeRunningBlocks(blocks: DashboardBlock[]): DashboardBlock[] {
+  const used = new Set(blocks.map(block => block.id));
+  const added = RUNNING_CHART_BLOCK_KINDS.filter(kind => !blocks.some(block => block.kind === kind)).map(kind => {
+    let id = 'chart-' + kind;
+    while (used.has(id)) id += '-new';
+    used.add(id);
+    return { id, kind, width: 2 };
+  });
+  return normalizeCustomDashboard({ blocks: [...blocks, ...added] }).blocks;
+}
+/** Upgrade previous layouts without changing stored custom dashboards. */
 export function chartDashboardBlocks(layout: ChartLayout): DashboardBlock[] {
-  if (layout.blocks) return layout.blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind));
-  return normalizeCustomDashboard({ blocks: [
+  if (layout.blocks) {
+    const blocks = layout.blocks.filter(block => CHART_BLOCK_KINDS.includes(block.kind));
+    return layout.blocksVersion === 2 ? blocks : includeRunningBlocks(blocks);
+  }
+  return includeRunningBlocks(normalizeCustomDashboard({ blocks: [
     ...visibleTiles(layout.summaries).map(id => ({
       id: 'summary-' + id, kind: id === 'activities' ? 'count' : id,
       compact: layout.summaries.compact, summaryWidth: 1,
@@ -103,7 +119,7 @@ export function chartDashboardBlocks(layout: ChartLayout): DashboardBlock[] {
       id: 'chart-' + id, kind: id === 'distance' ? 'distanceChart' : id === 'time' ? 'timeChart' : 'types',
       title: id === 'time' ? 'Training time' : '', width: layout.charts.fullWidth.includes(id) ? 2 : 1,
     })),
-  ] }).blocks;
+  ] }).blocks);
 }
 export function suggestSavedViewName(value: SavedActivityView): string {
   const type = value.activityFilters.type;

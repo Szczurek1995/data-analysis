@@ -6,8 +6,13 @@ import type { GoalMetric, RunningGoal } from '#shared/types/training';
 import { goalProgress } from '~/utils/running';
 import { formatDistance, formatDuration } from '~/utils/ui';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TrainingStatus from './TrainingStatus.vue';
-const props = defineProps<{ activities: ActivityModel[]; embedded?: boolean }>();
+import DashboardBlockHeader from './custom/DashboardBlockHeader.vue';
+import FormField from './FormField.vue';
+import DeleteButton from './DeleteButton.vue';
+const props = withDefaults(defineProps<{ activities: ActivityModel[]; title?: string }>(), { title: 'Running goals' });
 const data = useFirestoreData(), training = data.training;
 const now = useNow({ interval: 60_000 });
 const period = ref<RunningGoal['period']>('week'), metric = ref<GoalMetric>('distance'), target = ref<number | string>(20), error = ref('');
@@ -28,19 +33,19 @@ async function remove(id: string) {
 }
 </script>
 <template>
-  <section class="min-w-0 space-y-4" :class="embedded ? 'rounded-lg border border-border p-4' : 'activity-card p-4 sm:p-6'" aria-label="Running goals">
-    <div><h3 v-if="!embedded" class="text-lg font-bold">Running goals</h3><p class="mt-1 text-sm text-muted-foreground">Recurring goals for the current calendar week or month · all runs, independent of activity filters.</p></div>
+  <section class="activity-card min-w-0 space-y-4 p-4 sm:p-6" :aria-label="title">
+    <DashboardBlockHeader :title="title">Recurring goals for the current calendar week or month · all runs, independent of activity filters.</DashboardBlockHeader>
     <TrainingStatus />
     <div v-for="goal in rows" :key="goal.id" class="space-y-2 rounded-lg border border-border p-3">
-      <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-semibold">{{ goal.period === 'week' ? 'Weekly' : 'Monthly' }} {{ goal.metric === 'seconds' ? 'time' : goal.metric }}</span><Button size="sm" variant="ghost" :disabled="!canEdit" :aria-label="`Delete ${goal.period} ${goal.metric} goal`" @click="remove(goal.id)">Delete</Button></div>
+      <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-semibold">{{ goal.period === 'week' ? 'Weekly' : 'Monthly' }} {{ goal.metric === 'seconds' ? 'time' : goal.metric }}</span><DeleteButton :disabled="!canEdit" :aria-label="`Delete ${goal.period} ${goal.metric} goal`" @click="remove(goal.id)" /></div>
       <p class="text-sm">{{ format(goal.metric, goal.value) }} / {{ format(goal.metric, goal.target) }} · {{ goal.percent === null ? 'No metric data' : `${goal.percent.toFixed(0)}%` }}</p>
       <progress :value="Math.min(100, goal.percent ?? 0)" max="100" class="h-2 w-full accent-primary" :aria-label="`${goal.period} ${goal.metric} goal progress`" />
       <p class="text-xs text-muted-foreground">{{ goal.range.start }} – {{ goal.range.end }}</p>
     </div>
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="save">
-      <label class="text-sm">Goal period<select v-model="period" class="mt-1 block rounded-md border border-border bg-background p-2"><option value="week">Week</option><option value="month">Month</option></select></label>
-      <label class="text-sm">Goal metric<select v-model="metric" class="mt-1 block rounded-md border border-border bg-background p-2"><option value="distance">Distance</option><option value="seconds">Time</option><option value="count">Runs</option></select></label>
-      <label class="min-w-0 text-sm">Target ({{ unit }})<input v-model="target" type="number" required :min="metric === 'count' ? 1 : 0.01" :step="metric === 'count' ? 1 : 'any'" class="mt-1 block w-32 max-w-full rounded-md border border-border bg-background p-2"></label>
+      <FormField v-slot="{ controlAttrs }" label="Goal period" class="w-32 max-w-full"><Select :model-value="period" :disabled="!canEdit" @update:model-value="period = $event as RunningGoal['period']"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="week">Week</SelectItem><SelectItem value="month">Month</SelectItem></SelectContent></Select></FormField>
+      <FormField v-slot="{ controlAttrs }" label="Goal metric" class="w-36 max-w-full"><Select :model-value="metric" :disabled="!canEdit" @update:model-value="metric = $event as GoalMetric"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="distance">Distance</SelectItem><SelectItem value="seconds">Time</SelectItem><SelectItem value="count">Runs</SelectItem></SelectContent></Select></FormField>
+      <FormField v-slot="{ controlAttrs }" :label="`Target (${unit})`" class="w-32 max-w-full"><Input v-bind="controlAttrs" v-model="target" type="number" required :min="metric === 'count' ? 1 : 0.01" :step="metric === 'count' ? 1 : 'any'" /></FormField>
       <Button type="submit" :disabled="!canEdit">Save goal</Button>
     </form>
     <p class="text-xs text-muted-foreground">Saving the same period and metric updates that goal.</p>

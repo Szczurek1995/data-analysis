@@ -123,7 +123,8 @@ describe('Personalization interactions', () => {
     prefs.update({ 'activityFilters.period': 4 }, true); await settle();
     expect(button('Apply saved filter: IceSkate - All history').getAttribute('aria-pressed')).toBe('false');
     button('Modified filters').click(); await settle();
-    expect((document.querySelector('input[aria-label="Include chart layout"]') as HTMLInputElement).checked).toBe(false);
+    const layoutLabel = [...document.querySelectorAll<HTMLLabelElement>('label')].find(label => label.textContent?.trim() === 'Include chart layout')!;
+    expect(document.getElementById(layoutLabel.htmlFor)?.getAttribute('aria-checked')).toBe('false');
   });
   it('suggests a name from sport and period without replacing a custom name', async () => {
     const { prefs } = preferences();
@@ -237,7 +238,8 @@ describe('Personalization interactions', () => {
     mount(SavedActivityViews, { onApplied: applied });
     button('Saved filters').click(); await settle();
     const input = document.querySelector('input')!;
-    (document.querySelector('input[aria-label="Include table settings"]') as HTMLInputElement).click(); await settle();
+    const tableLabel = [...document.querySelectorAll<HTMLLabelElement>('label')].find(label => label.textContent?.trim() === 'Include table settings')!;
+    document.getElementById(tableLabel.htmlFor)!.click(); await settle();
     input.value = 'My runs'; input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
     button('Save as new').click(); await settle();
     const id = Object.keys(prefs.state.value.presets)[0]!;
@@ -281,7 +283,8 @@ describe('Personalization interactions', () => {
     prefs.update({ 'layout.blocks': mixed }, true); await settle();
     mount(SavedActivityViews, {});
     button('Saved filters').click(); await settle();
-    (document.querySelector('input[aria-label="Include chart layout"]') as HTMLInputElement).click(); await settle();
+    const layoutLabel = [...document.querySelectorAll<HTMLLabelElement>('label')].find(label => label.textContent?.trim() === 'Include chart layout')!;
+    document.getElementById(layoutLabel.htmlFor)!.click(); await settle();
     const input = document.querySelector('input')!;
     input.value = 'Running dashboard'; input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
     button('Save as new').click(); await settle();

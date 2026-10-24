@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { defaultChartLayout, chartDashboardBlocks } from '~/utils/interface-preferences';
-import { Trash2 } from 'lucide-vue-next';
+import { Input } from '@/components/ui/input';
+import FormField from '../FormField.vue';
+import CheckboxField from '../CheckboxField.vue';
+import DeleteButton from '../DeleteButton.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -58,15 +61,15 @@ function save() {
         <PreferenceReorderList :model-value="order" :labels="labels" :disabled="!prefs.canEdit.value" label="Dashboard blocks" @update:model-value="reorder">
           <template #options="{ id }">
             <div v-if="byId[id]" class="space-y-3 pb-2">
-              <label class="block text-sm">Title (optional)<input v-model="byId[id]!.title" type="text" class="mt-1 flex h-9 w-full rounded-md border border-border bg-background px-3" :placeholder="BLOCK_LABELS[byId[id]!.kind]"></label>
-              <label v-if="isSummaryKind(byId[id]!.kind)" class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.summaryWidth" aria-label="Summary width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/3</option><option :value="2">1/2</option><option :value="3">Full</option></select></label>
-              <label v-else class="flex items-center gap-2 text-sm">Width<select v-model.number="byId[id]!.width" aria-label="Block width" class="rounded-md border border-border bg-background p-2"><option :value="1">1/2</option><option :value="2">Full</option></select></label>
-              <label v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.compact" type="checkbox" class="accent-primary">Compact summary</label>
+              <FormField v-slot="{ controlAttrs }" label="Title (optional)"><Input v-bind="controlAttrs" v-model="byId[id]!.title" type="text" :placeholder="BLOCK_LABELS[byId[id]!.kind]" /></FormField>
+              <FormField v-if="isSummaryKind(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.summaryWidth" @update:model-value="byId[id]!.summaryWidth = $event as 1 | 2 | 3"><SelectTrigger v-bind="controlAttrs" aria-label="Summary width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/3</SelectItem><SelectItem :value="2">1/2</SelectItem><SelectItem :value="3">Full</SelectItem></SelectContent></Select></FormField>
+              <FormField v-else v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.width" @update:model-value="byId[id]!.width = $event as 1 | 2"><SelectTrigger v-bind="controlAttrs" aria-label="Block width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/2</SelectItem><SelectItem :value="2">Full</SelectItem></SelectContent></Select></FormField>
+              <CheckboxField v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" v-model="byId[id]!.compact" label="Compact summary" />
               <div v-if="byId[id]!.kind === 'table'" class="space-y-3">
-                <fieldset><legend class="mb-2 text-sm">Table columns</legend><div class="flex flex-wrap gap-3"><label v-for="column in DASHBOARD_COLUMNS" :key="column" class="flex items-center gap-2 text-sm"><input v-model="byId[id]!.columns" type="checkbox" :value="column" class="accent-primary">{{ ColumnsHrLabels[column as ColumnsHr] }}</label></div></fieldset>
-                <label class="block text-sm">Rows per page<select v-model="byId[id]!.pageSize" aria-label="Rows per page" class="ml-2 rounded-md border border-border bg-background p-2"><option v-for="size in ['20', '50', '75', '100']" :key="size">{{ size }}</option></select></label>
+                <fieldset><legend class="mb-2 text-sm">Table columns</legend><div class="flex flex-wrap gap-3"><CheckboxField v-for="column in DASHBOARD_COLUMNS" :key="column" v-model:values="byId[id]!.columns" :value="column" :label="ColumnsHrLabels[column as ColumnsHr]" /></div></fieldset>
+                <FormField v-slot="{ controlAttrs }" label="Rows per page" class="w-24"><Select v-model="byId[id]!.pageSize"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="size in ['20', '50', '75', '100']" :key="size" :value="size">{{ size }}</SelectItem></SelectContent></Select></FormField>
               </div>
-              <Button type="button" variant="outline" class="border-red-500/50 bg-red-500/10 text-red-700 hover:bg-red-500/20 hover:text-red-800 dark:border-red-400/50 dark:text-red-400 dark:hover:text-red-300" :aria-label="`Remove ${labels[id]}`" @click="remove(id)"><Trash2 class="size-4" aria-hidden="true" />Remove block</Button>
+              <DeleteButton variant="destructive-outline" size="default" :aria-label="`Remove ${labels[id]}`" @click="remove(id)">Remove block</DeleteButton>
             </div>
           </template>
         </PreferenceReorderList>

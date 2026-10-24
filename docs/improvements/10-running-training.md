@@ -16,6 +16,7 @@
 - Każdy plan ma znacznik zatwierdzenia powiązany z ID analizy, co zapobiega wielokrotnemu dodaniu przy ponowieniu. Usunięcie analizy domyślnie zachowuje dane treningowe; dialog pozwala osobno potwierdzić usunięcie powiązanych wpisów kalendarza. Aktywności Strava pozostają zachowane.
 - Nowe subskrypcje są czyszczone przy zmianie konta, odrzucają spóźnione odpowiedzi i mają własne raportowanie błędów. Edytor chroni przed nadpisaniem treningu zmienionego w innej karcie. Ręczny trening zachowuje ID przy ponawianiu zapisu.
 - Cele i porównania mają jawnie opisany zakres niezależny od filtrów aktywności. Wykresy tempa i tętna przestrzegają wspólnych filtrów.
+- Porównania, cele i tempo/tętno korzystają z `DashboardGrid`, `DashboardBlockHeader` i `DashboardBlockControls`, tak samo jak inne bloki Charts i Custom. Układy sprzed tej zmiany automatycznie otrzymują trzy dawne stałe sekcje jako bloki na końcu. `layout.blocksVersion: 2` rozróżnia je od nowych układów, w których użytkownik świadomie usunął blok. Kolejność, szerokości i zapisane presety korzystają z istniejących preferencji konta; nowe reguły Firestore nie są potrzebne.
 
 ## Uruchomienie
 

@@ -7,10 +7,11 @@ export const BLOCK_LABELS = {
   count: 'Activities', distance: 'Distance', time: 'Training time',
   distanceChart: 'Distance over time', timeChart: 'Training time chart', types: 'Activity types',
   table: 'Activity table', calendar: 'Activity calendar',
-  runningGoals: 'Running goals',
+  runningComparison: 'Running period comparison', runningGoals: 'Running goals', runningTrends: 'Running pace and heart rate',
 } as const;
 export type BlockKind = keyof typeof BLOCK_LABELS;
-export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types'];
+export const RUNNING_CHART_BLOCK_KINDS: readonly BlockKind[] = ['runningComparison', 'runningGoals', 'runningTrends'];
+export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types', ...RUNNING_CHART_BLOCK_KINDS];
 export type DashboardFilters = ActivityFilters;
 export interface DashboardBlock {
   id: string; kind: BlockKind; title: string; width: 1 | 2;
@@ -48,7 +49,7 @@ export function normalizeCustomDashboard(value: unknown): CustomDashboard {
   return { blocks };
 }
 export function createDashboardBlock(kind: BlockKind): DashboardBlock {
-  return { id: crypto.randomUUID(), kind, title: '', width: kind === 'calendar' || kind === 'table' ? 2 : 1, ...(isSummaryKind(kind) ? { summaryWidth: 1 as const } : {}), compact: false, ...normalizeActivityColumns({}), pageSize: '20' };
+  return { id: crypto.randomUUID(), kind, title: '', width: kind === 'calendar' || kind === 'table' || RUNNING_CHART_BLOCK_KINDS.includes(kind) ? 2 : 1, ...(isSummaryKind(kind) ? { summaryWidth: 1 as const } : {}), compact: false, ...normalizeActivityColumns({}), pageSize: '20' };
 }
 /** Same local Monday-to-today range used by chart aggregation. */
 export function filterDashboardActivities(activities: ActivityModel[], filters: DashboardFilters, now = new Date()): ActivityModel[] {

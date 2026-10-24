@@ -5,6 +5,12 @@ import { isRun, matchingRuns } from '~/utils/running';
 import { toLocalDate } from '~/utils/activity-dates';
 import { useAppStore } from '~/utils/stores/app';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import FormField from './FormField.vue';
+import CheckboxField from './CheckboxField.vue';
+import DeleteButton from './DeleteButton.vue';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import WorkoutFields from './WorkoutFields.vue';
 const open = defineModel<boolean>('open', { required: true });
@@ -43,18 +49,18 @@ async function save(remove = false) {
       <form :id="formId" class="space-y-4" @submit.prevent="save()">
         <fieldset :disabled="training.busy.value" class="min-w-0 space-y-4">
           <WorkoutFields v-model="draft" />
-          <label class="block text-sm">Completed Strava run<select v-model="selectedActivity" class="mt-1 block w-full min-w-0 rounded-md border border-border bg-background p-2"><option value="">No linked activity</option><option v-for="row in available" :key="row.id" :value="String(row.id)">{{ toLocalDate(row.start_date) }} · {{ row.name || 'Run' }} · {{ (row.distance / 1000).toFixed(2) }} km</option></select></label>
+          <FormField v-slot="{ controlAttrs }" label="Completed Strava run"><Select :model-value="selectedActivity || 'unlinked'" :disabled="training.busy.value" @update:model-value="selectedActivity = $event === 'unlinked' ? '' : String($event)"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent class="max-w-[calc(100vw-2rem)]"><SelectItem value="unlinked">No linked activity</SelectItem><SelectItem v-for="row in available" :key="row.id" :value="String(row.id)">{{ toLocalDate(row.start_date) }} · {{ row.name || 'Run' }} · {{ (row.distance / 1000).toFixed(2) }} km</SelectItem></SelectContent></Select></FormField>
           <div v-if="!selectedActivity && suggestions.length" class="space-y-2 rounded-lg bg-muted p-3"><p class="text-sm">Suggested runs on the planned day (review before saving):</p><Button v-for="row in suggestions" :key="row.id" size="sm" variant="outline" type="button" class="mr-2 max-w-full" @click="selectedActivity = String(row.id)">Use {{ row.name || row.id }}</Button></div>
           <Button v-if="selectedActivity" type="button" size="sm" variant="outline" @click="selectedActivity = ''">Unlink activity</Button>
-          <label class="flex items-center gap-2 text-sm"><input v-model="skipped" type="checkbox" :disabled="!!selectedActivity">Mark as skipped</label>
-          <label class="block text-sm">Training notes (optional)<textarea v-model="notes" maxlength="2000" rows="3" class="mt-1 block w-full rounded-md border border-border bg-background p-2" /></label>
-          <label class="block text-sm">Perceived effort (1–10, optional)<input v-model="effort" type="number" min="1" max="10" step="1" class="mt-1 block w-32 rounded-md border border-border bg-background p-2"></label>
+          <CheckboxField v-model="skipped" label="Mark as skipped" :disabled="!!selectedActivity || training.busy.value" />
+          <FormField v-slot="{ controlAttrs }" label="Training notes (optional)"><Textarea v-bind="controlAttrs" v-model="notes" maxlength="2000" rows="3" /></FormField>
+          <FormField v-slot="{ controlAttrs }" label="Perceived effort (1–10, optional)"><Input v-bind="controlAttrs" v-model="effort" type="number" min="1" max="10" step="1" class="w-32" /></FormField>
         </fieldset>
         <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
       </form>
       <template #footer>
         <div class="flex w-full flex-wrap items-center justify-end gap-2">
-          <template v-if="workout"><Button v-if="!confirmDelete" type="button" variant="ghost" :disabled="training.busy.value" @click="confirmDelete = true">Delete workout</Button><Button v-else type="button" variant="destructive" :disabled="training.busy.value" @click="save(true)">Confirm delete workout</Button></template>
+          <template v-if="workout"><DeleteButton v-if="!confirmDelete" size="default" :disabled="training.busy.value" @click="confirmDelete = true">Delete workout</DeleteButton><DeleteButton v-else size="default" variant="destructive" :disabled="training.busy.value" @click="save(true)">Confirm delete workout</DeleteButton></template>
           <Button type="button" variant="outline" :disabled="training.busy.value" @click="open = false">Cancel</Button>
           <Button type="submit" :form="formId" :disabled="!data.ready.value || !training.loaded.value || training.busy.value">Save workout</Button>
         </div>

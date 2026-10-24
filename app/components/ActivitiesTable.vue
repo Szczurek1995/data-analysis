@@ -5,7 +5,7 @@
             <div class="flex w-48 min-w-0 max-w-full items-center gap-2">
                 <div class="min-w-0 flex-1">
                     <Select v-model="selectedColumnsHr" multiple :disabled="!prefs.canEdit.value">
-                        <SelectTrigger class="w-full min-w-0 px-2 sm:px-3" :aria-label="`Columns (${selectedColumnsHr.length} selected)`">
+                        <SelectTrigger :aria-label="`Columns (${selectedColumnsHr.length} selected)`">
                             <SelectValue placeholder="Select columns" class="hidden text-black dark:text-white sm:inline" />
                             <span class="min-w-0 truncate sm:hidden">Columns ({{ selectedColumnsHr.length }})</span>
                         </SelectTrigger>

@@ -1,84 +1,38 @@
 <template>
-  <div class="grid grid-cols-2 gap-3">
-    <div class="grid gap-2">
-      <Label :for="startId">From</Label>
-      <Popover v-model:open="startOpen">
-        <PopoverTrigger as-child>
-          <Button
-              :id="startId" type="button" variant="outline" :disabled="disabled"
-            class="w-full justify-start gap-2 text-left font-normal">
-            <CalendarIcon class="size-4 shrink-0" />
-            {{ startDate ? formatter.format(startDate.toDate(getLocalTimeZone())) : 'Pick a date' }}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-auto p-0" align="start">
-          <Calendar
-              :model-value="startDate" :default-placeholder="startDate ?? endDate ?? maximumDate"
-            :max-value="endDate ?? maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
-            @update:model-value="selectStart" />
-        </PopoverContent>
-      </Popover>
-    </div>
-    <div class="grid gap-2">
-      <Label :for="endId">To</Label>
-      <Popover v-model:open="endOpen">
-        <PopoverTrigger as-child>
-          <Button
-              :id="endId" type="button" variant="outline" :disabled="disabled"
-            class="w-full justify-start gap-2 text-left font-normal">
-            <CalendarIcon class="size-4 shrink-0" />
-            {{ endDate ? formatter.format(endDate.toDate(getLocalTimeZone())) : 'Pick a date' }}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-auto p-0" align="start">
-          <Calendar
-              :model-value="endDate" :default-placeholder="endDate ?? startDate ?? maximumDate"
-            :min-value="startDate" :max-value="maximumDate" :disabled="disabled" :week-starts-on="0" initial-focus
-            @update:model-value="selectEnd" />
-        </PopoverContent>
-      </Popover>
-    </div>
+  <div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    <FormField v-slot="{ controlAttrs }" label="From"><DatePicker v-bind="controlAttrs" :model-value="startDate" :disabled="disabled" :default-placeholder="endDate ?? maximumDate" :max-value="endDate ?? maximumDate" @update:model-value="selectStart" /></FormField>
+    <FormField v-slot="{ controlAttrs }" label="To"><DatePicker v-bind="controlAttrs" :model-value="endDate" :disabled="disabled" :default-placeholder="startDate ?? maximumDate" :min-value="startDate ?? undefined" :max-value="maximumDate" @update:model-value="selectEnd" /></FormField>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
-import { CalendarDate, DateFormatter, getLocalTimeZone, parseDate, today, type DateValue } from '@internationalized/date';
-import { CalendarIcon } from 'lucide-vue-next';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import Calendar from '@/components/ui/calendar/Calendar.vue';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { computed } from 'vue';
+import { getLocalTimeZone, parseDate, today, type CalendarDate } from '@internationalized/date';
+import FormField from './FormField.vue';
+import DatePicker from './DatePicker.vue';
 
-const props = defineProps<{ start: string; end: string; disabled: boolean }>();
+const props = withDefaults(defineProps<{ start: string; end: string; disabled?: boolean }>(), { disabled: false });
 const emit = defineEmits<{
   'update:start': [date: string];
   'update:end': [date: string];
 }>();
-const startOpen = ref(false);
-const endOpen = ref(false);
-const startId = useId();
-const endId = useId();
 const maximumDate = today(getLocalTimeZone());
-const formatter = new DateFormatter('en-GB', { dateStyle: 'short' });
-function calendarDate(value: string): CalendarDate | undefined {
+function calendarDate(value: string): CalendarDate | null {
   try {
-    const date = value ? parseDate(value) : undefined;
-    return date && date.compare(maximumDate) <= 0 ? date : undefined;
+    const date = value ? parseDate(value) : null;
+    return date && date.compare(maximumDate) <= 0 ? date : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 const startDate = computed(() => calendarDate(props.start));
 const endDate = computed(() => calendarDate(props.end));
-function selectStart(value: DateValue | DateValue[] | undefined) {
-  if (!(value instanceof CalendarDate) || value.compare(maximumDate) > 0) return;
+function selectStart(value: CalendarDate | null) {
+  if (!value || value.compare(maximumDate) > 0 || (endDate.value && value.compare(endDate.value) > 0)) return;
   emit('update:start', value.toString());
-  startOpen.value = false;
 }
-function selectEnd(value: DateValue | DateValue[] | undefined) {
-  if (!(value instanceof CalendarDate) || value.compare(maximumDate) > 0) return;
+function selectEnd(value: CalendarDate | null) {
+  if (!value || value.compare(maximumDate) > 0 || (startDate.value && value.compare(startDate.value) < 0)) return;
   emit('update:end', value.toString());
-  endOpen.value = false;
 }
 </script>

@@ -75,6 +75,8 @@ Nie umieszczaj `.env` ani klucza konta serwisowego w repozytorium i nie wysyłaj
 - `npm run emulators` — emulatory Authentication i Firestore.
 - `npm run test:emulators` — testy integracyjne z emulatorami.
 
+Zasady budowania formularzy i wspólnych komponentów: [spójność interfejsu](docs/ui-components.md). ESLint blokuje lokalne wersje pól oraz nadpisywanie ich wyglądu i odstępu `gap-2`.
+
 Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna nie zastępuje tego serwera.
 
 ## Funkcjonalności
@@ -90,10 +92,11 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rules` zgodnie z [FIREBASE.md](FIREBASE.md). Nie jest potrzebna migracja istniejących danych. Szczegóły: [plan i realizacja treningów](docs/improvements/10-running-training.md).
 
 - Widok Charts: dystans i czas treningów oraz udział typów aktywności, z zakresami 4/12/52 tygodni lub całą historią i dostępnymi tabelami danych.
+- Charts i Custom korzystają ze wspólnej siatki bloków i nagłówków z przeciąganiem, obsługą klawiatury oraz zmianą szerokości. Porównania biegowe, cele i tempo/tętno są również blokami: można je przenosić, dodawać i usuwać w edytorze. Starsze układy zachowują ustawienia i otrzymują dotychczasowe sekcje biegowe jako trzy bloki na końcu; kolejne usunięcie bloku jest zapamiętywane.
 
 - Logowanie przez Strava oraz osobne wylogowanie i odłączenie konta.
 - Tabela aktywności z filtrowaniem, paginacją i wyborem 20/50/75/100 rekordów na stronę.
-- Wspólne filtry sportu i okresu obok tabów Table, Charts i Custom; zmiana widoku zachowuje wybrany zakres. Wszystkie bloki korzystają z tych filtrów. Calendar pozostaje niezależny i pokazuje wszystkie sporty oraz pełną historię. Reset filtrów jest oddzielny od resetu kolumn i układu.
+- Wspólne filtry sportu i okresu obok tabów Table, Charts i Custom; zmiana widoku zachowuje wybrany zakres. Bloki aktywności i trendów korzystają z tych filtrów; cele i porównania zachowują opisane wyżej własne zakresy. Calendar pozostaje niezależny i pokazuje wszystkie sporty oraz pełną historię. Reset filtrów jest oddzielny od resetu kolumn i układu.
 - Jedna lista zapisanych filtrów i skrótów dla Table, Charts i Custom. Presety zapisują sport i okres, opcjonalnie także kolumny i rozmiar strony tabeli lub układ wykresów; starsze presety są przenoszone automatycznie.
 - Widok kalendarza i podsumowania tygodniowych dystansów.
 - Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
