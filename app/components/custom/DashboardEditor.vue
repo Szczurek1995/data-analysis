@@ -21,6 +21,7 @@ const availableKinds = computed(() => (Object.keys(BLOCK_LABELS) as BlockKind[])
 const kind = ref<BlockKind>('count');
 watch(availableKinds, kinds => { if (!kinds.includes(kind.value)) kind.value = 'count'; });
 const editorList = ref<HTMLElement>();
+const addControls = ref<HTMLElement>();
 const order = computed(() => draft.value.blocks.map(block => block.id));
 const labels = computed(() => Object.fromEntries(draft.value.blocks.map((block, index) => [block.id, `${index + 1}. ${block.title || BLOCK_LABELS[block.kind]}`])));
 const byId = computed(() => Object.fromEntries(draft.value.blocks.map(block => [block.id, block])));
@@ -41,7 +42,7 @@ async function remove(id: string) {
   await nextTick();
   const next = draft.value.blocks[Math.min(index, draft.value.blocks.length - 1)];
   if (next) editorList.value?.querySelector<HTMLInputElement>(`[data-reorder-id="${next.id}"] input[type="text"]`)?.focus();
-  else editorList.value?.querySelector<HTMLButtonElement>('[data-add-block]')?.focus();
+  else addControls.value?.querySelector<HTMLButtonElement>('[data-add-block]')?.focus();
 }
 function save() {
   if (!prefs.canEdit.value) return;
@@ -52,13 +53,10 @@ function save() {
 <template>
   <Dialog v-model:open="open">
     <DialogContent size="lg" @close-auto-focus="emit('closeAutoFocus', $event)">
-      <template #header><DialogHeader><DialogTitle>{{ editorTitle }}</DialogTitle><DialogDescription>Add blocks and arrange them. All blocks use the filters beside the activity tabs. Save to apply your changes.</DialogDescription></DialogHeader></template>
+      <template #header><DialogHeader><DialogTitle>{{ editorTitle }}</DialogTitle><DialogDescription>Add blocks, arrange them and adjust their size. Save to apply your changes.</DialogDescription></DialogHeader></template>
       <div ref="editorList" class="space-y-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select>
-          <Button data-add-block type="button" :disabled="!prefs.canEdit.value" @click="add">Add block</Button>
-        </div>
         <PreferenceReorderList :model-value="order" :labels="labels" :disabled="!prefs.canEdit.value" label="Dashboard blocks" @update:model-value="reorder">
+          <template #actions="{ id }"><DeleteButton icon-only variant="destructive-outline" size="icon-sm" :disabled="!prefs.canEdit.value" :aria-label="`Remove ${labels[id]}`" :title="`Remove ${labels[id]}`" @click="remove(id)" /></template>
           <template #options="{ id }">
             <div v-if="byId[id]" class="space-y-3 pb-2">
               <FormField v-slot="{ controlAttrs }" label="Title (optional)"><Input v-bind="controlAttrs" v-model="byId[id]!.title" type="text" :placeholder="BLOCK_LABELS[byId[id]!.kind]" /></FormField>
@@ -69,16 +67,17 @@ function save() {
                 <fieldset><legend class="mb-2 text-sm">Table columns</legend><div class="flex flex-wrap gap-3"><CheckboxField v-for="column in DASHBOARD_COLUMNS" :key="column" v-model:values="byId[id]!.columns" :value="column" :label="ColumnsHrLabels[column as ColumnsHr]" /></div></fieldset>
                 <FormField v-slot="{ controlAttrs }" label="Rows per page" class="w-24"><Select v-model="byId[id]!.pageSize"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="size in ['20', '50', '75', '100']" :key="size" :value="size">{{ size }}</SelectItem></SelectContent></Select></FormField>
               </div>
-              <DeleteButton variant="destructive-outline" size="default" :aria-label="`Remove ${labels[id]}`" @click="remove(id)">Remove block</DeleteButton>
             </div>
           </template>
         </PreferenceReorderList>
-        <div v-if="order.length" class="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          <Select v-model="kind"><SelectTrigger class="w-60 max-w-full" aria-label="Block type at end of list"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select>
-          <Button data-add-block="bottom" type="button" :disabled="!prefs.canEdit.value" @click="add">Add block</Button>
-        </div>
         <p v-if="!order.length" class="text-sm text-muted-foreground">Your dashboard is empty. Add a block to get started.</p>
       </div>
+      <template #footer-top>
+        <div ref="addControls" class="flex items-end gap-2" data-add-block-controls>
+          <FormField v-slot="{ controlAttrs }" label="Block type" class="flex-1 sm:w-60 sm:flex-none"><Select v-model="kind" :disabled="!prefs.canEdit.value"><SelectTrigger v-bind="controlAttrs" aria-label="Block type"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="value in availableKinds" :key="value" :value="value">{{ BLOCK_LABELS[value] }}</SelectItem></SelectContent></Select></FormField>
+          <Button data-add-block type="button" :disabled="!prefs.canEdit.value" @click="add">Add block</Button>
+        </div>
+      </template>
       <template #footer><Button v-if="scope === 'charts'" type="button" variant="ghost" @click="draft.blocks = chartDashboardBlocks(defaultChartLayout())">Restore default layout</Button><Button type="button" variant="outline" @click="open = false">Cancel</Button><Button type="button" :disabled="!prefs.canEdit.value" @click="save">Save</Button></template>
     </DialogContent>
   </Dialog>

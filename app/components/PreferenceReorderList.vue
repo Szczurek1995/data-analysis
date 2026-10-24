@@ -43,13 +43,16 @@ function cancel() { dragging.value = target.value = null; }
 <template>
   <div ref="list" class="space-y-2" role="group" :aria-label="label">
     <div v-for="(id, index) in modelValue" :key="id" :data-reorder-id="id" class="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2" :class="{ 'ring-2 ring-primary': dragging && target === id }">
-      <Button type="button" variant="ghost" size="sm" class="h-9 w-9 shrink-0 touch-none px-0" :disabled="disabled" :aria-label="`Drag ${labels[id]} to reorder; or use the move buttons`" @pointerdown="start($event, id)" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
+      <Button type="button" variant="ghost" size="icon" class="shrink-0 touch-none" :disabled="disabled" :aria-label="`Drag ${labels[id]} to reorder; or use the move buttons`" @pointerdown="start($event, id)" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
         <GripVertical class="size-4" aria-hidden="true" />
       </Button>
       <CheckboxField v-if="hidden" class="flex-1" :model-value="!hidden.includes(id)" :disabled="disabled" :label="labels[id]" @update:model-value="emit('toggle', id)" />
       <span v-else class="min-w-0 flex-1 text-sm">{{ labels[id] }}</span>
-      <Button type="button" variant="outline" size="sm" class="h-8 w-8 shrink-0 px-0" :aria-label="`Move ${labels[id]} up`" :disabled="disabled || index === 0" @click="move(id, index - 1)"><ArrowUp class="size-4" aria-hidden="true" /></Button>
-      <Button type="button" variant="outline" size="sm" class="h-8 w-8 shrink-0 px-0" :aria-label="`Move ${labels[id]} down`" :disabled="disabled || index === modelValue.length - 1" @click="move(id, index + 1)"><ArrowDown class="size-4" aria-hidden="true" /></Button>
+      <div class="flex shrink-0 items-center gap-2">
+        <Button type="button" variant="outline" size="icon-sm" :aria-label="`Move ${labels[id]} up`" :disabled="disabled || index === 0" @click="move(id, index - 1)"><ArrowUp class="size-4" aria-hidden="true" /></Button>
+        <Button type="button" variant="outline" size="icon-sm" :aria-label="`Move ${labels[id]} down`" :disabled="disabled || index === modelValue.length - 1" @click="move(id, index + 1)"><ArrowDown class="size-4" aria-hidden="true" /></Button>
+        <slot :id="id" name="actions" />
+      </div>
       <div v-if="$slots.options" class="basis-full pl-11"><slot :id="id" name="options" /></div>
     </div>
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>

@@ -183,12 +183,12 @@ describe('Direct dashboard layout controls', () => {
 });
 
 describe('Charts uses the Custom dashboard components', () => {
-  it.each(['Block type', 'Block type at end of list'])('offers summaries, charts and running blocks in %s, while Custom also retains tables and calendars', async label => {
+  it('offers summaries, charts and running blocks in Block type, while Custom also retains tables and calendars', async () => {
     const { prefs } = preferences();
     prefs.update({ 'custom.blocks': [createDashboardBlock('count')] }, true); await settle();
     mountEditor('charts'); await settle();
     const openOptions = async () => {
-      document.querySelector<HTMLElement>('[aria-label="' + label + '"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
+      document.querySelector<HTMLElement>('[aria-label="Block type"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
       return [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim());
     };
     const chartOptions = await openOptions();
@@ -303,23 +303,40 @@ describe('Charts uses the Custom dashboard components', () => {
 });
 
 describe('Custom dashboard editing', () => {
-  it('adds a selected block from the bottom controls and keeps both type selectors in sync', async () => {
+  it('adds a selected block from the single persistent toolbar above the dialog actions', async () => {
     const { prefs } = preferences();
     const existing = createDashboardBlock('count');
     prefs.update({ 'custom.blocks': [existing] }, true); await settle();
     mountEditor(); await settle();
-    const select = document.querySelector<HTMLElement>('[aria-label="Block type at end of list"]')!;
+    expect(document.querySelectorAll('[data-add-block]')).toHaveLength(1);
+    expect(document.querySelectorAll('[aria-label="Block type"]')).toHaveLength(1);
+    expect(document.querySelector('.app-dialog-body [data-add-block]')).toBeNull();
+    const select = document.querySelector<HTMLElement>('.app-dialog-footer-top [aria-label="Block type"]')!;
     select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle();
     const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.textContent?.trim() === 'Activity table')!;
     option.focus(); option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await settle();
     expect(document.querySelector('[aria-label="Block type"]')?.textContent).toContain('Activity table');
-    document.querySelector<HTMLButtonElement>('[data-add-block="bottom"]')!.click(); await settle();
+    document.querySelector<HTMLButtonElement>('.app-dialog-footer-top [data-add-block]')!.click(); await settle();
     const rows = [...document.querySelectorAll('[data-reorder-id]')];
     expect(rows).toHaveLength(2);
     expect(document.activeElement).toBe(rows[1]!.querySelector('input[type="text"]'));
     expect(prefs.state.value.custom.blocks).toEqual([existing]);
     button('Save').click(); await settle();
     expect(prefs.state.value.custom.blocks.map(block => block.kind)).toEqual(['count', 'table']);
+  });
+  it('restores focus to the persistent Add block button after removing the last draft block', async () => {
+    const { prefs, save } = preferences();
+    const original = createDashboardBlock('count');
+    prefs.update({ 'custom.blocks': [original] }, true); await settle(); save.mockClear();
+    mountEditor(); await settle();
+    button('Remove 1. Activities').click(); await settle();
+    expect(document.querySelectorAll('[data-reorder-id]')).toHaveLength(0);
+    expect(document.activeElement).toBe(button('Add block'));
+    expect(document.querySelectorAll('[data-add-block]')).toHaveLength(1);
+    expect(prefs.state.value.custom.blocks).toEqual([original]);
+    expect(save).not.toHaveBeenCalled();
+    button('Add block').click(); await settle();
+    expect(document.activeElement).toBe(document.querySelector('[data-reorder-id] input[type="text"]'));
   });
   it('starts empty, opens from Add block and restores focus after saving without touching global filters', async () => {
     const { prefs } = preferences();

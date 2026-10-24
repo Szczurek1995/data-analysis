@@ -1,0 +1,64 @@
+import { test, expect, activity } from './fixtures';
+import { createDashboardBlock } from '../../app/utils/custom-dashboard';
+
+for (const [scope, width, height] of [['charts', 1445, 1252], ['custom', 390, 844]] as const) {
+  test(`keeps one Add block toolbar above the actions while scrolling ${scope} at ${width}px`, async ({ page, account }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const original = Array.from({ length: 8 }, (_, index) => ({ ...createDashboardBlock('count'), title: `Block ${index + 1}` }));
+    const settings = account.db.doc(`users/${account.uid}/settings/interface`);
+    await settings.set({ layout: { blocks: original, blocksVersion: 2 }, custom: { blocks: original } });
+    await account.db.doc(`users/${account.uid}/activities/1`).set(activity());
+    await page.goto(`/activities/${scope}`);
+    const open = page.getByRole('button', { name: scope === 'charts' ? 'Customize view' : 'Edit dashboard', exact: true });
+    await expect(open).toBeEnabled({ timeout: 60_000 });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: scope === 'charts' ? 'Customize view' : 'Edit dashboard', exact: true });
+    const body = dialog.locator('.app-dialog-body');
+    const toolbar = dialog.locator('.app-dialog-footer-top');
+    const actions = dialog.locator('.app-dialog-footer');
+    const add = dialog.getByRole('button', { name: 'Add block', exact: true });
+    const rows = dialog.locator('[data-reorder-id]');
+    await expect(rows).toHaveCount(8);
+    const remove = rows.first().getByRole('button', { name: 'Remove 1. Block 1', exact: true });
+    await expect(remove).toHaveText('');
+    await expect(remove).toHaveAttribute('title', 'Remove 1. Block 1');
+    const removeBox = (await remove.boundingBox())!;
+    const downBox = (await rows.first().getByRole('button', { name: 'Move 1. Block 1 down', exact: true }).boundingBox())!;
+    expect(removeBox.x).toBeGreaterThanOrEqual(downBox.x + downBox.width);
+    expect(removeBox.y).toBeCloseTo(downBox.y, 0);
+    await expect(add).toHaveCount(1);
+    await expect(dialog.getByRole('combobox', { name: 'Block type', exact: true })).toHaveCount(1);
+    await expect(body.getByRole('button', { name: 'Add block', exact: true })).toHaveCount(0);
+    await expect(add).toBeInViewport();
+    const before = (await toolbar.boundingBox())!;
+    await body.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect.poll(() => body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await expect(add).toBeInViewport();
+    const after = (await toolbar.boundingBox())!;
+    expect(after.y).toBeCloseTo(before.y, 0);
+    const bodyBox = (await body.boundingBox())!, actionsBox = (await actions.boundingBox())!;
+    expect(bodyBox.y + bodyBox.height).toBeLessThanOrEqual(after.y + 1);
+    expect(after.y + after.height).toBeLessThanOrEqual(actionsBox.y + 1);
+    await toolbar.getByRole('combobox', { name: 'Block type', exact: true }).click();
+    await page.getByRole('option', { name: 'Running goals', exact: true }).click();
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await expect(rows).toHaveCount(9);
+    const title = rows.last().getByLabel('Title (optional)', { exact: true });
+    await expect(title).toBeFocused();
+    await title.fill('Added from the fixed toolbar');
+    await expect(add).toBeInViewport();
+    const current = (await settings.get()).data()!;
+    expect((scope === 'charts' ? current.layout : current.custom).blocks).toHaveLength(8);
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await dialog.screenshot({ path: `test-results/dashboard-add-block-footer-${scope}.png` });
+    await actions.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => {
+      const saved = (await settings.get()).data()!;
+      return (scope === 'charts' ? saved.layout : saved.custom).blocks.at(-1);
+    }).toMatchObject({ kind: 'runningGoals', title: 'Added from the fixed toolbar' });
+  });
+}

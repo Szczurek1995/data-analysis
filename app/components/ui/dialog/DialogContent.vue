@@ -29,6 +29,9 @@ const widths = { sm: 'max-w-[425px]', md: 'max-w-lg', lg: 'max-w-[760px]', xl: '
       <div class="app-dialog-body min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <slot />
       </div>
+      <div v-if="$slots['footer-top']" class="app-dialog-footer-top shrink-0 border-t border-border bg-background p-4 sm:px-6">
+        <slot name="footer-top" />
+      </div>
       <DialogFooter v-if="$slots.footer" class="app-dialog-footer shrink-0 border-t border-border bg-background p-4 sm:px-6">
         <slot name="footer" />
       </DialogFooter>

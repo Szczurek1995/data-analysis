@@ -28,6 +28,10 @@ Przyciski korzystają z `Button`. Akcje usuwania korzystają z `DeleteButton`, k
 
 Nagłówki bloków Charts i Custom korzystają z `DashboardBlockHeader` w `DashboardGrid`. Obsługa przeciągania i szerokości pozostaje w `DashboardBlockControls`.
 
+Na szerokich ekranach `DashboardGrid` stosuje masonry: `useDashboardMasonry` mierzy naturalne wysokości kart, a CSS Grid wypełnia wolne miejsca. Pomiar reaguje na rozwijanie treści, zmianę szerokości, menu boczne i powrót do widoku. Na mniejszych ekranach pozostaje jedna kolumna. DOM, kolejność edytora i obsługi klawiaturą zachowują zapisany porządek, choć krótsze bloki mogą wizualnie wypełniać wcześniejsze luki. Pomiary są lokalne i nie trafiają do Firestore.
+
+Stałe narzędzia nad przyciskami modala umieszczaj w slocie `footer-top` komponentu `DialogContent`. Ten obszar pozostaje poza przewijaną treścią i nie zasłania jej. Edytor Charts i Custom używa go do pojedynczej sekcji „Add block”, bez duplikowania kontrolek na początku i końcu listy.
+
 ## Kontrola spójności
 
 `npm run lint` blokuje surowe `input`, `textarea`, `select` i `label` poza biblioteką UI oraz lokalne nadpisywanie wyglądu kontrolek i odstępu `FormField`. Zmiany wspólnego wyglądu wprowadzaj w komponentach bazowych, tak aby obejmowały wszystkie formularze jednocześnie.
