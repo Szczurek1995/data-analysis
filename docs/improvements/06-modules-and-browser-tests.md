@@ -2,6 +2,8 @@
 
 Status: wykonany.
 
+> Aktualizacja po refaktoryzacji struktury: poniższy opis dokumentuje stan z chwili wykonania kroku. Serwisy Firebase znajdują się teraz w `app/services/firebase/`, a historia i usuwanie analiz w `app/services/analysis/`. Usunięto pośredni reeksport `app/utils/types/types.ts`; wspólne typy domenowe są importowane bezpośrednio z `#shared/types/domain`.
+
 ## Co zrobiłem
 
 Plugin Firestore jest cienkim adapterem tworzącym serwis. app/services/firestore-data.ts koordynuje dane, firebase-session.ts obsługuje inicjalizację i serializację logowania, firestore-writes.ts potwierdzanie zapisów i partie, analysis-history.ts historię analiz. Zachowałem ochronę przed opóźnionym logowaniem i zmianą konta.
