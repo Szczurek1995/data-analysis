@@ -3,7 +3,7 @@ import { computed, ref, watch, useId } from 'vue';
 import { useNow } from '@vueuse/core';
 import { parseDate } from '@internationalized/date';
 import type { PlannedWorkout, ProposedWorkout } from '#shared/types/training';
-import { localDay, matchingRuns } from '~/utils/training/running';
+import { localDay, matchingActivities } from '~/utils/training/metrics';
 import { toLocalDate } from '~/utils/activities/activity-dates';
 import { useAppStore } from '~/stores/app';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ const notes = ref(''), effort = ref<number | string>(''), selectedActivity = ref
 const draftId = ref('');
 const used = computed(() => new Set(training.workouts.value.filter(row => row.id !== props.workout?.id).map(row => row.activityId)));
 const available = computed(() => store.activities.filter(row => matchesSport(row, draft.value.sport || 'Unknown') && !used.value.has(row.id)).sort((a, b) => b.start_date.localeCompare(a.start_date)));
-const suggestions = computed(() => matchingRuns({ ...draft.value, id: props.workout?.id ?? '', planId: null, activityId: null, skipped: false, notes: '', effort: null }, training.workouts.value, store.activities));
+const suggestions = computed(() => matchingActivities({ ...draft.value, id: props.workout?.id ?? '', planId: null, activityId: null, skipped: false, notes: '', effort: null }, training.workouts.value, store.activities));
 watch(open, value => {
   if (!value) return;
   const row = props.workout;

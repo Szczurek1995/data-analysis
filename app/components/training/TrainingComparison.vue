@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import type { ActivityModel } from '#shared/types/domain';
-import { comparisonPreset, difference, localDay, runningSummary, runsInRange, validRange } from '~/utils/training/running';
+import { comparisonPreset, difference, localDay, activitySummary, activitiesInRange, validRange } from '~/utils/training/metrics';
 import { formatSportDistance, formatDuration } from '~/utils/formatting';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button/index';
 import ActivityDateRangePicker from '../activities/ActivityDateRangePicker.vue';
 import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';
 import { sportDefinition } from '#shared/utils/sports';
@@ -13,8 +13,8 @@ function preset(value: 'weeks' | 'months') { Object.assign(ranges, comparisonPre
 const valid = computed(() => validRange(ranges.current) && validRange(ranges.previous) && ranges.current.end <= localDay(new Date()) && ranges.previous.end <= localDay(new Date()));
 const metrics = computed(() => {
   if (!valid.value) return [];
-  const current = runningSummary(runsInRange(props.activities, ranges.current, props.sport));
-  const previous = runningSummary(runsInRange(props.activities, ranges.previous, props.sport));
+  const current = activitySummary(activitiesInRange(props.activities, ranges.current, props.sport));
+  const previous = activitySummary(activitiesInRange(props.activities, ranges.previous, props.sport));
   return ([['distance', 'Distance'], ['seconds', 'Training time'], ['count', 'Sessions'], ['elevation', 'Elevation gain'], ['averageDistance', 'Average session distance']] as const).filter(([key]) => props.sport === 'all' ? ['seconds', 'count'].includes(key) : sportDefinition(props.sport).distance || !['distance', 'averageDistance', 'elevation'].includes(key)).map(([key, label]) => ({ key, label, current: current[key], previous: previous[key], ...difference(current[key], previous[key]) }));
 });
 function format(key: string, value: number | null): string {

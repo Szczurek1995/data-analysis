@@ -100,7 +100,7 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 - `app/utils/` — domain logic in `activities/`, `analysis/`, `dashboard/`, `preferences/` and `training/`; session helpers in `auth/`, sanitization in `security/`, shared formatting and serialization in dedicated files.
 - `app/stores/` — Pinia state.
 - `app/types/` — frontend types, such as the analysis form.
-- `app/services/` — data access, analysis history and synchronization; legacy history imports in `firebase/legacy-migration.ts`.
+- `app/services/` — services in `firebase/` (sessions, synchronization, writes and migration), `analysis/` (analysis history and deletion) and `training/` (training data).
 - `shared/` — types and logic used by both frontend and backend; import domain types directly from `#shared/types/domain`.
 - `server/api/` — Strava, Firebase, and Gemini endpoints.
 - `server/utils/` — authentication, pagination, and analysis quota.

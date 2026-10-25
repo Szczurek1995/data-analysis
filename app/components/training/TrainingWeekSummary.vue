@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useNow } from '@vueuse/core';
 import type { ActivityModel } from '#shared/types/domain';
-import { weeklyExecution } from '~/utils/training/running';
+import { weeklyExecution } from '~/utils/training/metrics';
 import { formatSportDistance, formatDuration } from '~/utils/formatting';
 import { sportDefinition } from '#shared/utils/sports';
 const props = defineProps<{ activities: ActivityModel[] }>();

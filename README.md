@@ -112,7 +112,7 @@ Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rul
 - `app/utils/` — logika domenowa w `activities/`, `analysis/`, `dashboard/`, `preferences/` i `training/`; obsługa sesji w `auth/`, sanitizacja w `security/`, wspólne formatowanie i serializacja w osobnych plikach.
 - `app/stores/` — stan Pinia.
 - `app/types/` — typy interfejsu, np. formularza analizy.
-- `app/services/` — dostęp do danych, historia analiz i synchronizacja; import dawnej historii w `firebase/legacy-migration.ts`.
+- `app/services/` — usługi w `firebase/` (sesja, synchronizacja, zapis i migracja), `analysis/` (historia i usuwanie analiz) oraz `training/` (dane treningowe).
 - `shared/` — typy i logika używane przez frontend i backend; wspólne typy domenowe importuj bezpośrednio z `#shared/types/domain`.
 - `server/api/` — endpointy Strava, Firebase i Gemini.
 - `server/utils/` — uwierzytelnianie, stronicowanie i limit analiz.

@@ -1,7 +1,7 @@
 import { nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import type { PlannedWorkout } from '#shared/types/training';
 import { validDay } from '#shared/utils/training';
-import { shiftDay } from '~/utils/training/running';
+import { shiftDay } from '~/utils/training/metrics';
 
 export const canMovePlannedWorkout = (row: PlannedWorkout) => row.activityId === null && !row.skipped;
 

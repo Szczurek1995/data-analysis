@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAnalysisHistory } from '../../../app/services/analysis-history';
+import { createAnalysisHistory } from '../../../app/services/analysis/analysis-history';
 import type { AnalysisEntry } from '#shared/types/domain';
 
 afterEach(() => vi.useRealTimers());

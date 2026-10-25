@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PlannedWorkout } from '../../../shared/types/training';
-import { deleteAnalysisSelection } from '../../../app/services/analysis-deletion';
+import { deleteAnalysisSelection } from '../../../app/services/analysis/analysis-deletion';
 
 const row = (id: string, planId: string | null = 'analysis', activityId: number | null = null): PlannedWorkout => ({ id, planId, activityId, date: '2026-10-24', kind: 'Run', description: '', distance: null, seconds: null, notes: 'Keep unless confirmed', effort: 5, skipped: false });
 function setup(rows: PlannedWorkout[]) {

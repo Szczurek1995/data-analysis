@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue';
 import { useAppStore } from '~/stores/app';
 import type { PlannedWorkout } from '#shared/types/training';
-import { localDay, matchingRuns } from '~/utils/training/running';
-import { Button } from '@/components/ui/button';
+import { localDay, matchingActivities } from '~/utils/training/metrics';
+import { Button } from '@/components/ui/button/index';
 const training = useFirestoreData().training, store = useAppStore();
 const open = ref(false), selected = ref<PlannedWorkout | null>(null);
-const suggestions = computed(() => training.workouts.value.filter(row => row.activityId === null && !row.skipped && matchingRuns(row, training.workouts.value, store.activities).length));
+const suggestions = computed(() => training.workouts.value.filter(row => row.activityId === null && !row.skipped && matchingActivities(row, training.workouts.value, store.activities).length));
 </script>
 <template>
   <section v-if="suggestions.length" class="activity-card mb-5 space-y-3 p-4" aria-label="Suggested plan matches">

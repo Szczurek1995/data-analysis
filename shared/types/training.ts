@@ -1,6 +1,7 @@
 export interface DateRange { start: string; end: string }
 export type GoalMetric = 'distance' | 'seconds' | 'count';
-export interface RunningGoal {
+/** A recurring goal for any supported sport; persisted in the legacy runningGoals collection. */
+export interface RecurringGoal {
   sport?: string;
   id: string;
   period: 'week' | 'month';

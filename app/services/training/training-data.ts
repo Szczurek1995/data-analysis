@@ -1,14 +1,14 @@
 import { ref, type Ref } from 'vue';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import type { ActivityModel } from '#shared/types/domain';
-import type { PlannedWorkout, ProposedWorkout, RunningGoal, TrainingPlan } from '#shared/types/training';
+import type { PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
 import { validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
 import { matchesSport } from '#shared/utils/sports';
-import { acknowledged } from './firestore-writes';
+import { acknowledged } from '../firebase/firestore-writes';
 
 type Sdk = typeof import('firebase/firestore');
 export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref<string | null>; generation(): number }) {
-  const workouts = ref<PlannedWorkout[]>([]), goals = ref<RunningGoal[]>([]), plans = ref<TrainingPlan[]>([]);
+  const workouts = ref<PlannedWorkout[]>([]), goals = ref<RecurringGoal[]>([]), plans = ref<TrainingPlan[]>([]);
   const loaded = ref(false), error = ref(''), busy = ref(false);
   let subscriptions: Unsubscribe[] = [];
   let listenerVersion = 0;
@@ -60,7 +60,7 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
     try { const result = await work(check); check(); return result; }
     finally { if (epoch === deps.generation() && owner === deps.uid.value) busy.value = false; }
   }
-  async function saveGoal(value: RunningGoal) {
+  async function saveGoal(value: RecurringGoal) {
     const goal = validateGoal(value);
     await write(async () => acknowledged(deps.sdk().setDoc(reference('runningGoals', goal.id), goal)));
   }

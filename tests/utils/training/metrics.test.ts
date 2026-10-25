@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityModel } from '../../../shared/types/domain';
 import type { PlannedWorkout } from '../../../shared/types/training';
-import { comparisonPreset, currentRange, difference, goalProgress, matchingRuns, runningSummary, runsInRange, shiftDay, weeklyExecution, workoutStatus } from '../../../app/utils/training/running';
+import { comparisonPreset, currentRange, difference, goalProgress, matchingActivities, activitySummary, activitiesInRange, shiftDay, weeklyExecution, workoutStatus } from '../../../app/utils/training/metrics';
 import { parsePlanResponse, validDay, validateGoal, validateWorkout } from '../../../shared/utils/training';
 
 beforeEach(() => vi.stubEnv('TZ', 'Europe/Warsaw'));
@@ -20,24 +20,24 @@ describe('Running periods and metrics', () => {
   it('uses calendar arithmetic across DST and inclusive local day boundaries', () => {
     expect(shiftDay('2026-03-28', 2)).toBe('2026-03-30');
     const rows = [run(1, '2026-10-23T22:00:00Z'), run(2, '2026-10-24T21:59:59Z'), run(3, '2026-10-24T22:00:00Z')];
-    expect(runsInRange(rows, { start: '2026-10-24', end: '2026-10-24' }).map(row => row.id)).toEqual([1, 2]);
+    expect(activitiesInRange(rows, { start: '2026-10-24', end: '2026-10-24' }).map(row => row.id)).toEqual([1, 2]);
   });
   it('includes trail and virtual running while excluding other sports and invalid dates', () => {
     const rows = [run(1), run(2, undefined, { type: 'TrailRun', sport_type: 'TrailRun' }), run(3, undefined, { sport_type: 'VirtualRun' }), run(4, undefined, { type: 'Ride', sport_type: 'Ride' }), run(5, 'bad')];
-    expect(runsInRange(rows, { start: '2026-10-24', end: '2026-10-24' }).map(row => row.id)).toEqual([1, 2, 3]);
-    expect(runsInRange(rows, { start: '2026-02-30', end: '2026-10-24' })).toEqual([]);
+    expect(activitiesInRange(rows, { start: '2026-10-24', end: '2026-10-24' }).map(row => row.id)).toEqual([1, 2, 3]);
+    expect(activitiesInRange(rows, { start: '2026-02-30', end: '2026-10-24' })).toEqual([]);
   });
   it('computes weighted pace from moving time and distance, and heart rate from valid moving time', () => {
-    const result = runningSummary([run(1), run(2, undefined, { distance: 10000, moving_time: 3600, average_heartrate: 160 }), run(3, undefined, { average_heartrate: 0 })]);
+    const result = activitySummary([run(1), run(2, undefined, { distance: 10000, moving_time: 3600, average_heartrate: 160 }), run(3, undefined, { average_heartrate: 0 })]);
     expect(result.pace).toBe(330);
     expect(result.heartrate).toBeCloseTo((140 * 1500 + 160 * 3600) / 5100);
     expect(result.distance).toBe(20000);
     expect(result.averageDistance).toBeCloseTo(20000 / 3);
   });
   it('uses elapsed time for missing moving time but keeps missing heart rate unavailable', () => {
-    const result = runningSummary([run(1, undefined, { moving_time: Number.NaN, average_heartrate: 0 })]);
+    const result = activitySummary([run(1, undefined, { moving_time: Number.NaN, average_heartrate: 0 })]);
     expect(result.seconds).toBe(1600); expect(result.pace).toBe(320); expect(result.heartrate).toBeNull();
-    expect(runningSummary([])).toMatchObject({ count: 0, distance: 0, seconds: 0, averageDistance: null });
+    expect(activitySummary([])).toMatchObject({ count: 0, distance: 0, seconds: 0, averageDistance: null });
   });
   it('keeps changes neutral and zero baselines undefined', () => {
     expect(difference(10, 0)).toEqual({ absolute: 10, percent: null });
@@ -63,7 +63,7 @@ describe('Training plan execution', () => {
   });
   it('suggests only same-day unused running activities without linking automatically', () => {
     const planned = workout();
-    const matches = matchingRuns(planned, [planned, workout({ id: 'other', activityId: 2 })], [run(1), run(2), run(3, '2026-10-23T12:00:00Z'), run(4, undefined, { type: 'Ride', sport_type: 'Ride' })]);
+    const matches = matchingActivities(planned, [planned, workout({ id: 'other', activityId: 2 })], [run(1), run(2), run(3, '2026-10-23T12:00:00Z'), run(4, undefined, { type: 'Ride', sport_type: 'Ride' })]);
     expect(matches.map(row => row.id)).toEqual([1]); expect(planned.activityId).toBeNull();
   });
   it('compares only matched workouts that have a target, even when completed on another day', () => {

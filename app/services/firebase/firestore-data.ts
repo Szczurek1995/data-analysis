@@ -12,9 +12,9 @@ import { createInterfacePreferencesController } from '~/utils/preferences/interf
 import { ref } from 'vue';
 import { createAuthQueue, connectFirebaseSession } from './firebase-session';
 import { acknowledged, createFirestoreWrites } from './firestore-writes';
-import { createAnalysisHistory } from './analysis-history';
-import { createTrainingData } from './training-data';
-import { deleteAnalysisSelection } from './analysis-deletion';
+import { createAnalysisHistory } from '../analysis/analysis-history';
+import { createTrainingData } from '../training/training-data';
+import { deleteAnalysisSelection } from '../analysis/analysis-deletion';
 import type { AnalysisDeletionOptions } from '#shared/types/training';
 
 export function createFirestoreData() {

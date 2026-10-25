@@ -14,7 +14,7 @@ import type { ActivityModel } from '#shared/types/domain';
 import { groupActivitiesByLocalDay } from '~/utils/activities/activity-dates';
 import { calculatePace, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/formatting';
 import type { PlannedWorkout } from '#shared/types/training';
-import { localDay, matchingRuns, workoutStatus } from '~/utils/training/running';
+import { localDay, matchingActivities, workoutStatus } from '~/utils/training/metrics';
 import { useAppStore } from '~/stores/app';
 import TrainingStatus from '../../training/TrainingStatus.vue';
 import TrainingWeekSummary from '../../training/TrainingWeekSummary.vue';
@@ -213,7 +213,7 @@ function metrics(activity: ActivityModel) {
           <p class="whitespace-pre-wrap break-words text-sm">{{ workout.description }}</p>
           <p class="text-xs text-muted-foreground">Planned: {{ workout.distance === null ? 'No distance target' : formatSportDistance(workout.distance, workout.sport ?? 'Run') }} · {{ workout.seconds === null ? 'No time target' : formatDuration(workout.seconds) }}</p>
           <p v-if="actual(workout)" class="text-xs">Actual: {{ formatSportDistance(actual(workout)!.distance, workout.sport ?? 'Run') }} · {{ formatActivityTime(actual(workout)!) }}{{ formatPlannedDifference(actual(workout)!.distance, workout.distance, 'distance', workout.sport ?? 'Run') }}{{ formatPlannedDifference(activitySeconds(actual(workout)!), workout.seconds, 'seconds') }}</p>
-          <p v-else-if="!workout.skipped && matchingRuns(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava activity of the same sport on this day is available. Edit this workout to review and link it.</p>
+          <p v-else-if="!workout.skipped && matchingActivities(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava activity of the same sport on this day is available. Edit this workout to review and link it.</p>
           <p v-if="workout.notes" class="whitespace-pre-wrap break-words text-sm">{{ workout.notes }}</p>
           <p v-if="workout.effort !== null" class="text-xs">Perceived effort: {{ workout.effort }}/10</p>
           <Button size="sm" variant="outline" :disabled="training.busy.value || !training.loaded.value" @click="editWorkout(workout)">Edit {{ workout.kind }}</Button>

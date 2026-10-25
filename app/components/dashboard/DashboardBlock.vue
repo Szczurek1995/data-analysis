@@ -11,9 +11,9 @@ import ActivityTypesChart from '../charts/ActivityTypesChart.vue';
 import ChartSummaries from '../charts/ChartSummaries.vue';
 import ActivitiesTable from '../activities/ActivitiesTable.vue';
 import DashboardBlockControls from './DashboardBlockControls.vue';
-import RunningGoals from '../running/RunningGoals.vue';
-import RunningComparison from '../running/RunningComparison.vue';
-import RunningTrends from '../running/RunningTrends.vue';
+import TrainingGoals from '../training/TrainingGoals.vue';
+import TrainingComparison from '../training/TrainingComparison.vue';
+import TrainingTrends from '../training/TrainingTrends.vue';
 import DashboardBlockHeader from './DashboardBlockHeader.vue';
 import { dashboardBlockKey } from '~/components/dashboard/context';
 import { sportDefinition, matchesSport } from '#shared/utils/sports';
@@ -62,9 +62,9 @@ const summary = computed(() => [{ label: title.value,
     </section>
     <ActivityMetricChart v-else-if="block.kind === 'distanceChart' || block.kind === 'timeChart'" embedded :sport="filters.type" :title="title" :buckets="data.buckets" :metric="block.kind === 'distanceChart' ? 'distance' : 'seconds'" :monthly="data.monthly" :active="active" :dark="dark" :reduced-motion="reducedMotion" />
     <ActivityTypesChart v-else-if="block.kind === 'types'" :title="title" :types="data.types" :active="active" :reduced-motion="reducedMotion" />
-    <RunningGoals v-else-if="block.kind === 'goals'" :title="title" :sport="scope" :activities="scopedActivities" />
-    <RunningComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" />
-    <RunningTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :active="active" :dark="dark" />
+    <TrainingGoals v-else-if="block.kind === 'goals'" :title="title" :sport="scope" :activities="scopedActivities" />
+    <TrainingComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" />
+    <TrainingTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :active="active" :dark="dark" />
     <section v-else class="min-w-0 space-y-3" :aria-label="title">
       <DashboardBlockHeader class="px-1" :title="title" />
       <template v-if="block.kind === 'table'">

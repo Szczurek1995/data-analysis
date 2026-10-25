@@ -2,13 +2,13 @@
 import { computed, ref, watch } from 'vue';
 import { useNow } from '@vueuse/core';
 import type { ActivityModel } from '#shared/types/domain';
-import type { GoalMetric, RunningGoal } from '#shared/types/training';
-import { goalProgress } from '~/utils/training/running';
+import type { GoalMetric, RecurringGoal } from '#shared/types/training';
+import { goalProgress } from '~/utils/training/metrics';
 import { formatSportDistance, formatDuration } from '~/utils/formatting';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import TrainingStatus from '../training/TrainingStatus.vue';
+import { Button } from '@/components/ui/button/index';
+import { Input } from '@/components/ui/input/index';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select/index';
+import TrainingStatus from './TrainingStatus.vue';
 import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';
 import FormField from '../shared/FormField.vue';
 import DeleteButton from '../shared/DeleteButton.vue';
@@ -20,7 +20,7 @@ const selectedSport = ref('all');
 const props = withDefaults(defineProps<{ activities: ActivityModel[]; title?: string; sport?: string }>(), { title: 'Training goals', sport: 'all' });
 const data = useFirestoreData(), training = data.training;
 const now = useNow({ interval: 60_000 });
-const period = ref<RunningGoal['period']>('week'), metric = ref<GoalMetric>('seconds'), target = ref<number | string>(150), error = ref('');
+const period = ref<RecurringGoal['period']>('week'), metric = ref<GoalMetric>('seconds'), target = ref<number | string>(150), error = ref('');
 const unit = computed(() => metric.value === 'distance' ? sportDefinition(selectedSport.value).unit : metric.value === 'seconds' ? 'minutes' : 'sessions');
 const rows = computed(() => training.goals.value.filter(goal => props.sport === 'all' || (goal.sport ?? 'Run') === props.sport).map(goal => ({ ...goal, ...goalProgress(goal, props.activities, now.value) })));
 const canEdit = computed(() => data.ready.value && training.loaded.value && !training.busy.value);
@@ -51,7 +51,7 @@ async function remove(id: string) {
     </div>
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="save">
       <FormField v-slot="{ controlAttrs }" label="Goal sport" class="w-40 max-w-full"><Select v-model="selectedSport" :disabled="!canEdit"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All sports</SelectItem><SelectItem v-for="option in options" :key="option.id" :value="option.id">{{ option.label }}</SelectItem></SelectContent></Select></FormField>
-      <FormField v-slot="{ controlAttrs }" label="Goal period" class="w-32 max-w-full"><Select :model-value="period" :disabled="!canEdit" @update:model-value="period = $event as RunningGoal['period']"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="week">Week</SelectItem><SelectItem value="month">Month</SelectItem></SelectContent></Select></FormField>
+      <FormField v-slot="{ controlAttrs }" label="Goal period" class="w-32 max-w-full"><Select :model-value="period" :disabled="!canEdit" @update:model-value="period = $event as RecurringGoal['period']"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="week">Week</SelectItem><SelectItem value="month">Month</SelectItem></SelectContent></Select></FormField>
       <FormField v-slot="{ controlAttrs }" label="Goal metric" class="w-36 max-w-full"><Select :model-value="metric" :disabled="!canEdit" @update:model-value="metric = $event as GoalMetric"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-if="selectedSport !== 'all' && sportDefinition(selectedSport).distance" value="distance">Distance</SelectItem><SelectItem value="seconds">Time</SelectItem><SelectItem value="count">Sessions</SelectItem></SelectContent></Select></FormField>
       <FormField v-slot="{ controlAttrs }" :label="`Target (${unit})`" class="w-32 max-w-full"><Input v-bind="controlAttrs" v-model="target" type="number" required :min="metric === 'count' ? 1 : 0.01" :step="metric === 'count' ? 1 : 'any'" /></FormField>
       <Button type="submit" :disabled="!canEdit">Save goal</Button>

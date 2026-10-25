@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDashboardBlock, RUNNING_CHART_BLOCK_KINDS } from '../../../app/utils/dashboard/custom-dashboard';
+import { createDashboardBlock, TRAINING_CHART_BLOCK_KINDS } from '../../../app/utils/dashboard/custom-dashboard';
 import { activityEntryPath, applyPreferencePatch, chartDashboardBlocks, defaultChartLayout, hasCustomPreferences, moveItem, normalizeInterfacePreferences, preferenceResetPatch, preferredTableColumns, suggestSavedViewName, visibleTiles } from '../../../app/utils/preferences/interface-preferences';
 import { ColumnsHr, type TableColumnsHr } from '#shared/types/domain';
 
@@ -61,7 +61,7 @@ describe('Interface preferences', () => {
     } });
     const blocks = chartDashboardBlocks(prefs.layout);
     expect(blocks.slice(0, 4).map(block => block.id)).toEqual(['summary-time', 'summary-distance', 'chart-types', 'chart-distance']);
-    expect(blocks.map(block => block.kind)).toEqual(['time', 'distance', 'types', 'distanceChart', ...RUNNING_CHART_BLOCK_KINDS]);
+    expect(blocks.map(block => block.kind)).toEqual(['time', 'distance', 'types', 'distanceChart', ...TRAINING_CHART_BLOCK_KINDS]);
     expect(blocks.slice(0, 2).every(block => block.compact && block.summaryWidth === 1)).toBe(true);
     expect(blocks[3]!.width).toBe(2);
     expect(blocks.every(block => !('filters' in block) && !('inheritFilters' in block))).toBe(true);

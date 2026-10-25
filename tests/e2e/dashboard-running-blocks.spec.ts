@@ -1,6 +1,6 @@
 import { test, expect, activity } from './fixtures';
 import { createDashboardBlock } from '../../app/utils/dashboard/custom-dashboard';
-import { localDay } from '../../app/utils/training/running';
+import { localDay } from '../../app/utils/training/metrics';
 
 test('upgrades a saved chart layout, moves and resizes running blocks, and restores them after reload', async ({ page, account }) => {
   test.setTimeout(120_000);

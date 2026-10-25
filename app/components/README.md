@@ -4,8 +4,7 @@ Group components by the feature that owns their behavior:
 
 - `activities/` — activity views, filters, selection and date ranges; `calendar/` contains the calendar view, panel and agenda.
 - `analysis/` — generated analysis content and dialogs.
-- `training/` — training plans, profiles, workouts and their status.
-- `running/` — sport goals, comparisons, trends and workout matching.
+- `training/` — training plans, profiles, workouts, recurring sport goals, comparisons, trends and activity matching.
 - `preferences/` — saved views, personalization and preference controls.
 - `dashboard/` — the shared grid, editor, blocks and block controls used by both Charts and Custom views.
 - `charts/` — chart rendering, summaries and chart data details.

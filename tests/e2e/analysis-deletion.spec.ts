@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { localDay } from '../../app/utils/training/running';
+import { localDay } from '../../app/utils/training/metrics';
 import type { Firestore } from 'firebase-admin/firestore';
 
 async function seed(db: Firestore, uid: string) {

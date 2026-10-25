@@ -1,5 +1,5 @@
 import { sportDefinition, sportId, validSport } from './sports';
-import type { PlannedWorkout, ProposedWorkout, RunningGoal } from '../types/training';
+import type { PlannedWorkout, ProposedWorkout, RecurringGoal } from '../types/training';
 
 const record = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid training data.');
@@ -34,7 +34,7 @@ export function validateWorkout(value: unknown): PlannedWorkout {
   if (row.effort !== null && (!Number.isInteger(row.effort) || (row.effort as number) < 1 || (row.effort as number) > 10)) throw new Error('Effort must be a whole number from 1 to 10.');
   return { ...validateProposedWorkout(row), id: row.id, planId: row.planId as string | null, activityId: row.activityId as number | null, skipped: row.skipped, notes: text(row.notes, 2000), effort: row.effort as number | null };
 }
-export function validateGoal(value: unknown): RunningGoal {
+export function validateGoal(value: unknown): RecurringGoal {
   const row = record(value);
   if (!validId(row.id) || !['week', 'month'].includes(String(row.period)) || !['distance', 'seconds', 'count'].includes(String(row.metric))) throw new Error('Invalid training goal.');
   const target = optionalPositive(row.target, 100_000_000);
@@ -42,7 +42,7 @@ export function validateGoal(value: unknown): RunningGoal {
   const sport = row.sport === undefined ? 'Run' : row.sport;
   if (sport !== 'all' && !validSport(sport)) throw new Error('Invalid goal sport.');
   if (row.metric === 'distance' && (sport === 'all' || !sportDefinition(sport).distance)) throw new Error('Distance goals require a distance sport.');
-  return { sport: sportId(sport), id: row.id, period: row.period as RunningGoal['period'], metric: row.metric as RunningGoal['metric'], target };
+  return { sport: sportId(sport), id: row.id, period: row.period as RecurringGoal['period'], metric: row.metric as RecurringGoal['metric'], target };
 }
 export function parsePlanResponse(raw: string, allowedSports?: string[]): { analysis: string; proposedWorkouts: ProposedWorkout[] } {
   const parsed = record(JSON.parse(raw));

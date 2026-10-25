@@ -3,7 +3,7 @@ import { activitySeconds, matchesSport, sportDefinition, sportId, sportOptions }
 import { plannedSports, TRIATHLON_PRESETS, validateTrainingProfile } from '../../../shared/utils/training-profile';
 import { parsePlanResponse, validateGoal, validateWorkout } from '../../../shared/utils/training';
 import { calculatePace, formatSportDistance } from '../../../app/utils/formatting';
-import { goalProgress, matchingRuns, weeklyExecution, workoutStatus } from '../../../app/utils/training/running';
+import { goalProgress, matchingActivities, weeklyExecution, workoutStatus } from '../../../app/utils/training/metrics';
 import type { ActivityModel } from '../../../shared/types/domain';
 import type { PlannedWorkout } from '../../../shared/types/training';
 
@@ -50,8 +50,8 @@ describe('Shared multisport behavior', () => {
     const rows = ['Run', 'Ride', 'Swim', 'Soccer'].map((sport, i) => activity(sport, i + 1));
     const plan = rows.map(row => workout(row.type, { id: 'w' + row.id, activityId: row.id, distance: row.distance }));
     expect(weeklyExecution(plan, rows, now)).toMatchObject({ completed: 4, seconds: { actual: 7200 }, sports: [{ sport: 'Run' }, { sport: 'Ride' }, { sport: 'Swim' }, { sport: 'Soccer' }] });
-    expect(matchingRuns(workout('Ride'), [], rows).map(row => row.id)).toEqual([2]);
-    expect(matchingRuns(workout('Ride'), [workout('Ride', { id: 'other', activityId: 2 })], rows)).toEqual([]);
+    expect(matchingActivities(workout('Ride'), [], rows).map(row => row.id)).toEqual([2]);
+    expect(matchingActivities(workout('Ride'), [workout('Ride', { id: 'other', activityId: 2 })], rows)).toEqual([]);
     expect(workoutStatus(workout('Swim', { activityId: 2 }), rows, '2026-10-25')).toBe('Needs review');
     expect(validateWorkout({ ...workout('Run'), sport: undefined }).sport).toBe('Run');
   });

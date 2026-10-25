@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import type { Firestore } from 'firebase/firestore';
 import type { PlannedWorkout } from '../../../shared/types/training';
-import { createTrainingData } from '../../../app/services/training-data';
+import { createTrainingData } from '../../../app/services/training/training-data';
 
 const workout = (id = 'w1', activityId: number | null = null): PlannedWorkout => ({ id, date: '2026-10-24', kind: 'Easy', description: '', distance: null, seconds: null, activityId, planId: null, notes: '', effort: null, skipped: false });
 function setup() {

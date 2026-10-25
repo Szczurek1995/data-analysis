@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { localDay } from '../../app/utils/training/running';
+import { localDay } from '../../app/utils/training/metrics';
 
 test('searches all activity filters and multiple column choices with keyboard and retained selections', async ({ page, account }) => {
   test.setTimeout(120_000);

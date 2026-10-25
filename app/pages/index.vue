@@ -52,7 +52,7 @@
                 </DialogContent>
             </Dialog>
         </div>
-        <RunningMatchSuggestions />
+        <TrainingMatchSuggestions />
         <ActivitiesMain v-if="showActivityViews && (route.path !== '/' || interfacePrefs.loaded.value)" />
         <p v-else-if="activities.length > 0 && !interfacePrefs.loadError.value" class="text-sm text-muted-foreground" role="status">Loading your preferences…</p>
         <InterfacePreferencesStatus v-else-if="interfacePrefs.loadError.value" />

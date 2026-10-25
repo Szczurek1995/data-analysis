@@ -3,7 +3,7 @@ import { computed, useId } from 'vue';
 import { getLocalTimeZone, isSameDay, isSameMonth, type DateValue } from '@internationalized/date';
 import type { ActivityModel } from '#shared/types/domain';
 import type { PlannedWorkout } from '#shared/types/training';
-import { runningSummary, runsInRange, workoutStatus } from '~/utils/training/running';
+import { activitySummary, activitiesInRange, workoutStatus } from '~/utils/training/metrics';
 import { formatSportDistance, formatDuration } from '~/utils/formatting';
 import { toLocalDate } from '~/utils/activities/activity-dates';
 
@@ -22,15 +22,15 @@ const weeksWithSummary = computed(() => props.weeks.map(days => {
   const start = days[0]!, end = days[days.length - 1]!;
   const range = { start: start.toString(), end: end.toString() };
   const workouts = props.workouts.filter(row => row.date >= range.start && row.date <= range.end);
-  const rows = runsInRange(props.activities, range, 'all');
+  const rows = activitiesInRange(props.activities, range, 'all');
   const sports = [...new Set([...rows.map(row => sportDefinition(row).id), ...workouts.map(row => row.sport ?? 'Run')])].map(sport => {
     const targets = workouts.filter(row => (row.sport ?? 'Run') === sport && row.distance !== null);
-    return { sport, actual: runningSummary(runsInRange(rows, range, sport)).distance, planned: targets.length ? targets.reduce((sum, row) => sum + row.distance!, 0) : null };
+    return { sport, actual: activitySummary(activitiesInRange(rows, range, sport)).distance, planned: targets.length ? targets.reduce((sum, row) => sum + row.distance!, 0) : null };
   });
   return {
     days, key: range.start,
     label: `${shortDate.format(start.toDate(zone))} – ${shortDate.format(end.toDate(zone))}`,
-    sports, seconds: runningSummary(rows).seconds, sessions: rows.length,
+    sports, seconds: activitySummary(rows).seconds, sessions: rows.length,
     completed: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Completed').length,
     skipped: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Skipped').length,
     review: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Needs review').length,

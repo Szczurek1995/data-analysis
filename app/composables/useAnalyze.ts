@@ -8,7 +8,7 @@ import type {
   TrainingGoal,
   ActivitySelection,
 } from "#shared/types/domain";
-import { currentRange, localDay, shiftDay } from '~/utils/training/running';
+import { currentRange, localDay, shiftDay } from '~/utils/training/metrics';
 import { toLocalDate } from '~/utils/activities/activity-dates';
 
 export function useAnalyze() {
