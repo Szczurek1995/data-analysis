@@ -60,14 +60,15 @@
                 </fieldset>
                 <fieldset class="min-w-0 space-y-5 rounded-xl border border-border p-4">
                     <legend class="px-2 text-sm font-bold text-primary">Goal</legend>
-                <FormField id="trainingGoal" v-slot="{ controlAttrs }" label="Training goal">
+                <FormField id="trainingGoal" v-slot="{ controlAttrs }" label="Training goal" description="Choose Race preparation only when training for a specific competition. Other goals do not require a competition date.">
                     <Select v-model="form.trainingGoal" :disabled="loading">
                         <SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem v-for="goal in TRAINING_GOALS" :key="goal.value" :value="goal.value">{{ goal.label }}</SelectItem></SelectContent>
                     </Select>
                 </FormField>
                 <TrainingProfileFields v-if="form.trainingProfile" :model-value="form.trainingProfile" :race="form.trainingGoal === 'race'" :disabled="loading" @update:model-value="form.trainingProfile = $event" />
-                <FormField v-if="form.trainingGoal === 'race'" id="date" v-slot="{ controlAttrs }" label="Competition date">
+                <p v-if="profileError" role="alert" class="text-sm text-destructive">{{ profileError }}</p>
+                <FormField v-if="form.trainingGoal === 'race'" id="date" v-slot="{ controlAttrs }" label="Competition date" description="Date of your planned competition, separate from the dates of activities being analyzed." :error="eventDateError">
                     <DatePicker v-bind="controlAttrs" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
                 </FormField>
                 </fieldset>
@@ -147,6 +148,8 @@ const props = defineProps<{
     selectedCount: number;
     canEditActivities: boolean;
     activitySelectionError: string;
+    profileError: string;
+    eventDateError: string;
     criteriaChangeOpen: boolean;
     canGenerate: boolean;
 }>();

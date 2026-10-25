@@ -91,3 +91,38 @@ test('offers cycling event distance without requiring a running race', async ({ 
   await expect(dialog.getByLabel('Long run day', { exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Marathon', exact: true })).toHaveCount(0);
 });
+
+
+test('keeps competition date errors with the goal and allows analysis without a race', async ({ page, account }) => {
+  await account.db.doc('users/' + account.uid + '/activities/1').set(activity());
+  await account.db.doc('users/' + account.uid + '/settings/training').set({
+    trainingGoal: 'race',
+    trainingProfile: { focus: 'sport', primarySport: 'Run', sports: [], event: { name: '', distances: { Run: 10000 } } },
+    date: { year: 2020, month: 1, day: 1 },
+  });
+  let request: Record<string, unknown> | undefined;
+  await page.route('**/api/analyze', async route => {
+    request = route.request().postDataJSON();
+    await route.fulfill({ json: { analysis: '<p>Training analysis</p>', proposedWorkouts: [] } });
+  });
+  await page.goto('/analysis');
+  await page.getByRole('button', { name: 'Generate analysis', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Generate analysis', exact: true });
+  const activities = dialog.getByRole('group', { name: 'Activities', exact: true });
+  const goal = dialog.getByRole('group', { name: 'Goal', exact: true });
+  await expect(activities.getByRole('alert')).toHaveCount(0);
+  await expect(activities).not.toContainText('competition date');
+  await expect(goal.getByRole('alert')).toContainText('This competition date has passed.');
+  await expect(dialog.getByLabel('Competition date', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled();
+  await choose(page, dialog, 'Training goal', 'General fitness');
+  await expect(dialog.getByLabel('Competition date', { exact: true })).toHaveCount(0);
+  await expect(goal.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeEnabled();
+  await choose(page, dialog, 'Training goal', 'Race preparation');
+  await expect(goal.locator('#date-error')).toContainText('Choose a competition date for race preparation');
+  await choose(page, dialog, 'Training goal', 'General fitness');
+  await dialog.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(request?.trainingGoal).toBe('general_fitness');
+});

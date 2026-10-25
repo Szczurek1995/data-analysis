@@ -10,8 +10,9 @@ v-model:open="dialogOpen" :form="form" :loading="loading"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
-                :activity-selection-error="activitySelectionError || profileError" :criteria-change-open="criteriaChangeOpen"
-                :can-generate="data.ready.value && !pendingAnalysis && !profileError && canAnalyzeActivities"
+                :profile-error="profileError" :event-date-error="eventDateError"
+                :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
+                :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && canAnalyzeActivities"
                 @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
@@ -209,9 +210,14 @@ watch(() => [form.trainingProfile?.focus, form.trainingProfile?.primarySport], (
 const profileError = computed(() => {
     try {
         validateTrainingProfile(form.trainingProfile);
-        if (form.trainingGoal === 'race' && (!form.date || form.date.toString() < today(getLocalTimeZone()).toString())) return 'Choose a future event date.';
         return '';
     } catch (cause) { return cause instanceof Error ? cause.message : 'Choose your training profile.'; }
+});
+const eventDateError = computed(() => {
+    if (form.trainingGoal !== 'race') return '';
+    if (!form.date) return 'Choose a competition date for race preparation, or select another training goal.';
+    if (form.date.toString() < today(getLocalTimeZone()).toString()) return 'This competition date has passed. Choose today or a later date, or select another training goal.';
+    return '';
 });
 const effectiveDistance = computed(() => {
     const profile = form.trainingProfile;
@@ -394,7 +400,7 @@ async function retrySave() {
 }
 
 const runAnalyze = async () => {
-    if (!data.ready.value || pendingAnalysis.value || profileError.value || !canAnalyzeActivities.value || !activitySelection.value) return;
+    if (!data.ready.value || pendingAnalysis.value || profileError.value || eventDateError.value || !canAnalyzeActivities.value || !activitySelection.value) return;
     const operation = data.beginAnalysis();
     if (!operation) return;
     // Capture the exact request before the first await; form edits cannot change its history.
