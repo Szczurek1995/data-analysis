@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, ref, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import ActivitiesTable from '../../../app/components/activities/ActivitiesTable.vue';
 import { useAppStore } from '../../../app/stores/app';
@@ -22,6 +22,27 @@ async function settle() { for (let i = 0; i < 6; i++) await nextTick(); }
 const activity = (id: number, date: string, distance: number, type = 'Run') => ({ id, name: 'Activity ' + id, start_date: date + 'T12:00:00Z', type, sport_type: type, distance, moving_time: 300, elapsed_time: 300 }) as ActivityModel;
 
 describe('table consumes shared filters', () => {
+  it('searches before pagination, preserves full week totals and keeps embedded tables independent', async () => {
+    const prefs = { state: ref(normalizeInterfacePreferences({ activityFilters: { type: 'Run', period: 'all' } })), canEdit: ref(true), update: vi.fn() };
+    vi.stubGlobal('useInterfacePreferences', () => prefs);
+    const rows = Array.from({ length: 25 }, (_, i) => ({ ...activity(i + 1, '2026-10-20', 1000), name: i === 24 ? 'Łódź intervals' : `Workout ${i + 1}` }));
+    app = createApp(defineComponent({ setup: () => () => h('div', [h(ActivitiesTable, { embedded: true, records: rows }), h(ActivitiesTable, { embedded: true, records: rows })]) }));
+    app.mount(document.getElementById('host')!); await settle();
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="search"]')];
+    document.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click(); await settle();
+    inputs[0]!.value = 'LODZ'; inputs[0]!.dispatchEvent(new Event('input', { bubbles: true })); await settle();
+    const tables = [...document.querySelectorAll('.activity-card')];
+    expect(tables[0]!.textContent).toContain('Łódź intervals');
+    expect(tables[0]!.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(tables[0]!.textContent).toContain('1–1 of 1');
+    expect(tables[0]!.textContent).toContain('25.00');
+    expect(tables[1]!.querySelectorAll('tbody tr')).toHaveLength(20);
+    expect(prefs.update).not.toHaveBeenCalled();
+    inputs[0]!.value = 'unknown'; inputs[0]!.dispatchEvent(new Event('input', { bubbles: true })); await settle();
+    expect(tables[0]!.textContent).toContain('No activities match this search');
+    [...tables[0]!.querySelectorAll('button')].find(button => button.textContent === 'Clear search')!.click(); await settle();
+    expect(tables[0]!.querySelectorAll('tbody tr')).toHaveLength(20);
+  });
   it('resets pagination on sport/period changes and compares Progress beyond the displayed period', async () => {
     let saved = normalizeInterfacePreferences({ activityFilters: { type: 'Run', period: 'all' } });
     const prefs = createInterfacePreferencesController({ uid: ref('test'), remote: ref(saved), loaded: ref(true), loadError: ref(''), save: async patch => { saved = applyPreferencePatch(saved, patch); return saved; } });

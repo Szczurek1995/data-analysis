@@ -27,6 +27,13 @@
           </div>
         </Teleport>
         <div class="activity-card p-3 sm:p-5">
+            <div class="mb-4 flex flex-wrap items-end gap-2">
+                <FormField :id="searchId" v-slot="{ controlAttrs }" label="Search activities" class="w-80 max-w-full"><Input v-bind="controlAttrs" v-model="search" type="search" placeholder="Activity name" /></FormField>
+                <Button v-if="search" variant="outline" @click="search = ''">Clear search</Button>
+                <p class="text-sm text-muted-foreground" role="status">{{ orderedActivities.length }} results</p>
+            </div>
+            <p v-if="search.trim()" class="mb-3 text-sm text-muted-foreground">Search limits the activity list only. Weekly totals and Progress are unchanged.</p>
+            <p v-if="activities.length && !orderedActivities.length" class="p-3 text-sm text-muted-foreground" role="status">No activities match this search. Clear search to show all activities in this period.</p>
             <p v-if="!activities.length" class="p-3 text-sm text-muted-foreground" role="status">No activities match the selected sport and period.</p>
             <StickyTableScroll>
                 <table class="min-w-full text-sm">
@@ -139,7 +146,7 @@
                 </table>
             </StickyTableScroll>
             <ListPagination
-                v-model:page-size="pageSize" :current-page="currentPage" :total-items="activities.length"
+                v-model:page-size="pageSize" :current-page="currentPage" :total-items="orderedActivities.length"
                 aria-label="Activity pagination" items-label="activities" page-size-label="Activities per page:" :show-page-size="!embedded"
                 class="mt-4" @update:current-page="goToPage" />
         </div>
@@ -147,7 +154,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import FormField from '../shared/FormField.vue';
+import { searchActivities } from '~/utils/activities/activity-search';
 import { useNow } from '@vueuse/core';
 import { activityType, filterActivitiesByPeriod } from '~/utils/activities/activity-charts';
 import PreferenceResetButton from '../preferences/PreferenceResetButton.vue';
@@ -214,15 +225,18 @@ const defaultColumnsHr = computed<TableColumnsHr[]>(() => [
 const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr.value.map(column => column.name === ColumnsHr.PROGRESS && !sportDefinition(selectedType.value).distance ? { ...column, show: false, edit: false, hideOnlyForActivities: [selectedType.value] } : column), selectedType.value, tableSettings.value.columns));
 
 const activities = computed(() => props.embedded && props.records ? props.records : filterActivitiesByPeriod(
-    activitiesStore.value, period.value, selectedType.value, new Date(today.value + 'T12:00:00'), true,
+    activitiesStore.value, period.value, selectedType.value, new Date(today.value + 'T12:00:00'), true, prefs.state.value.activityFilters.range,
 ));
 const comparisonGroups = computed(() => groupActivitiesByWeek((props.comparisonRecords ?? props.records ?? activitiesStore.value)
     .filter(item => selectedType.value === 'all' || matchesSport(item, selectedType.value))));
 
 const grouped = computed(() => groupActivitiesByWeek(activities.value));
 const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
-const orderedActivities = computed(() => Object.values(tableGroups.value).flat());
+const search = ref('');
+const searchId = useId();
+const orderedActivities = computed(() => searchActivities(Object.values(tableGroups.value).flat(), search.value));
 const { pageSize, currentPage, pageItems, goToPage } = usePagination(orderedActivities);
+watch(search, () => goToPage(1), { flush: 'sync' });
 watch(() => tableSettings.value.pageSize, value => { pageSize.value = value; }, { immediate: true, flush: 'sync' });
 watch(pageSize, value => { if (!props.embedded && value !== prefs.state.value.table.pageSize) prefs.update({ 'table.pageSize': value }); }, { flush: 'sync' });
 const paginatedGrouped = computed(() => {
@@ -236,7 +250,7 @@ const paginatedGrouped = computed(() => {
 const activityNumbers = computed(() => new Map(
     Object.values(tableGroups.value).flatMap((items) => items.map((activity, index) => [activity.id, items.length - index] as const))
 ));
-watch([selectedType, period, () => props.filterKey], () => goToPage(1));
+watch([selectedType, period, () => JSON.stringify(prefs.state.value.activityFilters.range), () => props.filterKey], () => goToPage(1));
 
 const allEditableSelected = computed(() =>
     editableColumnsHr.value.length > 0 && editableColumnsHr.value.every(c => c.show)

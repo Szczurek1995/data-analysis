@@ -56,5 +56,5 @@ export function createDashboardBlock(kind: BlockKind): DashboardBlock {
 }
 /** Same local Monday-to-today range used by chart aggregation. */
 export function filterDashboardActivities(activities: ActivityModel[], filters: DashboardFilters, now = new Date()): ActivityModel[] {
-  return filterActivitiesByPeriod(activities, filters.period, filters.type, now);
+  return filterActivitiesByPeriod(activities, filters.period, filters.type, now, false, filters.range);
 }

@@ -81,6 +81,9 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 
 ## Features
 
+- Custom date ranges shared by Table, Charts and Custom, including saved filters. Each table has independent activity-name search that ignores case and diacritics.
+- Copy a saved workout or a week of planned workouts with a selectable preview. Copies have clean execution state and preserve existing destination workouts. See [activity tools](docs/improvements/12-activity-tools.md).
+
 - Charts view: distance and training time trends plus activity type shares, with 4/12/52-week or all-history periods and accessible data tables.
 
 - Strava login, with separate logout and account disconnection.

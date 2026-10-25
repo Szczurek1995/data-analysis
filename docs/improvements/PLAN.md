@@ -1,5 +1,10 @@
 # Plan usprawnień projektu
 
+## Decyzje produktowe
+
+- Eksport CSV jest trwale poza zakresem produktu, również w przyszłości.
+- Wdrożono własne zakresy dat, lokalne wyszukiwanie aktywności i kopiowanie treningów/tygodnia. Raport: [12-activity-tools.md](12-activity-tools.md).
+
 Uzupełnienie po komentarzu do tabeli: [07-progress-column.md](07-progress-column.md) — Progress dla wszystkich konkretnych typów aktywności, z możliwością ukrycia i zapamiętywaniem wyboru.
 
 Data rozpoczęcia: 2026-10-21. Zakres zatwierdzony: wszystkie sześć obszarów przeglądu.

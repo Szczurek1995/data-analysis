@@ -21,6 +21,19 @@ beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
 
 describe("Firestore ownership", () => {
+  it('accepts atomic unlinked copies and custom date preferences only for the owner', async () => {
+    const owner = env.authenticatedContext('strava:42').firestore();
+    const batch = owner.batch();
+    for (const [index, sport] of ['Run', 'Ride', 'Swim', 'Soccer'].entries()) {
+      const id = `copy-${index}`;
+      batch.set(owner.doc(`users/strava:42/plannedWorkouts/${id}`), { id, sport, date: '2026-11-01', kind: 'Session', description: '', distance: null, seconds: 1800, activityId: null, planId: null, skipped: false, notes: '', effort: null });
+    }
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(owner.doc('users/strava:42/settings/interface').set({ activityFilters: { type: 'Run', period: 'custom', range: { start: '2026-10-01', end: '2026-10-25' } } }));
+    const other = env.authenticatedContext('strava:99').firestore();
+    await assertFails(other.doc('users/strava:42/plannedWorkouts/copy-0').get());
+    expect((await owner.collection('users/strava:42/plannedWorkouts').get()).size).toBe(4);
+  });
   it('links every sport only to a compatible workout and validates scoped goals', async () => {
     const db = env.authenticatedContext('strava:42').firestore();
     const root = 'users/strava:42/';

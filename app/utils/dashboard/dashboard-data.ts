@@ -4,7 +4,7 @@ import { filterDashboardActivities, type DashboardBlock, type DashboardFilters }
 import type { ActivityModel } from '#shared/types/domain';
 
 export interface DashboardDataset { rows: ActivityModel[]; data: ActivityChartData }
-export const dashboardFilterKey = (filters: DashboardFilters) => JSON.stringify([filters.type, filters.period]);
+export const dashboardFilterKey = (filters: DashboardFilters) => JSON.stringify([filters.type, filters.period, filters.range ?? null]);
 
 /** A cache belongs to one grid and is rebuilt when reactive inputs change. */
 export function createDashboardDatasets(source: {
@@ -18,7 +18,7 @@ export function createDashboardDatasets(source: {
       const key = dashboardFilterKey(filters);
       if (!datasets.has(key)) {
         const rows = filterDashboardActivities(activities, filters, now);
-        const chart = computed(() => aggregate(activities, filters.period, filters.type, now));
+        const chart = computed(() => aggregate(activities, filters.period, filters.type, now, filters.range));
         datasets.set(key, { rows, get data() { return chart.value; } });
       }
     }

@@ -32,6 +32,7 @@
 </template>
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import { activityFilterPatch, activityPeriodLabel } from '~/utils/activities/activity-filters';
 import ActivityViewTabs from './ActivityViewTabs.vue';
 import ActivityFilters from './ActivityFilters.vue';
 import SavedActivityViews from '../preferences/SavedActivityViews.vue';
@@ -50,11 +51,7 @@ const filtersId = useId();
 const savedFiltersId = useId();
 const viewActive = computed(() => activityViewFromPath(route.path));
 const filters = computed({ get: () => prefs.state.value.activityFilters, set: value => {
-  const current = prefs.state.value.activityFilters;
-  const patch: Record<string, unknown> = {};
-  if (value.type !== current.type) patch['activityFilters.type'] = value.type;
-  if (value.period !== current.period) patch['activityFilters.period'] = value.period;
-  prefs.update(patch);
+  prefs.update(activityFilterPatch(prefs.state.value.activityFilters, value));
 } });
 const store = useAppStore();
 const types = computed(() => {
@@ -63,7 +60,7 @@ const types = computed(() => {
   return [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({ type, count }));
 });
 const filterSummary = computed(() => viewActive.value === 'calendar' ? '' :
-  (filters.value.type === 'all' ? 'All activities' : filters.value.type) + ' · ' + (filters.value.period === 'all' ? 'All history' : filters.value.period + ' weeks'));
+  (filters.value.type === 'all' ? 'All activities' : filters.value.type) + ' · ' + activityPeriodLabel(filters.value));
 const calendarLoaded = ref(false);
 const chartsLoaded = ref(false);
 const customLoaded = ref(false);

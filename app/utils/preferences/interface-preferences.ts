@@ -1,5 +1,5 @@
 import type { ActivityView } from '../../../shared/utils/activity-views';
-import { normalizeActivityFilters, type ActivityFilters } from '../activities/activity-filters';
+import { activityPeriodLabel, normalizeActivityFilters, type ActivityFilters } from '../activities/activity-filters';
 import { CHART_BLOCK_KINDS, normalizeCustomDashboard, type CustomDashboard, type DashboardBlock } from '../dashboard/custom-dashboard';
 import type { TableColumnsHr } from '#shared/types/domain';
 import { ACTIVITY_COLUMNS, normalizeActivityColumns } from '../activities/activity-columns';
@@ -62,7 +62,7 @@ export function preferenceResetPatch(scope: PreferenceResetScope): PreferencePat
   const defaults = normalizeInterfacePreferences(null);
   if (scope === 'layout') return { 'layout.summaries': defaults.layout.summaries, 'layout.charts': defaults.layout.charts, 'layout.blocks': null };
   if (scope === 'table') return { 'table.columns': defaults.table.columns };
-  return { 'activityFilters.type': defaults.activityFilters.type, 'activityFilters.period': defaults.activityFilters.period };
+  return { 'activityFilters.type': defaults.activityFilters.type, 'activityFilters.period': defaults.activityFilters.period, 'activityFilters.range': null };
 }
 export function hasCustomPreferences(value: InterfacePreferences, scope: PreferenceResetScope): boolean {
   const defaults = normalizeInterfacePreferences(null);
@@ -78,7 +78,7 @@ export function applyPreferencePatch(value: unknown, patch: PreferencePatch): In
     if (section === 'presets' && key && /^[\w-]+$/.test(key) && !['__proto__', 'prototype', 'constructor'].includes(key) && path === `presets.${key}`) {
       if (raw === null) next.presets = Object.fromEntries(Object.entries(next.presets).filter(([id]) => id !== key));
       else next.presets[key] = raw as SavedActivityView;
-    } else if (['tabs.defaultView', 'tabs.order', 'table.columns', 'table.pageSize', 'activityFilters.type', 'activityFilters.period', 'layout.summaries', 'layout.charts', 'layout.blocks', 'custom.blocks'].includes(path)) {
+    } else if (['tabs.defaultView', 'tabs.order', 'table.columns', 'table.pageSize', 'activityFilters.type', 'activityFilters.period', 'activityFilters.range', 'layout.summaries', 'layout.charts', 'layout.blocks', 'custom.blocks'].includes(path)) {
       (next[section as 'tabs' | 'table' | 'activityFilters' | 'layout' | 'custom'] as unknown as Record<string, unknown>)[key!] = raw;
       if (path === 'layout.blocks') next.layout.blocksVersion = 2;
     }
@@ -116,7 +116,7 @@ export function chartDashboardBlocks(layout: ChartLayout): DashboardBlock[] {
 export function suggestSavedViewName(value: SavedActivityView): string {
   const type = value.activityFilters.type;
   const activity = type === 'all' ? 'All activities' : type;
-  return `${activity} - ${value.activityFilters.period === 'all' ? 'All history' : `${value.activityFilters.period} weeks`}`;
+  return `${activity} - ${activityPeriodLabel(value.activityFilters)}`;
 }
 export function preferredTableColumns(columns: TableColumnsHr[], type: string, selected: string[]): TableColumnsHr[] {
   return columns.map(column => {

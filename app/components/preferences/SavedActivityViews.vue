@@ -58,7 +58,7 @@ function apply(id: string) {
   if (!item) return;
   selected.value = id;
   prefs.update({
-    'activityFilters.type': item.activityFilters.type, 'activityFilters.period': item.activityFilters.period,
+    'activityFilters.type': item.activityFilters.type, 'activityFilters.period': item.activityFilters.period, 'activityFilters.range': item.activityFilters.range ?? null,
     ...(item.table ? { 'table.columns': item.table.columns, 'table.pageSize': item.table.pageSize } : {}),
     ...(item.layout ? { 'layout.summaries': item.layout.summaries, 'layout.charts': item.layout.charts, 'layout.blocks': item.layout.blocks ?? null } : {}),
   }, true);

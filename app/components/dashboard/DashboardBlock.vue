@@ -31,12 +31,12 @@ const distances = computed(() => [...new Set(rows.value.map(row => sportDefiniti
   .filter(item => item.value !== null && item.value > 0));
 const filters = computed(() => props.filters);
 const rows = computed(() => props.dataset?.rows ?? filterDashboardActivities(props.activities, filters.value, now.value));
-const data = computed(() => props.dataset?.data ?? buildActivityChartData(props.activities, filters.value.period, filters.value.type, now.value));
+const data = computed(() => props.dataset?.data ?? buildActivityChartData(props.activities, filters.value.period, filters.value.type, now.value, filters.value.range));
 const distanceSport = ref('');
 watch(() => distances.value.map(item => item.sport), sports => {
   if (!sports.includes(distanceSport.value)) distanceSport.value = sports[0] ?? '';
 }, { immediate: true });
-const sportData = computed(() => buildActivityChartData(rows.value.filter(row => matchesSport(row, distanceSport.value)), filters.value.period, 'all', now.value));
+const sportData = computed(() => buildActivityChartData(rows.value.filter(row => matchesSport(row, distanceSport.value)), filters.value.period, 'all', now.value, filters.value.range));
 const title = computed(() => props.block.title || BLOCK_LABELS[props.block.kind]);
 const summary = computed(() => [{ label: title.value,
   value: props.block.kind === 'count' ? String(data.value.summary.count) : props.block.kind === 'distance' ? formatSportDistance(data.value.summary.distance, filters.value.type) : formatDuration(data.value.summary.seconds),
@@ -64,7 +64,7 @@ const summary = computed(() => [{ label: title.value,
     <ActivityTypesChart v-else-if="block.kind === 'types'" :title="title" :types="data.types" :active="active" :reduced-motion="reducedMotion" />
     <TrainingGoals v-else-if="block.kind === 'goals'" :title="title" :sport="scope" :activities="scopedActivities" />
     <TrainingComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" />
-    <TrainingTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :active="active" :dark="dark" />
+    <TrainingTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :range="filters.range" :active="active" :dark="dark" />
     <section v-else class="min-w-0 space-y-3" :aria-label="title">
       <DashboardBlockHeader class="px-1" :title="title" />
       <template v-if="block.kind === 'table'">

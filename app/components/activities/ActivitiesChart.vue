@@ -1,7 +1,7 @@
 <template>
   <div class="min-w-0 space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-xs text-muted-foreground">{{ period === 'all' ? 'Grouped by month' : 'Weeks start on Monday · current week is partial' }}</p>
+      <p class="text-xs text-muted-foreground">{{ period === 'custom' ? 'Custom range · boundary periods may be partial' : period === 'all' ? 'Grouped by month' : 'Weeks start on Monday · current week is partial' }}</p>
       <div class="flex items-center gap-2">
         <Button variant="outline" size="sm" :disabled="!prefs.canEdit.value" @click="customizeOpen = true">Customize view</Button>
         <PreferenceResetButton scope="layout" />

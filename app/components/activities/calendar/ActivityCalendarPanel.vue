@@ -19,6 +19,8 @@ import { useAppStore } from '~/stores/app';
 import TrainingStatus from '../../training/TrainingStatus.vue';
 import TrainingWeekSummary from '../../training/TrainingWeekSummary.vue';
 import WorkoutEditor from '../../training/WorkoutEditor.vue';
+import WorkoutCopyDialog from '../../training/WorkoutCopyDialog.vue';
+import { copyWeekStart } from '~/utils/training/workout-copy';
 import ActivityCalendarAgenda from './ActivityCalendarAgenda.vue';
 import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
 import { activityType, activityTypeColor } from '~/utils/activities/activity-charts';
@@ -28,6 +30,12 @@ const props = withDefaults(defineProps<{ activities: ActivityModel[]; active?: b
 const data = useFirestoreData(), training = data.training, appStore = useAppStore();
 const now = useNow({ interval: 60_000 });
 const workoutOpen = ref(false), editingWorkout = ref<PlannedWorkout | null>(null);
+const copyOpen = ref(false);
+const copyRows = computed(() => {
+  const start = copyWeekStart(selectedDate.value.toString());
+  const end = new Date(start + 'T12:00:00'); end.setDate(end.getDate() + 6);
+  return training.workouts.value.filter(row => row.date >= start && row.date <= localDay(end));
+});
 const selectedWorkouts = computed(() => dayWorkouts(selectedDate.value));
 function dayWorkouts(date: DateValue) { return training.workouts.value.filter(row => row.date === date.toString()).sort((a, b) => a.kind.localeCompare(b.kind)); }
 function editWorkout(workout: PlannedWorkout | null) {
@@ -258,6 +266,7 @@ function metrics(activity: ActivityModel) {
       <CalendarHeader class="flex flex-wrap items-center gap-3" :class="embedded ? 'p-4' : ''">
         <div class="flex items-center gap-1">
           <Button variant="outline" size="sm" class="mr-1" @click="goToToday">Today</Button>
+          <Button variant="outline" size="sm" :disabled="!canMoveWorkouts" @click="copyOpen = true">Copy week</Button>
           <CalendarPrev class="calendar-navigation" aria-label="Previous month">
             <ChevronLeft class="size-4" aria-hidden="true" />
           </CalendarPrev>
@@ -365,6 +374,7 @@ function metrics(activity: ActivityModel) {
       </DialogContent>
     </Dialog>
     <WorkoutEditor v-model:open="workoutOpen" :workout="editingWorkout" :date="selectedDate.toString()" />
+    <WorkoutCopyDialog v-model:open="copyOpen" :rows="copyRows" :source-date="selectedDate.toString()" :week="true" />
   </div>
 </template>
 

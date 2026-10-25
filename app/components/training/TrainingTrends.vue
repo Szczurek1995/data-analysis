@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { ActivityDateRange } from '~/utils/activities/activity-filters';
 import { useMediaQuery, useNow } from '@vueuse/core';
 import { Line } from 'vue-chartjs';
 import { Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, type ChartOptions, type ChartData } from 'chart.js';
@@ -12,10 +13,10 @@ import { matchesSport, sportDefinition } from '#shared/utils/sports';
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 const motion = computed(() => props.sport !== 'all' ? sportDefinition(props.sport).motion : null);
 const paceLabel = computed(() => motion.value === 'speed' ? 'Speed · km/h' : props.sport === 'Swim' ? 'Pace · seconds per 100 m' : 'Pace · seconds per km');
-const props = withDefaults(defineProps<{ activities: ActivityModel[]; period: ChartPeriod; active: boolean; dark: boolean; title?: string; sport?: string }>(), { title: 'Sport trends', sport: 'all' });
+const props = withDefaults(defineProps<{ activities: ActivityModel[]; period: ChartPeriod; range?: ActivityDateRange; active: boolean; dark: boolean; title?: string; sport?: string }>(), { title: 'Sport trends', sport: 'all', range: undefined });
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 const now = useNow({ interval: 60_000 });
-const buckets = computed(() => buildActivityChartData(props.activities.filter(row => matchesSport(row, props.sport)), props.period, 'all', now.value).buckets.map(bucket => ({ ...bucket, ...activitySummary(activitiesInRange(props.activities, { start: bucket.start, end: bucket.end }, props.sport)) })));
+const buckets = computed(() => buildActivityChartData(props.activities.filter(row => matchesSport(row, props.sport)), props.period, 'all', now.value, props.range).buckets.map(bucket => ({ ...bucket, ...activitySummary(activitiesInRange(props.activities, { start: bucket.start, end: bucket.end }, props.sport)) })));
 const metricValue = (row: { pace: number | null; heartrate: number | null }, metric: 'pace' | 'heartrate') => metric === 'heartrate' ? row.heartrate : !motion.value || row.pace === null ? null : motion.value === 'speed' ? 3600 / row.pace : props.sport === 'Swim' ? row.pace / 10 : row.pace;
 const tableBuckets = computed(() => [...buckets.value].reverse());
 function format(metric: 'pace' | 'heartrate', value: number | null) { const seconds = Math.round(value ?? 0); return value === null ? '—' : metric === 'pace' && motion.value === 'speed' ? value.toFixed(1) + ' km/h' : metric === 'pace' ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} /${props.sport === 'Swim' ? '100 m' : 'km'}` : `${Math.round(value)} bpm`; }

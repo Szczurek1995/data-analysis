@@ -19,6 +19,7 @@ export default defineNuxtPlugin(() => {
       saveGoal: async (_value: RecurringGoal) => unavailable(), deleteGoal: async (_id: string) => unavailable(),
       saveWorkout: async (_value: PlannedWorkout, _remove?: boolean, _expected?: PlannedWorkout) => unavailable(),
       publishPlan: async (_sourceId: string, _title: string, _proposals: ProposedWorkout[], _replaceIds?: string[]) => unavailable(),
+      copyWorkouts: async (_operationId: string, _proposals: ProposedWorkout[]) => unavailable(),
     },
     uid, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
     reloadInterfacePreferences: async () => {},

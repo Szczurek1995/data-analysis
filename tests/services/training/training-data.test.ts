@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import type { Firestore } from 'firebase/firestore';
 import type { PlannedWorkout } from '../../../shared/types/training';
 import { createTrainingData } from '../../../app/services/training/training-data';
+import { localDay, shiftDay } from '../../../app/utils/training/metrics';
 
 const workout = (id = 'w1', activityId: number | null = null): PlannedWorkout => ({ id, date: '2026-10-24', kind: 'Easy', description: '', distance: null, seconds: null, activityId, planId: null, notes: '', effort: null, skipped: false });
 function setup() {
@@ -27,9 +28,62 @@ function setup() {
   };
   const service = createTrainingData({ uid, db: () => ({}) as Firestore, sdk: () => sdk as unknown as typeof import('firebase/firestore'), generation: () => generation });
   service.start();
-  return { service, documents, deliveries, uid, changeAccount: () => { ++generation; uid.value = 'strava:99'; service.start(); } };
+  return { service, documents, deliveries, uid, sdk, changeAccount: () => { ++generation; uid.value = 'strava:99'; service.start(); } };
 }
 describe('Training data transactions and lifecycle', () => {
+  it('confirms an existing operation after midnight while still rejecting a new copy into the past', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 9, 25, 23, 59));
+      const { service, documents } = setup();
+      const proposals = [{ sport: 'Run', date: '2026-10-25', kind: 'Session', description: '', distance: null, seconds: 1800 }];
+      await service.copyWorkouts('midnight-copy', proposals);
+      vi.setSystemTime(new Date(2026, 9, 26, 0, 1));
+      await service.copyWorkouts('midnight-copy', proposals);
+      expect(documents.size).toBe(1);
+      await expect(service.copyWorkouts('new-past-copy', proposals)).rejects.toThrow('today');
+      expect(documents.size).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it('recognizes a committed copy when its confirmation failed and the user retries', async () => {
+    const { service, documents, sdk } = setup();
+    const transaction = sdk.runTransaction;
+    let loseConfirmation = true;
+    sdk.runTransaction = async (...args) => {
+      await transaction(...args);
+      if (loseConfirmation) { loseConfirmation = false; throw new Error('Confirmation timed out'); }
+    };
+    const proposals = [{ sport: 'Soccer', date: shiftDay(localDay(new Date()), 7), kind: 'Session', description: '', distance: null, seconds: 1800 }];
+    await expect(service.copyWorkouts('retry-copy', proposals)).rejects.toThrow('timed out');
+    expect(documents.size).toBe(1);
+    await service.copyWorkouts('retry-copy', proposals);
+    expect(documents.size).toBe(1);
+  });
+  it('copies a mixed-sport selection atomically with clean state and recognizes a retry without an analysis', async () => {
+    const { service, documents } = setup();
+    const proposals = ['Run', 'Ride', 'Swim', 'Soccer'].map(sport => ({ sport, date: shiftDay(localDay(new Date()), 7), kind: 'Session', description: 'Keep plan', distance: null, seconds: 1800 }));
+    await service.copyWorkouts('copy-operation', proposals);
+    expect(documents.size).toBe(4);
+    const saved = [...documents.values()];
+    saved.forEach((row, index) => expect(row).toEqual({ ...proposals[index], id: `copy-operation-${index}`, planId: null, activityId: null, skipped: false, notes: '', effort: null }));
+    await service.copyWorkouts('copy-operation', proposals);
+    expect([...documents.values()]).toEqual(saved);
+    await expect(service.copyWorkouts('copy-operation', [{ ...proposals[0]!, kind: 'Changed' }])).rejects.toThrow('already been saved');
+    expect([...documents.values()]).toEqual(saved);
+  });
+  it('rejects invalid or past selections without partial writes and isolates copies across account changes', async () => {
+    const { service, documents, changeAccount } = setup();
+    const proposal = { sport: 'Ride', date: shiftDay(localDay(new Date()), 7), kind: 'Ride', description: '', distance: null, seconds: 1800 };
+    await expect(service.copyWorkouts('empty', [])).rejects.toThrow();
+    await expect(service.copyWorkouts('too-many', Array.from({ length: 101 }, () => proposal))).rejects.toThrow();
+    await expect(service.copyWorkouts('invalid', [proposal, { ...proposal, date: '2025-02-30' }])).rejects.toThrow();
+    await expect(service.copyWorkouts('past', [{ ...proposal, date: '2020-01-01' }])).rejects.toThrow('today');
+    expect(documents.size).toBe(0);
+    const pending = service.copyWorkouts('account-copy', [proposal]);
+    changeAccount();
+    await expect(pending).rejects.toThrow('account');
+    expect(documents.size).toBe(0);
+  });
   it('saves and moves a workout without changing its ID, notes or optional targets', async () => {
     const { service, documents } = setup();
     await service.saveWorkout(workout());

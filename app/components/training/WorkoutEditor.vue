@@ -15,12 +15,14 @@ import DeleteButton from '../shared/DeleteButton.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import WorkoutFields from './WorkoutFields.vue';
+import WorkoutCopyDialog from './WorkoutCopyDialog.vue';
 import { matchesSport, sportId, sportDefinition } from '#shared/utils/sports';
 import { formatSportDistance, formatActivityTime } from '~/utils/formatting';
 const open = defineModel<boolean>('open', { required: true });
 const props = defineProps<{ workout: PlannedWorkout | null; date: string }>();
 const data = useFirestoreData(), training = data.training, store = useAppStore();
 const formId = useId();
+const copyOpen = ref(false);
 const now = useNow({ interval: 60_000 });
 const minimumDate = computed(() => props.workout ? undefined : parseDate(localDay(now.value)));
 const draft = ref<ProposedWorkout>({ date: props.date, sport: '', kind: '', description: '', distance: null, seconds: null });
@@ -69,6 +71,7 @@ async function save(remove = false) {
       </form>
       <template #footer>
         <div class="flex w-full flex-wrap items-center justify-end gap-2">
+          <Button v-if="workout" variant="outline" :disabled="training.busy.value || !training.loaded.value" @click="copyOpen = true">Copy workout</Button>
           <template v-if="workout"><DeleteButton v-if="!confirmDelete" size="default" :disabled="training.busy.value" @click="confirmDelete = true">Delete workout</DeleteButton><DeleteButton v-else size="default" variant="destructive" :disabled="training.busy.value" @click="save(true)">Confirm delete workout</DeleteButton></template>
           <Button type="button" variant="outline" :disabled="training.busy.value" @click="open = false">Cancel</Button>
           <Button type="submit" :form="formId" :disabled="!data.ready.value || !training.loaded.value || training.busy.value || !draft.sport || !draft.kind.trim()">Save workout</Button>
@@ -76,4 +79,5 @@ async function save(remove = false) {
       </template>
     </DialogContent>
   </Dialog>
+  <WorkoutCopyDialog v-if="workout" v-model:open="copyOpen" :rows="[workout]" :source-date="workout.date" :week="false" />
 </template>

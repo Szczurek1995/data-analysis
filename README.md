@@ -81,6 +81,9 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 ## Funkcjonalności
 
+- Własny zakres dat we wspólnych filtrach Table, Charts i Custom, zapamiętywany także w presetach. Każda tabela ma niezależne wyszukiwanie nazw bez rozróżniania wielkości liter i diakrytyki.
+- Kopiowanie zapisanego treningu lub tygodnia planu z podglądem i wyborem wpisów. Kopie mają czysty stan wykonania; istniejące treningi na docelowych datach pozostają zachowane. Szczegóły: [zakresy i narzędzia aktywności](docs/improvements/12-activity-tools.md).
+
 - Porównania biegowe dwóch zakresów dat w Charts: dystans, czas ruchu, liczba biegów, przewyższenie i średni dystans. Skróty obejmują pełne miesiące i czterotygodniowe okresy; porównania mają własne daty niezależne od filtrów aktywności.
 - Powtarzalne cele tygodniowe i miesięczne biegania: dystans, czas lub liczba treningów. Dostępne w Charts i jako blok Running goals w Custom. Cele uwzględniają wszystkie biegi w aktualnym tygodniu lub miesiącu.
 - Planowane biegi w istniejącym kalendarzu, również bez pobranych aktywności: dodawanie, zmiana dat i parametrów, usuwanie, notatki i odczuwany wysiłek 1–10.

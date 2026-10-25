@@ -5,6 +5,7 @@ import type { PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } fro
 import { validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
 import { matchesSport } from '#shared/utils/sports';
 import { acknowledged } from '../firebase/firestore-writes';
+import { localDay } from '~/utils/training/metrics';
 
 type Sdk = typeof import('firebase/firestore');
 export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref<string | null>; generation(): number }) {
@@ -112,5 +113,22 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       rows.forEach(row => tx.set(reference('plannedWorkouts', row.id), row));
     })));
   }
-  return { workouts, goals, plans, loaded, error, busy, start, stop, saveGoal, deleteGoal, saveWorkout, publishPlan };
+  async function copyWorkouts(operationId: string, proposals: ProposedWorkout[]) {
+    if (!validId(operationId) || operationId.length > 80 || !proposals.length || proposals.length > 100) throw new Error('Select between 1 and 100 workouts to copy.');
+    const rows: PlannedWorkout[] = proposals.map((value, index) => ({ ...validateProposedWorkout(value), id: `${operationId}-${index}`, planId: null, activityId: null, skipped: false, notes: '', effort: null }));
+    const sdk = deps.sdk();
+    await write(async check => acknowledged(sdk.runTransaction(deps.db(), async tx => {
+      check();
+      const snapshots = await Promise.all(rows.map(row => tx.get(reference('plannedWorkouts', row.id))));
+      const existing = snapshots.filter(snapshot => snapshot.exists()).length;
+      if (existing) {
+        if (existing === rows.length && snapshots.every((snapshot, index) => JSON.stringify(validateWorkout(snapshot.data())) === JSON.stringify(rows[index]))) return;
+        throw new Error('This copy has already been saved or changed. Review the calendar before starting a new copy.');
+      }
+      check();
+      if (rows.some(row => row.date < localDay(new Date()))) throw new Error('Choose today or a future date.');
+      rows.forEach(row => tx.set(reference('plannedWorkouts', row.id), row));
+    })));
+  }
+  return { workouts, goals, plans, loaded, error, busy, start, stop, saveGoal, deleteGoal, saveWorkout, publishPlan, copyWorkouts };
 }
