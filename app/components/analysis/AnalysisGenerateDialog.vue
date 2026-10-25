@@ -137,8 +137,8 @@ import { Icon } from '@iconify/vue';
 import { getLocalTimeZone, today } from '@internationalized/date';
 import DatePicker from '../shared/DatePicker.vue';
 import TrainingProfileFields from '../training/TrainingProfileFields.vue';
-import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '~/utils/types/types';
-import type { AnalysisForm } from '~/utils/types/analysis-form';
+import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '#shared/types/domain';
+import type { AnalysisForm } from '~/types/analysis';
 
 const props = defineProps<{
     form: AnalysisForm;

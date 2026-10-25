@@ -4,7 +4,7 @@ import type { TrainingProfile } from '#shared/utils/training-profile';
 import { TRIATHLON_PRESETS } from '#shared/utils/training-profile';
 import { sportDefinition, sportOptions } from '#shared/utils/sports';
 import { DISTANCE_PRESETS } from '#shared/types/domain';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

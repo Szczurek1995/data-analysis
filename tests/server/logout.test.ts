@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../../server/utils/strava-token", () => ({ ensureValidStravaToken: mocks.token }));
 vi.mock("../../server/utils/logger", () => ({ createLogger: () => ({ warn: vi.fn() }) }));
-vi.mock("../../app/utils/stores/app", () => ({ useAppStore: () => mocks.store }));
+vi.mock("../../app/stores/app", () => ({ useAppStore: () => mocks.store }));
 
 beforeEach(() => {
   vi.resetAllMocks();

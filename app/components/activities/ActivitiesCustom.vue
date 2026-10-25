@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Button } from '@/components/ui/button';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import DashboardGrid from '../dashboard/DashboardGrid.vue';
 import DashboardEditor from '../dashboard/DashboardEditor.vue';
 const props = defineProps<{ active: boolean }>();

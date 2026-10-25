@@ -83,10 +83,10 @@ import {
 import { Input } from '@/components/ui/input'
 import FormField from '~/components/shared/FormField.vue'
 import { Spinner } from '@/components/ui/spinner'
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
-import { activityEntryPath } from '~/utils/interface-preferences';
+import { activityEntryPath } from '~/utils/preferences/interface-preferences';
 import ResponsivePageActions from '~/components/shared/ResponsivePageActions.vue';
 
 const appStore = useAppStore()

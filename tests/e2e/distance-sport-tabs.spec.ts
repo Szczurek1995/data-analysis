@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { createDashboardBlock } from '../../app/utils/custom-dashboard';
+import { createDashboardBlock } from '../../app/utils/dashboard/custom-dashboard';
 
 for (const [view, width] of [['charts', 1400], ['custom', 390]] as const) {
   test('switches distance sports in one chart in ' + view + ' at ' + width + 'px', async ({ page, account }) => {

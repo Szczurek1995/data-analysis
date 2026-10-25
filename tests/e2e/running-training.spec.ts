@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { localDay } from '../../app/utils/running';
+import { localDay } from '../../app/utils/training/running';
 import type { Locator, Page } from '@playwright/test';
 
 async function selectTrainingDate(page: Page, container: Locator, day: string) {

@@ -3,7 +3,7 @@ import { sportDefinition } from '#shared/utils/sports';
 import { computed, useId } from 'vue';
 import { Doughnut } from 'vue-chartjs';
 import { Chart as ChartJS, ArcElement, Tooltip, type ChartOptions } from 'chart.js';
-import type { ActivityChartData } from '~/utils/activity-charts';
+import type { ActivityChartData } from '~/utils/activities/activity-charts';
 import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';
 ChartJS.register(ArcElement, Tooltip);
 const props = withDefaults(defineProps<{ types: ActivityChartData['types']; active: boolean; reducedMotion: boolean; title?: string }>(), { title: 'Activity types' });

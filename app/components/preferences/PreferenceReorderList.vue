@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import CheckboxField from '../shared/CheckboxField.vue';
-import { moveItem } from '~/utils/interface-preferences';
+import { moveItem } from '~/utils/preferences/interface-preferences';
 
 const props = defineProps<{ modelValue: string[]; labels: Record<string, string>; hidden?: string[]; label: string; disabled?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]]; toggle: [id: string] }>();

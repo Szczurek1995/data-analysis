@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { currentRange, localDay, shiftDay } from '../../app/utils/running';
+import { currentRange, localDay, shiftDay } from '../../app/utils/training/running';
 
 const planned = (id: string, date: string, activityId: number | null = null) => ({ id, date, kind: id, description: 'Keep description', distance: 5000, seconds: 1800, planId: null, activityId, skipped: false, notes: 'Keep notes', effort: 4 });
 

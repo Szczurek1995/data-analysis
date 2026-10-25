@@ -1,15 +1,15 @@
 import type { Auth } from "firebase/auth";
 import type { Firestore, Unsubscribe } from "firebase/firestore";
-import type { ActivityModel, AnalysisEntry } from "~/utils/types/types";
-import { plainData, legacyAnalysisId, readLegacyData } from "~/utils/firestore-data";
-import { useAppStore } from "~/utils/stores/app";
+import type { ActivityModel, AnalysisEntry, TrainingPreferences } from "#shared/types/domain";
+import { plainData } from "~/utils/serialization";
+import { legacyAnalysisId, readLegacyData } from "~/services/firebase/legacy-migration";
+import { useAppStore } from "~/stores/app";
 
-import { createPendingAnalysis } from "~/utils/pending-analysis";
-import { applyPreferencePatch, normalizeInterfacePreferences, type InterfacePreferences, type PreferencePatch } from '~/utils/interface-preferences';
-import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
+import { createPendingAnalysis } from "~/utils/analysis/pending-analysis";
+import { applyPreferencePatch, normalizeInterfacePreferences, type InterfacePreferences, type PreferencePatch } from '~/utils/preferences/interface-preferences';
+import { createInterfacePreferencesController } from '~/utils/preferences/interface-preferences-controller';
 
 import { ref } from 'vue';
-import type { TrainingPreferences } from '#shared/types/domain';
 import { createAuthQueue, connectFirebaseSession } from './firebase-session';
 import { acknowledged, createFirestoreWrites } from './firestore-writes';
 import { createAnalysisHistory } from './analysis-history';

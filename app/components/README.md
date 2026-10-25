@@ -15,4 +15,4 @@ Group components by the feature that owns their behavior:
 
 Keep components in their owning feature even when another module uses them. Move a component to `shared/` when its behavior is independent of a feature. Reuse existing controls instead of adding parallel implementations.
 
-Nuxt discovers feature and shared components by filename (`pathPrefix: false`), so filenames must be unique outside `ui/`. UI primitives retain the `Ui` prefix. Prefer explicit imports for dependencies between components; barrel files in `ui/` are imported explicitly and excluded from discovery. Update imports, lazy imports and test paths when moving files.
+Nuxt discovers `.vue` components by filename (`pathPrefix: false`), so filenames must be unique outside `ui/`. UI primitives retain the `Ui` prefix. TypeScript helpers such as `dashboard/context.ts` are excluded from component discovery. Prefer explicit imports for dependencies between components; barrel files in `ui/` are imported explicitly. Update imports, lazy imports and test paths when moving files.

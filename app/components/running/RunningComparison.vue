@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import type { ActivityModel } from '#shared/types/domain';
-import { comparisonPreset, difference, localDay, runningSummary, runsInRange, validRange } from '~/utils/running';
-import { formatSportDistance, formatDuration } from '~/utils/ui';
+import { comparisonPreset, difference, localDay, runningSummary, runsInRange, validRange } from '~/utils/training/running';
+import { formatSportDistance, formatDuration } from '~/utils/formatting';
 import { Button } from '@/components/ui/button';
 import ActivityDateRangePicker from '../activities/ActivityDateRangePicker.vue';
 import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';

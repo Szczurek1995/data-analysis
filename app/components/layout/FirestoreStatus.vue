@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "~/utils/stores/app";
+import { useAppStore } from "~/stores/app";
 import { Button } from '@/components/ui/button';
 defineProps<{ compact?: boolean }>();
 const appStore = useAppStore();

@@ -3,7 +3,7 @@ import { computed, nextTick, onScopeDispose, ref, useId, watch } from 'vue';
 import { Icon } from '@iconify/vue';
 import { Button } from '@/components/ui/button';
 import { activityViewPaths, type ActivityView } from '#shared/utils/activity-views';
-import { moveItem } from '~/utils/interface-preferences';
+import { moveItem } from '~/utils/preferences/interface-preferences';
 
 const props = defineProps<{ activeView: ActivityView }>();
 const prefs = useInterfacePreferences();

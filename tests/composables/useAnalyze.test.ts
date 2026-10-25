@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAnalyze } from "../../app/composables/useAnalyze";
-import type { ActivityModel } from "../../app/utils/types/types";
+import type { ActivityModel } from "#shared/types/domain";
 
 const fetch = vi.fn();
 const activity = {

@@ -149,19 +149,19 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useNow } from '@vueuse/core';
-import { activityType, filterActivitiesByPeriod } from '~/utils/activity-charts';
+import { activityType, filterActivitiesByPeriod } from '~/utils/activities/activity-charts';
 import PreferenceResetButton from '../preferences/PreferenceResetButton.vue';
-import { weeklyActivityProgress } from '~/utils/activity-progress';
+import { weeklyActivityProgress } from '~/utils/activities/activity-progress';
 import { storeToRefs } from 'pinia';
-import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr, type ActivityModel } from '../../utils/types/types';
-import { calculatePace, formatActivityDate, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric } from '../../utils/ui/index';
-import { groupActivitiesByWeek, UNDATED_WEEK, toLocalDate } from '~/utils/activity-dates';
+import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr, type ActivityModel } from '#shared/types/domain';
+import { calculatePace, formatActivityDate, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric } from '../../utils/formatting';
+import { groupActivitiesByWeek, UNDATED_WEEK, toLocalDate } from '~/utils/activities/activity-dates';
 import ListPagination from '~/components/shared/ListPagination.vue';
 import StickyTableScroll from '~/components/shared/StickyTableScroll.vue';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import { usePagination } from '~/composables/usePagination';
-import type { TablePreferences } from '~/utils/interface-preferences';
-import { preferredTableColumns } from '~/utils/interface-preferences';
+import type { TablePreferences } from '~/utils/preferences/interface-preferences';
+import { preferredTableColumns } from '~/utils/preferences/interface-preferences';
 import {
     Select,
     SelectContent,

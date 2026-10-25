@@ -63,8 +63,8 @@ import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } f
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import StickyTableScroll from '~/components/shared/StickyTableScroll.vue';
-import type { ActivityModel } from '~/utils/types/types';
-import { calculatePace, formatActivityDate, formatActivityTime, formatDistance } from '~/utils/ui';
+import type { ActivityModel } from '#shared/types/domain';
+import { calculatePace, formatActivityDate, formatActivityTime, formatDistance } from '~/utils/formatting';
 
 const props = defineProps<{ activities: ActivityModel[]; excludedIds: number[] }>();
 const open = defineModel<boolean>('open', { required: true });

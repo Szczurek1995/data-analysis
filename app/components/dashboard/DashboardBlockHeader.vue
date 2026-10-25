@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject } from 'vue';
-import { dashboardBlockKey } from '~/composables/dashboard-controls';
+import { dashboardBlockKey } from '~/components/dashboard/context';
 import DashboardBlockControls from './DashboardBlockControls.vue';
 
 defineProps<{ title: string; headingId?: string; descriptionId?: string }>();

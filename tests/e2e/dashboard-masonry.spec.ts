@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { createDashboardBlock } from '../../app/utils/custom-dashboard';
+import { createDashboardBlock } from '../../app/utils/dashboard/custom-dashboard';
 import type { Locator } from '@playwright/test';
 
 async function boxes(grid: Locator) {

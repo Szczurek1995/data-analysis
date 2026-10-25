@@ -7,7 +7,7 @@
 
 <script lang="ts" setup>
 import { Toast } from '@/components/ui/toast';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 const appStore = useAppStore();
 const data = useFirestoreData();
 onMounted(() => {

@@ -7,7 +7,7 @@ import CheckboxField from '../shared/CheckboxField.vue';
 import DeleteButton from '../shared/DeleteButton.vue';
 import { Loader2 } from 'lucide-vue-next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { chartDashboardBlocks, suggestSavedViewName, type SavedActivityView } from '~/utils/interface-preferences';
+import { chartDashboardBlocks, suggestSavedViewName, type SavedActivityView } from '~/utils/preferences/interface-preferences';
 const props = defineProps<{ quickTarget?: string; active?: boolean }>();
 const emit = defineEmits<{ applied: [] }>();
 const prefs = useInterfacePreferences();

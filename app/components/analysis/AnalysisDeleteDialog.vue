@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { plainData } from '~/utils/firestore-data';
+import { plainData } from '~/utils/serialization';
 import TrainingStatus from '../training/TrainingStatus.vue';
 import CheckboxField from '../shared/CheckboxField.vue';
 import DeleteButton from '../shared/DeleteButton.vue';

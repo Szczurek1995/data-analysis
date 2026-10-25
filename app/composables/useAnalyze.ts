@@ -7,9 +7,9 @@ import type {
   Weekday,
   TrainingGoal,
   ActivitySelection,
-} from "../utils/types/types";
-import { currentRange, localDay, shiftDay } from '~/utils/running';
-import { toLocalDate } from '~/utils/activity-dates';
+} from "#shared/types/domain";
+import { currentRange, localDay, shiftDay } from '~/utils/training/running';
+import { toLocalDate } from '~/utils/activities/activity-dates';
 
 export function useAnalyze() {
   const analyze = async (

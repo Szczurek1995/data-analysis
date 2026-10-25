@@ -108,10 +108,15 @@ Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rul
 ## Struktura repozytorium
 
 - `app/` — komponenty, widoki i composables.
-- `app/utils/` — funkcje pomocnicze, typy i stan Pinia.
+- `app/components/` — komponenty pogrupowane według modułów; wspólne elementy w `shared/`, podstawowe kontrolki w `ui/`.
+- `app/utils/` — logika domenowa w `activities/`, `analysis/`, `dashboard/`, `preferences/` i `training/`; obsługa sesji w `auth/`, sanitizacja w `security/`, wspólne formatowanie i serializacja w osobnych plikach.
+- `app/stores/` — stan Pinia.
+- `app/types/` — typy interfejsu, np. formularza analizy.
+- `app/services/` — dostęp do danych, historia analiz i synchronizacja; import dawnej historii w `firebase/legacy-migration.ts`.
+- `shared/` — typy i logika używane przez frontend i backend; wspólne typy domenowe importuj bezpośrednio z `#shared/types/domain`.
 - `server/api/` — endpointy Strava, Firebase i Gemini.
 - `server/utils/` — uwierzytelnianie, stronicowanie i limit analiz.
-- `tests/` — testy jednostkowe i integracyjne.
+- `tests/` — testy według warstw: `components/`, `composables/`, `services/`, `utils/`, `server/`, `firebase/` i `e2e/`; większe grupy są podzielone domenowo.
 - `public/` — zasoby publiczne.
 - `FIREBASE.md` — konfiguracja chmury, emulatorów i model danych.
 

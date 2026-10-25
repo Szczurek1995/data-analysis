@@ -2,8 +2,8 @@
 import { computed, useId } from 'vue';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { ActivityFilters } from '~/utils/activity-filters';
-import type { ActivityTypeWithCount } from '~/utils/types/types';
+import type { ActivityFilters } from '~/utils/activities/activity-filters';
+import type { ActivityTypeWithCount } from '#shared/types/domain';
 
 import { sportDefinition, sportId } from '#shared/utils/sports';
 const props = defineProps<{ modelValue: ActivityFilters; types: ActivityTypeWithCount[]; disabled?: boolean }>();

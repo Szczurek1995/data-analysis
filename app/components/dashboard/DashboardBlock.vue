@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, provide, ref, watch } from 'vue';
-import type { DashboardDataset } from '~/utils/dashboard-data';
+import type { DashboardDataset } from '~/utils/dashboard/dashboard-data';
 import { useMediaQuery } from '@vueuse/core';
-import type { ActivityModel } from '~/utils/types/types';
-import { buildActivityChartData } from '~/utils/activity-charts';
-import { BLOCK_LABELS, filterDashboardActivities, summaryBlockWidth, type DashboardBlock, type DashboardFilters } from '~/utils/custom-dashboard';
-import { formatDuration, formatSportDistance } from '~/utils/ui';
+import type { ActivityModel } from '#shared/types/domain';
+import { buildActivityChartData } from '~/utils/activities/activity-charts';
+import { BLOCK_LABELS, filterDashboardActivities, summaryBlockWidth, type DashboardBlock, type DashboardFilters } from '~/utils/dashboard/custom-dashboard';
+import { formatDuration, formatSportDistance } from '~/utils/formatting';
 import ActivityMetricChart from '../charts/ActivityMetricChart.vue';
 import ActivityTypesChart from '../charts/ActivityTypesChart.vue';
 import ChartSummaries from '../charts/ChartSummaries.vue';
@@ -15,7 +15,7 @@ import RunningGoals from '../running/RunningGoals.vue';
 import RunningComparison from '../running/RunningComparison.vue';
 import RunningTrends from '../running/RunningTrends.vue';
 import DashboardBlockHeader from './DashboardBlockHeader.vue';
-import { dashboardBlockKey } from '~/composables/dashboard-controls';
+import { dashboardBlockKey } from '~/components/dashboard/context';
 import { sportDefinition, matchesSport } from '#shared/utils/sports';
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from 'reka-ui';
 const ActivityCalendarPanel = defineAsyncComponent(() => import('../activities/calendar/ActivityCalendarPanel.vue'));

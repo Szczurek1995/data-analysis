@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { nextTick, provide, ref, watch } from 'vue';
 import { useIntervalFn } from '@vueuse/core';
-import { createDashboardDatasets, dashboardFilterKey } from '~/utils/dashboard-data';
+import { createDashboardDatasets, dashboardFilterKey } from '~/utils/dashboard/dashboard-data';
 import DashboardBlock from './DashboardBlock.vue';
-import { cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type DashboardBlock as Block, type DashboardFilters } from '~/utils/custom-dashboard';
-import type { ActivityModel } from '~/utils/types/types';
+import { cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type DashboardBlock as Block, type DashboardFilters } from '~/utils/dashboard/custom-dashboard';
+import type { ActivityModel } from '#shared/types/domain';
 import { useTileReordering } from '~/composables/useTileReordering';
-import { dashboardControlsKey } from '~/composables/dashboard-controls';
+import { dashboardControlsKey } from '~/components/dashboard/context';
 import { useDashboardMasonry } from '~/composables/useDashboardMasonry';
 const props = defineProps<{ blocks: Block[]; filters: DashboardFilters; activities: ActivityModel[]; active: boolean; dark: boolean }>();
 const emit = defineEmits<{ 'update:blocks': [blocks: Block[]] }>();

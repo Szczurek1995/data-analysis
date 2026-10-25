@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { defaultChartLayout, chartDashboardBlocks } from '~/utils/interface-preferences';
+import { defaultChartLayout, chartDashboardBlocks } from '~/utils/preferences/interface-preferences';
 import { Input } from '@/components/ui/input';
 import FormField from '../shared/FormField.vue';
 import CheckboxField from '../shared/CheckboxField.vue';
@@ -8,11 +8,11 @@ import DeleteButton from '../shared/DeleteButton.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ColumnsHrLabels, type ColumnsHr } from '~/utils/types/types';
-import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/custom-dashboard';
+import { ColumnsHrLabels, type ColumnsHr } from '#shared/types/domain';
+import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/dashboard/custom-dashboard';
 import PreferenceReorderList from '../preferences/PreferenceReorderList.vue';
 import { sportOptions } from '#shared/utils/sports';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 const store = useAppStore();
 const sports = computed(() => sportOptions(store.activities));
 const open = defineModel<boolean>('open', { required: true });

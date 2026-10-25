@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { RotateCcw } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
-import { hasCustomPreferences, preferenceResetPatch, type PreferenceResetScope } from '~/utils/interface-preferences';
+import { hasCustomPreferences, preferenceResetPatch, type PreferenceResetScope } from '~/utils/preferences/interface-preferences';
 const props = defineProps<{ scope: PreferenceResetScope }>();
 const emit = defineEmits<{ reset: [] }>();
 const prefs = useInterfacePreferences();

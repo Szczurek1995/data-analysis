@@ -2,7 +2,7 @@ import { requireStravaUser } from "../../utils/strava-user";
 import { collectActivityPages } from "../../utils/strava-pagination";
 import { firebaseAdmin } from "../../utils/firebase";
 import { $fetch as fetchExternal } from "ofetch";
-import type { ActivityModel } from "~/utils/types/types";
+import type { ActivityModel } from "#shared/types/domain";
 
 export default defineEventHandler(async (event) => {
   // Automatically refreshes token if expired

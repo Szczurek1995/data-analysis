@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { collectActivityPages } from "../../server/utils/strava-pagination";
-import type { ActivityModel } from "../../app/utils/types/types";
+import type { ActivityModel } from "#shared/types/domain";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), get: vi.fn(), query: {}, user: vi.fn() }));
 vi.mock("ofetch", () => ({ $fetch: mocks.fetch }));

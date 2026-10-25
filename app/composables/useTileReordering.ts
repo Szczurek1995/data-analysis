@@ -1,5 +1,5 @@
 import { nextTick, onScopeDispose, ref, watch, type Ref } from 'vue';
-import { moveItem } from '~/utils/interface-preferences';
+import { moveItem } from '~/utils/preferences/interface-preferences';
 
 export function useTileReordering(options: {
   ids: () => string[]; canEdit: Ref<boolean>; saveOrder: (order: string[]) => void;

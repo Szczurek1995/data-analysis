@@ -18,9 +18,9 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { AnalysisEntry } from '~/utils/types/types';
-import { analysisParameters } from '~/utils/analysis-presentation';
-import { prepareAnalysisHtml } from '~/utils/analysis-html';
+import type { AnalysisEntry } from '#shared/types/domain';
+import { analysisParameters } from '~/utils/analysis/analysis-presentation';
+import { prepareAnalysisHtml } from '~/utils/analysis/analysis-html';
 import PlanReview from '../training/PlanReview.vue';
 const props = defineProps<{ entry: AnalysisEntry }>();
 const parameters = computed(() => analysisParameters(props.entry));

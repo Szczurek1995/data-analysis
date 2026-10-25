@@ -1,5 +1,5 @@
-import { useAppStore } from "~/utils/stores/app";
-import { refreshSession, forwardSessionCookies } from "~/utils/refresh-session";
+import { useAppStore } from "~/stores/app";
+import { refreshSession, forwardSessionCookies } from "~/utils/auth/refresh-session";
 
 import { activityReturnTo } from '#shared/utils/activity-views';
 

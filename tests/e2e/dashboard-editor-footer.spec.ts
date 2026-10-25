@@ -1,5 +1,5 @@
 import { test, expect, activity } from './fixtures';
-import { createDashboardBlock } from '../../app/utils/custom-dashboard';
+import { createDashboardBlock } from '../../app/utils/dashboard/custom-dashboard';
 
 for (const [scope, width, height] of [['charts', 1445, 1252], ['custom', 390, 844]] as const) {
   test(`keeps one Add block toolbar above the actions while scrolling ${scope} at ${width}px`, async ({ page, account }) => {

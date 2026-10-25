@@ -1,5 +1,5 @@
-import type { ActivityModel, ApiError } from "../utils/types/types";
-import { useAppStore } from "../utils/stores/app";
+import type { ActivityModel, ApiError } from "#shared/types/domain";
+import { useAppStore } from "../stores/app";
 
 export function useStrava() {
   const store = useAppStore();

@@ -91,21 +91,21 @@ import CheckboxField from '~/components/shared/CheckboxField.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
-import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from "../utils/types/types";
+import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from "#shared/types/domain";
 
-import { DISTANCE_PRESETS } from "../utils/types/types";
+import { DISTANCE_PRESETS } from "#shared/types/domain";
 import AnalysisContent from '~/components/analysis/AnalysisContent.vue';
 import AnalysisGenerateDialog from '~/components/analysis/AnalysisGenerateDialog.vue';
 import AnalysisDeleteDialog from '~/components/analysis/AnalysisDeleteDialog.vue';
 import DeleteButton from '~/components/shared/DeleteButton.vue';
 import ActivityListEditorDialog from '~/components/activities/ActivityListEditorDialog.vue';
-import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis-presentation';
-import { useAppStore } from '~/utils/stores/app';
+import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis/analysis-presentation';
+import { useAppStore } from '~/stores/app';
 import { useToast } from '~/composables/useToast';
 import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
-import type { AnalysisForm } from '~/utils/types/analysis-form';
-import { plainData } from "~/utils/firestore-data";
-import { toLocalBoundary, toLocalDate } from '~/utils/activity-dates';
+import type { AnalysisForm } from '~/types/analysis';
+import { plainData } from "~/utils/serialization";
+import { toLocalBoundary, toLocalDate } from '~/utils/activities/activity-dates';
 import { sportDefinition } from '#shared/utils/sports';
 import { legacyTrainingProfile, validateTrainingProfile } from '#shared/utils/training-profile';
 

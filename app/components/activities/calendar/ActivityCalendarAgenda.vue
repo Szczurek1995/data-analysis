@@ -3,9 +3,9 @@ import { computed, useId } from 'vue';
 import { getLocalTimeZone, isSameDay, isSameMonth, type DateValue } from '@internationalized/date';
 import type { ActivityModel } from '#shared/types/domain';
 import type { PlannedWorkout } from '#shared/types/training';
-import { runningSummary, runsInRange, workoutStatus } from '~/utils/running';
-import { formatSportDistance, formatDuration } from '~/utils/ui';
-import { toLocalDate } from '~/utils/activity-dates';
+import { runningSummary, runsInRange, workoutStatus } from '~/utils/training/running';
+import { formatSportDistance, formatDuration } from '~/utils/formatting';
+import { toLocalDate } from '~/utils/activities/activity-dates';
 
 import { sportDefinition } from '#shared/utils/sports';
 const props = defineProps<{

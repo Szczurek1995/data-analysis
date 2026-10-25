@@ -7,7 +7,7 @@ import TrainingStatus from './TrainingStatus.vue';
 import WorkoutFields from './WorkoutFields.vue';
 import CheckboxField from '../shared/CheckboxField.vue';
 import DeleteButton from '../shared/DeleteButton.vue';
-import { localDay } from '~/utils/running';
+import { localDay } from '~/utils/training/running';
 const props = defineProps<{ proposals: ProposedWorkout[]; sourceId: string }>();
 const data = useFirestoreData(), training = data.training;
 const draft = ref<ProposedWorkout[]>([]), replaceIds = ref<string[]>([]), error = ref('');

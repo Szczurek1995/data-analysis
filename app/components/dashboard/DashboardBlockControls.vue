@@ -2,8 +2,8 @@
 import { computed, inject } from 'vue';
 import { GripVertical, Maximize2, Minimize2, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
-import { dashboardControlsKey } from '~/composables/dashboard-controls';
-import { SUMMARY_WIDTH_LABELS } from '~/utils/custom-dashboard';
+import { dashboardControlsKey } from '~/components/dashboard/context';
+import { SUMMARY_WIDTH_LABELS } from '~/utils/dashboard/custom-dashboard';
 const props = withDefaults(defineProps<{ blockId: string; title: string; width: 1 | 2; summaryWidth?: 1 | 2 | 3; compact?: boolean }>(), { compact: undefined, summaryWidth: undefined });
 const controls = inject(dashboardControlsKey, undefined);
 const action = computed(() => props.summaryWidth ? `Set ${props.title} width to ${SUMMARY_WIDTH_LABELS[(props.summaryWidth % 3 + 1) as 1 | 2 | 3]}` : `${props.width === 2 ? 'Reduce' : 'Expand'} ${props.title} to ${props.width === 2 ? 'one column' : 'two columns'}`);

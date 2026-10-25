@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readLegacyData } from "../../app/utils/firestore-data";
+import { readLegacyData } from "~/services/firebase/legacy-migration";
 
 const source = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 
@@ -8,7 +8,7 @@ describe("Application language", () => {
   it("uses English for page metadata, date formatting and the calendar", () => {
     expect(source("nuxt.config.ts")).toContain('lang: "en"');
     expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
-    expect(source("app/utils/analysis-presentation.ts")).toContain("toLocaleString('en-GB',");
+    expect(source("app/utils/analysis/analysis-presentation.ts")).toContain("toLocaleString('en-GB',");
     expect(source("app/components/activities/ActivitiesTable.vue")).toContain("formatActivityDate(act.start_date)");
     const calendar = source("app/components/activities/calendar/ActivityCalendarPanel.vue");
     expect(calendar).toContain("new Intl.DateTimeFormat('en-GB', { weekday:");
@@ -23,7 +23,7 @@ describe("Application language", () => {
   it("keeps Gemini output Polish and marks its rendered content with the correct language", () => {
     expect(source("server/api/analyze.post.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
     expect(source("app/components/analysis/AnalysisContent.vue")).toContain('lang="pl"');
-    expect(source("app/utils/analysis-html.ts")).toContain("sanitizeHtml(html)");
+    expect(source("app/utils/analysis/analysis-html.ts")).toContain("sanitizeHtml(html)");
   });
   it("uses English messages when rejecting corrupt legacy records", () => {
     expect(() => readLegacyData({ getItem: () => "{}" })).toThrow("Invalid local history format.");

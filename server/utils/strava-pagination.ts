@@ -1,4 +1,4 @@
-import type { ActivityModel } from "~/utils/types/types";
+import type { ActivityModel } from "#shared/types/domain";
 
 /** Collect the complete result before the caller can advance its sync cursor. */
 export async function collectActivityPages(

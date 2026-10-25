@@ -96,10 +96,15 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 ## Repository structure
 
 - `app/` — components, pages, and composables.
-- `app/utils/` — helpers, types, and Pinia state.
+- `app/components/` — components grouped by feature; shared application controls in `shared/`, base UI primitives in `ui/`.
+- `app/utils/` — domain logic in `activities/`, `analysis/`, `dashboard/`, `preferences/` and `training/`; session helpers in `auth/`, sanitization in `security/`, shared formatting and serialization in dedicated files.
+- `app/stores/` — Pinia state.
+- `app/types/` — frontend types, such as the analysis form.
+- `app/services/` — data access, analysis history and synchronization; legacy history imports in `firebase/legacy-migration.ts`.
+- `shared/` — types and logic used by both frontend and backend; import domain types directly from `#shared/types/domain`.
 - `server/api/` — Strava, Firebase, and Gemini endpoints.
 - `server/utils/` — authentication, pagination, and analysis quota.
-- `tests/` — unit and integration tests.
+- `tests/` — tests grouped by layer: `components/`, `composables/`, `services/`, `utils/`, `server/`, `firebase/` and `e2e/`; larger groups are organized by domain.
 - `public/` — public assets.
 - `FIREBASE.md` — cloud and emulator setup, and the data model.
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import type { PlannedWorkout } from '#shared/types/training';
-import { localDay, matchingRuns } from '~/utils/running';
+import { localDay, matchingRuns } from '~/utils/training/running';
 import { Button } from '@/components/ui/button';
 const training = useFirestoreData().training, store = useAppStore();
 const open = ref(false), selected = ref<PlannedWorkout | null>(null);

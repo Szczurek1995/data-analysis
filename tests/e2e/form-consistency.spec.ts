@@ -1,6 +1,6 @@
 import { test, expect, activity } from './fixtures';
 import type { Locator } from '@playwright/test';
-import { localDay } from '../../app/utils/running';
+import { localDay } from '../../app/utils/training/running';
 
 async function appearance(control: Locator) {
   return control.evaluate(element => {

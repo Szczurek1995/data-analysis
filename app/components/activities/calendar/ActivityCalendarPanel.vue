@@ -10,18 +10,18 @@ import {
 import { Activity, Bike, CircleDot, Check, ChevronLeft, ChevronRight, Dumbbell, Footprints, GripVertical, Plus, Waves } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import type { ActivityModel } from '~/utils/types/types';
-import { groupActivitiesByLocalDay } from '~/utils/activity-dates';
-import { calculatePace, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/ui';
+import type { ActivityModel } from '#shared/types/domain';
+import { groupActivitiesByLocalDay } from '~/utils/activities/activity-dates';
+import { calculatePace, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/formatting';
 import type { PlannedWorkout } from '#shared/types/training';
-import { localDay, matchingRuns, workoutStatus } from '~/utils/running';
-import { useAppStore } from '~/utils/stores/app';
+import { localDay, matchingRuns, workoutStatus } from '~/utils/training/running';
+import { useAppStore } from '~/stores/app';
 import TrainingStatus from '../../training/TrainingStatus.vue';
 import TrainingWeekSummary from '../../training/TrainingWeekSummary.vue';
 import WorkoutEditor from '../../training/WorkoutEditor.vue';
 import ActivityCalendarAgenda from './ActivityCalendarAgenda.vue';
 import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
-import { activityType, activityTypeColor } from '~/utils/activity-charts';
+import { activityType, activityTypeColor } from '~/utils/activities/activity-charts';
 
 import { sportDefinition, activitySeconds } from '#shared/utils/sports';
 const props = withDefaults(defineProps<{ activities: ActivityModel[]; active?: boolean; controlsTarget?: string; embedded?: boolean; sideDetails?: boolean }>(), { active: true, controlsTarget: undefined });

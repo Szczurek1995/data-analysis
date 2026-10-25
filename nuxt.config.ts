@@ -33,8 +33,8 @@ export default defineNuxtConfig({
   // Module folders organize files without changing component names in templates.
   // UI primitives keep their Ui prefix; barrel files are imported explicitly.
   components: [
-    { path: "~/components/ui", prefix: "Ui", ignore: ["**/index.ts"] },
-    { path: "~/components", pathPrefix: false, ignore: ["ui/**", "**/index.ts"] },
+    { path: "~/components/ui", prefix: "Ui", extensions: ["vue"] },
+    { path: "~/components", pathPrefix: false, extensions: ["vue"], ignore: ["ui/**"] },
   ],
 
   vite: {

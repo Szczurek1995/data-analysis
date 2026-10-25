@@ -1,8 +1,7 @@
-import type { ActivityModel, AnalysisEntry } from "~/utils/types/types";
-import type { AnalysisOperation } from "~/utils/pending-analysis";
-import type { TrainingPreferences } from "#shared/types/domain";
-import { createInterfacePreferencesController } from '~/utils/interface-preferences-controller';
-import type { InterfacePreferences, PreferencePatch } from '~/utils/interface-preferences';
+import type { ActivityModel, AnalysisEntry, TrainingPreferences } from "#shared/types/domain";
+import type { AnalysisOperation } from "~/utils/analysis/pending-analysis";
+import { createInterfacePreferencesController } from '~/utils/preferences/interface-preferences-controller';
+import type { InterfacePreferences, PreferencePatch } from '~/utils/preferences/interface-preferences';
 import type { AnalysisDeletionOptions, PlannedWorkout, ProposedWorkout, RunningGoal, TrainingPlan } from '#shared/types/training';
 
 // SSR exposes only empty view state. The Web SDK and authentication run in the browser.

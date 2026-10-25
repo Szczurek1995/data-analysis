@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { useAppStore } from '~/utils/stores/app';
+import { useAppStore } from '~/stores/app';
 import ActivityCalendarPanel from './ActivityCalendarPanel.vue';
 defineProps<{ active: boolean }>();
 const { activities } = storeToRefs(useAppStore());
