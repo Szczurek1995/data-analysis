@@ -3,15 +3,15 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="min-w-0">
                 <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">Analysis</h2>
-                <p class="my-0 mt-2 text-sm text-muted-foreground">Review your running progress and generate a proposal for next week. Approve workouts before adding them to the calendar.</p>
+                <p class="my-0 mt-2 text-sm text-muted-foreground">Review your training progress and generate a proposal for next week. Approve workouts before adding them to the calendar.</p>
             </div>
             <AnalysisGenerateDialog
 v-model:open="dialogOpen" :form="form" :loading="loading"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
-                :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
-                :can-generate="data.ready.value && !pendingAnalysis && !!effectiveDistance && !!form.date && canAnalyzeActivities"
+                :activity-selection-error="activitySelectionError || profileError" :criteria-change-open="criteriaChangeOpen"
+                :can-generate="data.ready.value && !pendingAnalysis && !profileError && canAnalyzeActivities"
                 @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
@@ -48,8 +48,9 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
                         <AccordionTrigger class="gap-3 py-4 text-left hover:no-underline" :aria-label="'Analysis from ' + formatAnalysisCreatedAt(element.date)">
                             <span class="min-w-0 flex-1">
                                 <span class="block text-base font-bold tracking-tight sm:text-lg">{{ formatAnalysisCreatedAt(element.date) }}</span>
-                                <span v-if="element.targetDistance || formatAnalysisTargetDate(element.targetDate)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                                    <span v-if="element.targetDistance" class="rounded-md bg-muted px-2 py-1">{{ formatAnalysisDistance(element.targetDistance) }}</span>
+                                <span v-if="element.trainingProfile || element.targetDistance || formatAnalysisTargetDate(element.targetDate)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                                    <span v-if="element.targetDistance && !element.trainingProfile" class="rounded-md bg-muted px-2 py-1">{{ formatAnalysisDistance(element.targetDistance) }}</span>
+                                    <span v-if="element.trainingProfile" class="rounded-md bg-muted px-2 py-1">{{ element.trainingProfile.focus === 'triathlon' ? 'Triathlon' : element.trainingProfile.focus === 'general' ? 'General fitness' : sportDefinition(element.trainingProfile.primarySport ?? 'Unknown').label }}</span>
                                     <span v-if="formatAnalysisTargetDate(element.targetDate)" class="rounded-md bg-muted px-2 py-1">Competition: {{ formatAnalysisTargetDate(element.targetDate) }}</span>
                                 </span>
                             </span>
@@ -104,7 +105,8 @@ import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date'
 import type { AnalysisForm } from '~/utils/types/analysis-form';
 import { plainData } from "~/utils/firestore-data";
 import { toLocalBoundary, toLocalDate } from '~/utils/activity-dates';
-import { isRun } from '~/utils/running';
+import { sportDefinition } from '#shared/utils/sports';
+import { legacyTrainingProfile, validateTrainingProfile } from '#shared/utils/training-profile';
 
 const appStore = useAppStore();
 const data = useFirestoreData();
@@ -116,7 +118,6 @@ const newAnalysis = defineModel<string>('newAnalysis', { default: '' });
 definePageMeta({
     layout: 'default'
 })
-const defaultPlaceholder = today(getLocalTimeZone())
 const loading = data.analysisBusy;
 const analysis = data.analyses;
 const pendingAnalysis = data.pendingAnalysis;
@@ -137,15 +138,16 @@ const draftExcludedActivityIds = ref<number[]>([]);
 const acceptedSelection = ref<ActivitySelection | null>(null);
 
 const form = shallowReactive<AnalysisForm>({
+    trainingProfile: { focus: 'general', primarySport: null, sports: [], event: null },
     days: 3,
     daysAISuggestion: false,
-    distance: "42.2km",
+    distance: "",
     customDistance: "",
-    date: defaultPlaceholder,
+    date: null,
     description: "",
     selectedDays: [],
     longRunDay: null,
-    trainingGoal: "race",
+    trainingGoal: "general_fitness",
     activitySelectionMode: "latest",
     activityLimit: 30,
     activityRangeStart: "",
@@ -158,13 +160,16 @@ watch([data.ready, data.preferences, analysis], () => {
     restoredPreferences = true;
     if (data.preferences.value) {
         const saved = data.preferences.value;
-        Object.assign(form, saved, { date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+        Object.assign(form, saved, { trainingProfile: saved.trainingProfile ?? legacyTrainingProfile(saved.distance === 'custom' ? saved.customDistance : saved.distance), date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+        if (!saved.trainingProfile && saved.trainingGoal && saved.trainingGoal !== 'race') form.trainingProfile!.event = null;
+        if (!saved.trainingGoal && saved.date && form.trainingProfile?.event) form.trainingGoal = 'race';
         restoreActivitySelection(saved.activitySelection);
         return;
     }
 
     const firstAnalysis = analysis.value?.[0];
     if (!firstAnalysis) return;
+    form.trainingProfile = firstAnalysis.trainingProfile ?? legacyTrainingProfile(firstAnalysis.targetDistance);
 
     const {
         days,
@@ -188,10 +193,29 @@ watch([data.ready, data.preferences, analysis], () => {
     if (firstAnalysis.selectedDays) form.selectedDays = firstAnalysis.selectedDays;
     if (firstAnalysis.longRunDay) form.longRunDay = firstAnalysis.longRunDay;
     if (firstAnalysis.trainingGoal) form.trainingGoal = firstAnalysis.trainingGoal;
+    else if (firstAnalysis.targetDate && firstAnalysis.targetDistance) form.trainingGoal = 'race';
+    if (!firstAnalysis.trainingProfile && form.trainingGoal !== 'race') form.trainingProfile!.event = null;
     restoreActivitySelection(firstAnalysis.activitySelection);
 }, { immediate: true });
 
+watch(() => form.trainingGoal, goal => {
+    if (!form.trainingProfile) return;
+    form.trainingProfile = { ...form.trainingProfile, event: goal === 'race' ? form.trainingProfile.event ?? { name: '', distances: {} } : null };
+    if (goal !== 'race') form.date = null;
+});
+watch(() => [form.trainingProfile?.focus, form.trainingProfile?.primarySport], () => {
+    if (form.trainingProfile?.primarySport !== 'Run' && form.trainingProfile?.focus !== 'triathlon') form.longRunDay = null;
+});
+const profileError = computed(() => {
+    try {
+        validateTrainingProfile(form.trainingProfile);
+        if (form.trainingGoal === 'race' && (!form.date || form.date.toString() < today(getLocalTimeZone()).toString())) return 'Choose a future event date.';
+        return '';
+    } catch (cause) { return cause instanceof Error ? cause.message : 'Choose your training profile.'; }
+});
 const effectiveDistance = computed(() => {
+    const profile = form.trainingProfile;
+    if (profile) return profile.event && profile.primarySport && profile.event.distances[profile.primarySport] ? String(profile.event.distances[profile.primarySport]! / 1000) + 'km' : '';
     if (form.distance === 'custom') {
         return form.customDistance || '';
     }
@@ -225,7 +249,7 @@ const activitySelection = computed<ActivitySelection | null>(() => {
 const candidateActivities = computed<ActivityModel[]>(() => {
     const selection = activitySelection.value;
     if (!selection) return [];
-    const activities = appStore.activities.filter(isRun).sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
+    const activities = [...appStore.activities].sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
     if (selection.mode === "latest") return activities.slice(0, selection.limit);
     return activities.filter((activity) => {
         const start = Date.parse(activity.start_date);
@@ -240,7 +264,7 @@ const selectedActivities = computed(() => {
 
 const activitySelectionError = computed(() => {
     if (!activitySelection.value) return form.activitySelectionMode === "latest" ? "Enter a whole number from 1 to 100." : "Choose a valid start and end date on or before today.";
-    if (candidateActivities.value.length === 0) return "No running activities match this selection.";
+    if (candidateActivities.value.length === 0) return "No activities match this selection.";
     if (selectedActivities.value.length === 0) return "Select at least one activity for analysis.";
     if (candidateActivities.value.length > 100) return "Narrow the date range to 100 activities or fewer.";
     return "";
@@ -370,7 +394,7 @@ async function retrySave() {
 }
 
 const runAnalyze = async () => {
-    if (!data.ready.value || pendingAnalysis.value || !canAnalyzeActivities.value || !activitySelection.value) return;
+    if (!data.ready.value || pendingAnalysis.value || profileError.value || !canAnalyzeActivities.value || !activitySelection.value) return;
     const operation = data.beginAnalysis();
     if (!operation) return;
     // Capture the exact request before the first await; form edits cannot change its history.
@@ -386,7 +410,7 @@ const runAnalyze = async () => {
             distance: snapshot.distance, customDistance: snapshot.customDistance,
             date: snapshot.date, description: snapshot.description,
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay,
-            trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
+            trainingProfile: snapshot.trainingProfile, trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
         });
         if (!operation.isCurrent()) return;
         const selectedDays = snapshot.selectedDays.length > 0 ? snapshot.selectedDays : undefined;
@@ -394,7 +418,7 @@ const runAnalyze = async () => {
         const res = await analyze(
             request.activities, request.selection, snapshot.description, snapshot.date,
             snapshot.daysAISuggestion ? undefined : trainingDays,
-            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile,
         );
         if (!operation.isCurrent()) return;
         if (res.error) {
@@ -417,7 +441,7 @@ const runAnalyze = async () => {
             description: snapshot.description, targetDate: snapshot.date ?? undefined,
             days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay || undefined,
-            trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
+            trainingProfile: snapshot.trainingProfile, trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
             ...(res.data?.proposedWorkouts ? { proposedWorkouts: res.data.proposedWorkouts } : {}),
         };
         data.rememberAnalysis(entry);

@@ -1,3 +1,4 @@
+import { activitySeconds, sportDefinition } from '#shared/utils/sports';
 import type { ActivityModel } from "../types/types";
 import { toLocalDate } from "../activity-dates";
 
@@ -14,8 +15,7 @@ export function formatActivityDate(instant: string | null | undefined): string {
 }
 
 export function getActivitySeconds(activity: ActivityMetrics): number | null {
-  return nonNegative(activity.moving_time) && activity.moving_time > 0
-    ? activity.moving_time : nonNegative(activity.elapsed_time) ? activity.elapsed_time : null;
+  return activitySeconds(activity);
 }
 
 export function formatActivityTime(activity: ActivityMetrics): string {
@@ -32,12 +32,14 @@ export function formatDuration(seconds: unknown): string {
 }
 
 export function calculatePace(activity: ActivityMetrics): string {
-  if (activity.type !== "Run" && activity.sport_type !== "Run") return "-";
+  const sport = sportDefinition(activity);
+  if (!sport.motion) return '-';
   const seconds = getActivitySeconds(activity);
   if (!nonNegative(activity.distance) || activity.distance === 0 || seconds === null || seconds === 0) return "-";
-  const totalSeconds = Math.round(seconds / (activity.distance / 1000));
+  if (sport.motion === 'speed') return (activity.distance / seconds * 3.6).toFixed(1) + ' km/h';
+  const totalSeconds = Math.round(seconds / (activity.distance / (sport.unit === 'm' ? 100 : 1000)));
   if (!Number.isFinite(totalSeconds)) return "-";
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}/km`;
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}/${sport.unit === "m" ? "100 m" : "km"}`;
 }
 
 /** Numeric kilometre text; kept for callers that supply their own unit. */
@@ -51,9 +53,9 @@ export function formatDistance(distance: unknown): string {
 }
 
 /** Show deviations only when they are nonzero at the displayed precision. */
-export function formatPlannedDifference(actual: unknown, planned: unknown, metric: 'distance' | 'seconds'): string {
+export function formatPlannedDifference(actual: unknown, planned: unknown, metric: 'distance' | 'seconds', sport = 'Run'): string {
   if (!nonNegative(actual) || !nonNegative(planned)) return '';
-  const format = metric === 'distance' ? formatDistance : formatDuration;
+  const format = metric === 'distance' ? (value: unknown) => formatSportDistance(value, sport) : formatDuration;
   const delta = actual - planned;
   const value = format(Math.abs(delta));
   return value === format(0) ? '' : ` · Δ ${value} ${delta > 0 ? 'above' : 'below'} planned`;
@@ -65,4 +67,8 @@ export function formatMetric(value: unknown): string {
 
 export function formatHeartrate(average: unknown, maximum: unknown): string {
   return `${formatMetric(average)}/${formatMetric(maximum)}`;
+}
+
+export function formatSportDistance(distance: unknown, sport: string): string {
+  return sportDefinition(sport).unit === 'm' ? (nonNegative(distance) ? String(Math.round(distance)) + ' m' : '-') : formatDistance(distance);
 }

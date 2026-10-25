@@ -3,7 +3,7 @@ import { currentRange, localDay, shiftDay } from '../../app/utils/running';
 
 const planned = (id: string, date: string, activityId: number | null = null) => ({ id, date, kind: id, description: 'Keep description', distance: 5000, seconds: 1800, planId: null, activityId, skipped: false, notes: 'Keep notes', effort: 4 });
 
-test('drags a planned run both ways within future dates, preserves other runs and locks completed runs', async ({ page, account }) => {
+test('drags a planned workout both ways within future dates, preserves other runs and locks completed runs', async ({ page, account }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ colorScheme: 'dark' });
   const prefix = shiftDay(currentRange('month').end, 1).slice(0, 8), sourceDay = prefix + '15', destination = prefix + '17', earlier = prefix + '14', completedDay = localDay(new Date());
@@ -38,7 +38,7 @@ test('drags a planned run both ways within future dates, preserves other runs an
   await expect(page.locator(`[data-workout-day="${earlier}"] [data-workout-id="move-run"]`)).toBeVisible();
 });
 
-test('postpones a planned run across a month boundary with the keyboard and restores focus', async ({ page, account }) => {
+test('postpones a planned workout across a month boundary with the keyboard and restores focus', async ({ page, account }) => {
   const lastDay = currentRange('month').end, nextDay = shiftDay(lastDay, 1), root = `users/${account.uid}`;
   await account.db.doc(`${root}/plannedWorkouts/keyboard-run`).set(planned('keyboard-run', lastDay));
   await page.goto('/activities/calendar');

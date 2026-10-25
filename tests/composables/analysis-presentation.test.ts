@@ -4,6 +4,17 @@ import type { AnalysisEntry, CalendarDateValue } from '../../app/utils/types/typ
 beforeEach(() => vi.stubEnv('TZ', 'Europe/Warsaw'));
 afterEach(() => vi.unstubAllEnvs());
 describe('Analysis presentation', () => {
+  it('shows triathlon targets in their discipline units from the saved profile', () => {
+    const parameters = analysisParameters({ date: '2026-10-25', analysis: '', trainingProfile: { focus: 'triathlon', primarySport: null, sports: [], event: { name: 'My race', distances: { Swim: 1500, Ride: 40000, Run: 10000 } } } });
+    expect(parameters).toEqual([
+      { label: 'Preparation', value: 'Triathlon' },
+      { label: 'Planned sports', value: 'Swimming, Cycling, Running' },
+      { label: 'Event', value: 'My race' },
+      { label: 'Swimming target', value: '1500 m' },
+      { label: 'Cycling target', value: '40.00\u00A0km' },
+      { label: 'Running target', value: '10.00\u00A0km' },
+    ]);
+  });
   it('formats creation dates in English using the local browser day', () => {
     expect(formatAnalysisCreatedAt('2026-10-11T22:30:00Z')).toBe('12/10/2026, 00:30');
     expect(formatAnalysisCreatedAt('bad')).toBe('-');

@@ -7,12 +7,12 @@ import {
   CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
   CalendarHeadCell, CalendarCell, CalendarCellTrigger,
 } from 'reka-ui';
-import { Activity, Bike, Check, ChevronLeft, ChevronRight, Dumbbell, Footprints, GripVertical, Plus, Waves } from 'lucide-vue-next';
+import { Activity, Bike, CircleDot, Check, ChevronLeft, ChevronRight, Dumbbell, Footprints, GripVertical, Plus, Waves } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import type { ActivityModel } from '~/utils/types/types';
 import { groupActivitiesByLocalDay } from '~/utils/activity-dates';
-import { calculatePace, formatActivityTime, formatDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/ui';
+import { calculatePace, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric, formatDuration, formatPlannedDifference } from '~/utils/ui';
 import type { PlannedWorkout } from '#shared/types/training';
 import { localDay, matchingRuns, workoutStatus } from '~/utils/running';
 import { useAppStore } from '~/utils/stores/app';
@@ -23,6 +23,7 @@ import ActivityCalendarAgenda from './ActivityCalendarAgenda.vue';
 import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
 import { activityType, activityTypeColor } from '~/utils/activity-charts';
 
+import { sportDefinition, activitySeconds } from '#shared/utils/sports';
 const props = withDefaults(defineProps<{ activities: ActivityModel[]; active?: boolean; controlsTarget?: string; embedded?: boolean; sideDetails?: boolean }>(), { active: true, controlsTarget: undefined });
 const data = useFirestoreData(), training = data.training, appStore = useAppStore();
 const now = useNow({ interval: 60_000 });
@@ -147,17 +148,15 @@ function agendaActivities(date: DateValue) {
 function workoutMetrics(workout: PlannedWorkout) {
   const completed = actual(workout);
   return [
-    completed ? formatDistance(completed.distance) : workout.distance === null ? null : formatDistance(workout.distance),
+    completed ? formatSportDistance(completed.distance, workout.sport ?? 'Run') : workout.distance === null ? null : formatSportDistance(workout.distance, workout.sport ?? 'Run'),
     completed ? formatActivityTime(completed) : workout.seconds === null ? null : formatDuration(workout.seconds),
   ].filter(Boolean).join(' · ');
 }
 function sport(activity: ActivityModel) {
   const type = activityType(activity);
-  const icon = /run|walk|hike/i.test(type) ? Footprints
-    : /ride|cycl/i.test(type) ? Bike
-      : /swim/i.test(type) ? Waves
-        : /weight|workout|strength/i.test(type) ? Dumbbell : Activity;
-  return { type, icon, style: { '--sport-color': activityTypeColor(type) } };
+  const definition = sportDefinition(activity);
+  const icon = definition.icon === 'run' ? Footprints : definition.icon === 'bike' ? Bike : definition.icon === 'swim' ? Waves : definition.icon === 'ball' ? CircleDot : /weight|workout|strength/i.test(type) ? Dumbbell : Activity;
+  return { type: sportDefinition(activity).label, icon, style: { '--sport-color': activityTypeColor(type) } };
 }
 function startTime(activity: ActivityModel): string {
   const date = new Date(activity.start_date);
@@ -165,9 +164,9 @@ function startTime(activity: ActivityModel): string {
 }
 function metrics(activity: ActivityModel) {
   return [
-    { label: 'Distance', value: formatDistance(activity.distance) },
+    { label: 'Distance', value: formatSportDistance(activity.distance, activityType(activity)) },
     { label: 'Time', value: formatActivityTime(activity) },
-    { label: 'Pace', value: calculatePace(activity) },
+    { label: sportDefinition(activity).motion === 'speed' ? 'Speed' : sportDefinition(activity).unit === 'm' ? 'Pace /100 m' : 'Pace', value: calculatePace(activity) },
     { label: 'Heart rate (avg/max)', value: formatHeartrate(activity.average_heartrate, activity.max_heartrate) },
     { label: 'Elevation gain', value: formatMetric(activity.total_elevation_gain) },
   ];
@@ -179,12 +178,12 @@ function metrics(activity: ActivityModel) {
     <div class="col-span-full min-w-0 space-y-3">
       <TrainingWeekSummary v-if="desktop" :activities="appStore.activities" />
       <TrainingStatus />
-      <p v-if="training.workouts.value.length" class="text-xs text-muted-foreground"><span v-if="!desktop">Use the grip to move an unfinished run to today or a future day. Tap a card for details. </span><span v-else>Drag an unfinished run to today or a future day. </span>Alt + Left/Right: move by a day; Alt + Up/Down: move by a week. Past dates and completed runs are locked.</p>
+      <p v-if="training.workouts.value.length" class="text-xs text-muted-foreground"><span v-if="!desktop">Use the grip to move an unfinished workout to today or a future day. Tap a card for details. </span><span v-else>Drag an unfinished workout to today or a future day. </span>Alt + Left/Right: move by a day; Alt + Up/Down: move by a week. Past dates and completed workouts are locked.</p>
       <p class="sr-only" role="status" aria-live="polite">{{ moving.announcement.value }}</p>
       <p v-if="moving.error.value" role="alert" class="text-sm text-destructive">{{ moving.error.value }}</p>
     </div>
     <DefineAddRun v-slot="{ date }">
-      <Button v-if="date.toString() >= localDay(now)" variant="ghost" size="sm" class="max-w-full" :disabled="!canMoveWorkouts" :aria-label="`Add planned run on ${date.toString()}`" title="Add run" @click.stop="addOnDay(date)"><Plus class="size-4" aria-hidden="true" /><span class="min-w-0 truncate">Add run</span></Button>
+      <Button v-if="date.toString() >= localDay(now)" variant="ghost" size="sm" class="max-w-full" :disabled="!canMoveWorkouts" :aria-label="`Add planned workout on ${date.toString()}`" title="Add workout" @click.stop="addOnDay(date)"><Plus class="size-4" aria-hidden="true" /><span class="min-w-0 truncate">Add workout</span></Button>
     </DefineAddRun>
     <DefinePlannedRun v-slot="{ workout, agenda }">
       <div :class="agenda ? 'agenda-workout' : 'contents'">
@@ -212,9 +211,9 @@ function metrics(activity: ActivityModel) {
         <article v-for="workout in selectedWorkouts" :key="workout.id" class="workout-details space-y-2 rounded-xl border border-dashed border-primary p-3" :class="{ 'is-completed': status(workout) === 'Completed' }">
           <h3 class="text-sm font-semibold">{{ workout.kind }} · {{ status(workout) }}</h3>
           <p class="whitespace-pre-wrap break-words text-sm">{{ workout.description }}</p>
-          <p class="text-xs text-muted-foreground">Planned: {{ workout.distance === null ? 'No distance target' : formatDistance(workout.distance) }} · {{ workout.seconds === null ? 'No time target' : formatDuration(workout.seconds) }}</p>
-          <p v-if="actual(workout)" class="text-xs">Actual: {{ formatDistance(actual(workout)!.distance) }} · {{ formatDuration(actual(workout)!.moving_time) }}{{ formatPlannedDifference(actual(workout)!.distance, workout.distance, 'distance') }}{{ formatPlannedDifference(actual(workout)!.moving_time, workout.seconds, 'seconds') }}</p>
-          <p v-else-if="!workout.skipped && matchingRuns(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava run on this day is available. Edit this workout to review and link it.</p>
+          <p class="text-xs text-muted-foreground">Planned: {{ workout.distance === null ? 'No distance target' : formatSportDistance(workout.distance, workout.sport ?? 'Run') }} · {{ workout.seconds === null ? 'No time target' : formatDuration(workout.seconds) }}</p>
+          <p v-if="actual(workout)" class="text-xs">Actual: {{ formatSportDistance(actual(workout)!.distance, workout.sport ?? 'Run') }} · {{ formatActivityTime(actual(workout)!) }}{{ formatPlannedDifference(actual(workout)!.distance, workout.distance, 'distance', workout.sport ?? 'Run') }}{{ formatPlannedDifference(activitySeconds(actual(workout)!), workout.seconds, 'seconds') }}</p>
+          <p v-else-if="!workout.skipped && matchingRuns(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava activity of the same sport on this day is available. Edit this workout to review and link it.</p>
           <p v-if="workout.notes" class="whitespace-pre-wrap break-words text-sm">{{ workout.notes }}</p>
           <p v-if="workout.effort !== null" class="text-xs">Perceived effort: {{ workout.effort }}/10</p>
           <Button size="sm" variant="outline" :disabled="training.busy.value || !training.loaded.value" @click="editWorkout(workout)">Edit {{ workout.kind }}</Button>
@@ -276,9 +275,9 @@ function metrics(activity: ActivityModel) {
       <ActivityCalendarAgenda v-if="!desktop" :weeks="month.rows" :month="month.value" :selected-date="selectedDate" :today="parseDate(localDay(now))" :activities="activities" :completed-activities="appStore.activities" :workouts="training.workouts.value" :target-day="moving.targetDay.value" @select="(date, event) => { selectDate(date); openDayDetails(date, event); }">
         <template #day="{ date }">
           <PlannedRun v-for="workout in dayWorkouts(date)" :key="workout.id" :workout="workout" :agenda="true" />
-          <button v-for="activity in agendaActivities(date)" :key="activity.id" type="button" class="agenda-activity calendar-entry" :style="sport(activity).style" :aria-label="`${activity.name || sport(activity).type}, ${formatDistance(activity.distance)}, ${formatActivityTime(activity)}`" aria-haspopup="dialog" @click="selectDate(date); openDayDetails(date, $event)">
+          <button v-for="activity in agendaActivities(date)" :key="activity.id" type="button" class="agenda-activity calendar-entry" :style="sport(activity).style" :aria-label="`${activity.name || sport(activity).type}, ${formatSportDistance(activity.distance, activityType(activity))}, ${formatActivityTime(activity)}`" aria-haspopup="dialog" @click="selectDate(date); openDayDetails(date, $event)">
             <span class="flex min-w-0 items-start gap-2"><component :is="sport(activity).icon" class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words text-sm font-semibold">{{ activity.name || sport(activity).type }}</span></span>
-            <span class="block text-xs tabular-nums">{{ formatDistance(activity.distance) }} · {{ formatActivityTime(activity) }}</span>
+            <span class="block text-xs tabular-nums">{{ formatSportDistance(activity.distance, activityType(activity)) }} · {{ formatActivityTime(activity) }}</span>
             <span class="block text-[11px]">{{ sport(activity).type }} · {{ startTime(activity) }}</span>
           </button>
           <p v-if="!dayWorkouts(date).length && !dayActivities(date).length" class="text-xs text-muted-foreground">No activities</p>
@@ -300,7 +299,7 @@ function metrics(activity: ActivityModel) {
                 :day="date"
                 :month="month.value"
                 class="day-trigger"
-                :aria-label="`${dateFormatter.format(date.toDate(timeZone))}, ${dayActivities(date).length} activities, ${dayWorkouts(date).length} planned runs`"
+                :aria-label="`${dateFormatter.format(date.toDate(timeZone))}, ${dayActivities(date).length} activities, ${dayWorkouts(date).length} planned workouts`"
                 :aria-controls="desktop ? detailsId : undefined"
                 @click="openDayDetails(date, $event)"
                 @keydown.enter.space="openDayDetails(date, $event)">
@@ -315,12 +314,12 @@ function metrics(activity: ActivityModel) {
                     :key="activity.id"
                     class="calendar-entry"
                     :style="sport(activity).style"
-                    :title="`${activity.name} · ${sport(activity).type} · ${formatDistance(activity.distance)}`">
+                    :title="`${activity.name} · ${sport(activity).type} · ${formatSportDistance(activity.distance, activityType(activity))}`">
                     <span class="entry-title">
                       <component :is="sport(activity).icon" class="size-3 shrink-0" />
                       <span class="truncate">{{ activity.name || sport(activity).type }}</span>
                     </span>
-                    <span class="entry-distance">{{ formatDistance(activity.distance) }}</span>
+                    <span class="entry-distance">{{ formatSportDistance(activity.distance, activityType(activity)) }}</span>
                   </span>
                   <span v-if="dayActivities(date).length > 2" class="more-activities">+{{ dayActivities(date).length - 2 }} more</span>
                 </span>

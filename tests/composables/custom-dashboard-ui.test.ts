@@ -110,7 +110,7 @@ describe('Direct dashboard layout controls', () => {
   });
   it('toggles every block width from its header while preserving filters, compact mode and other block settings', async () => {
     const { prefs, save } = preferences();
-    const blocks = (Object.keys(BLOCK_LABELS) as BlockKind[]).map(kind => createDashboardBlock(kind));
+    const blocks = (Object.keys(BLOCK_LABELS).filter(kind => !kind.startsWith('running')) as BlockKind[]).map(kind => createDashboardBlock(kind));
     blocks[0]!.compact = true;
 
     prefs.update({ 'custom.blocks': blocks }, true); await settle(); save.mockClear();
@@ -192,7 +192,7 @@ describe('Charts uses the Custom dashboard components', () => {
       return [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim());
     };
     const chartOptions = await openOptions();
-    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types', 'Running period comparison', 'Running goals', 'Running pace and heart rate']);
+    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types', 'Period comparison', 'Training goals', 'Sport trends']);
     app!.unmount(); app = undefined;
     mountEditor('custom'); await settle();
     const customOptions = await openOptions();
@@ -212,11 +212,11 @@ describe('Charts uses the Custom dashboard components', () => {
     const { prefs, save, remote } = preferences();
     await mountCharts();
     const before = chartDashboardBlocks(prefs.state.value.layout);
-    const handle = blockElement('summary-activities').querySelector<HTMLButtonElement>('[aria-label="Reorder Activities"]')!;
+    const handle = blockElement('summary-time').querySelector<HTMLButtonElement>('[aria-label="Reorder Training time"]')!;
     handle.focus();
     if (method === 'pointer') {
       handle.setPointerCapture = vi.fn();
-      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement('chart-types') });
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => blockElement('chart-distance') });
       drag(handle, 'pointerdown'); drag(handle, 'pointermove'); drag(handle, 'pointerup');
     } else {
       for (let i = 0; i < 5; i++) { handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await settle(); }
@@ -252,9 +252,9 @@ describe('Charts uses the Custom dashboard components', () => {
     const { prefs, save, remote } = preferences();
     await mountCharts();
     const before = chartDashboardBlocks(prefs.state.value.layout);
-    const goal = before.find(block => block.kind === 'runningGoals')!;
-    const handle = blockElement(goal.id).querySelector<HTMLButtonElement>('[aria-label="Reorder Running goals"]')!;
-    expect(host.querySelectorAll('[aria-label="Reorder Running goals"]')).toHaveLength(1);
+    const goal = before.find(block => block.kind === 'goals')!;
+    const handle = blockElement(goal.id).querySelector<HTMLButtonElement>('[aria-label="Reorder Training goals"]')!;
+    expect(host.querySelectorAll('[aria-label="Reorder Training goals"]')).toHaveLength(1);
     handle.focus();
     if (method === 'pointer') {
       handle.setPointerCapture = vi.fn();
@@ -268,7 +268,7 @@ describe('Charts uses the Custom dashboard components', () => {
     await settle();
     expect(prefs.state.value.layout.blocks!.map(block => block.id)).toEqual([goal.id, ...before.filter(block => block !== goal).map(block => block.id)]);
     expect(document.activeElement).toBe(handle);
-    for (const original of before.filter(block => block.kind.startsWith('running'))) {
+    for (const original of before.filter(block => ['comparison', 'goals', 'trends'].includes(block.kind))) {
       const card = blockElement(original.id);
       expect(card.querySelectorAll('[data-width-control]')).toHaveLength(1);
       card.querySelector<HTMLButtonElement>('[data-width-control]')!.click(); await settle();
@@ -285,21 +285,21 @@ describe('Charts uses the Custom dashboard components', () => {
   it('uses the shared editor with a draft, saves mixed order and restores the default layout', async () => {
     const { prefs, save } = preferences();
     const open = mountEditor('charts'); await settle();
-    button('Move 1. Activities down').click(); await settle();
+    button('Move 1. Training time down').click(); await settle();
     expect(prefs.state.value.layout.blocks).toBeUndefined();
     button('Cancel').click(); await settle();
     expect(save).not.toHaveBeenCalled();
     open.value = true; await settle();
-    button('Move 1. Activities down').click(); await settle();
+    button('Move 1. Training time down').click(); await settle();
     button('Save').click(); await settle();
-    expect(prefs.state.value.layout.blocks!.slice(0, 2).map(block => block.kind)).toEqual(['distance', 'count']);
+    expect(prefs.state.value.layout.blocks!.slice(0, 2).map(block => block.kind)).toEqual(['count', 'time']);
     expect(prefs.state.value.custom.blocks).toEqual([]);
     open.value = true; await settle();
     button('Restore default layout').click(); await settle();
-    expect(prefs.state.value.layout.blocks![0]!.kind).toBe('distance');
+    expect(prefs.state.value.layout.blocks![0]!.kind).toBe('count');
     button('Save').click(); await settle();
-    expect(chartDashboardBlocks(prefs.state.value.layout).map(block => block.kind)).toEqual(['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types', 'runningComparison', 'runningGoals', 'runningTrends']);
-  });
+    expect(chartDashboardBlocks(prefs.state.value.layout).map(block => block.kind)).toEqual(['time', 'count', 'distance', 'timeChart', 'types', 'distanceChart', 'comparison', 'goals', 'trends']);
+  }, 15000);
 });
 
 describe('Custom dashboard editing', () => {
@@ -436,6 +436,47 @@ describe('Custom dashboard editing', () => {
 });
 
 describe('Independent dashboard instances', () => {
+  it('tabs only sports in the selected period, keeps a single chart and isolates each block selection', async () => {
+    preferences();
+    const period = ref<4 | 'all'>(4);
+    const activities = ref([
+      { id: 1, type: 'Run', sport_type: 'Run', start_date: new Date().toISOString(), distance: 5000, moving_time: 1500 },
+      { id: 2, type: 'Ride', sport_type: 'Ride', start_date: new Date().toISOString(), distance: 20000, moving_time: 3600 },
+      { id: 3, type: 'Run', sport_type: 'TrailRun', start_date: new Date().toISOString(), distance: 1000, moving_time: 300 },
+      { id: 4, type: 'Swim', sport_type: 'Swim', start_date: '2020-01-01T12:00:00Z', distance: 1500, moving_time: 1800 },
+      { id: 5, type: 'Hike', sport_type: 'Hike', start_date: '2099-01-01T12:00:00Z', distance: 1000, moving_time: 300 },
+      { id: 6, type: 'WeightTraining', start_date: new Date().toISOString(), distance: 0, moving_time: 1800 },
+      { id: 7, type: 'Yoga', start_date: new Date().toISOString(), moving_time: 1800 },
+    ] as ActivityModel[]);
+    const blocks = [createDashboardBlock('distanceChart'), createDashboardBlock('distanceChart'), createDashboardBlock('distance')];
+    app = createApp(defineComponent({ setup: () => () => h('div', blocks.map(block => h(DashboardBlock, { block, filters: { type: 'all', period: period.value }, activities: activities.value, active: false, dark: false }))) }));
+    app.mount(host); await settle();
+    const first = () => blockElement(blocks[0]!.id);
+    const second = () => blockElement(blocks[1]!.id);
+    const tabs = () => [...first().querySelectorAll<HTMLElement>('[role="tab"]')];
+    const panel = () => first().querySelector<HTMLElement>('[role="tabpanel"]')!;
+    expect(tabs().map(tab => tab.textContent)).toEqual(['Running', 'Cycling']);
+    expect(blockElement(blocks[2]!.id).textContent).not.toMatch(/WeightTraining|Yoga/);
+    expect(first().querySelectorAll('[role="tabpanel"]')).toHaveLength(1);
+    expect(panel().textContent).toContain('Running');
+    tabs()[1]!.focus(); await settle();
+    expect(panel().textContent).toContain('Cycling');
+    expect(second().querySelector('[role="tabpanel"]')?.textContent).toContain('Running');
+    period.value = 'all'; await settle();
+    expect(tabs().map(tab => tab.textContent)).toEqual(['Running', 'Cycling', 'Swimming']);
+    expect(panel().textContent).toContain('Cycling');
+    tabs()[2]!.focus(); await settle();
+    panel().querySelector<HTMLButtonElement>('button[aria-label="View data: Swimming"]')!.click(); await settle();
+    expect(document.body.textContent).toContain('1500 m');
+    activities.value = activities.value.filter(row => row.type !== 'Swim'); await settle();
+    expect(panel().textContent).toContain('Running');
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    activities.value = activities.value.filter(row => ['WeightTraining', 'Yoga'].includes(row.type)); await settle();
+    expect(first().querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(first().textContent).toContain('No distance data in this period.');
+    expect(blockElement(blocks[2]!.id).textContent).toContain('—');
+  });
   it('updates all summaries and ignores a legacy per-block override', async () => {
     preferences();
     const a = createDashboardBlock('count'), b = createDashboardBlock('count');

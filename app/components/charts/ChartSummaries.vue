@@ -16,7 +16,7 @@ defineProps<{ items: Array<{ label: string; value: string; icon: string }>; comp
         <slot v-if="!compact" name="actions" />
       </dt>
       <dd class="summary-value m-0 min-w-0" :class="compact ? ['max-w-full shrink-0', $slots.actions ? 'col-span-2 row-start-2' : ''] : 'mt-3'">
-        <span class="block break-words font-extrabold tracking-tight tabular-nums" :class="compact ? 'text-lg' : 'text-3xl'">{{ item.value }}</span>
+        <span class="block break-words font-extrabold tracking-tight tabular-nums" :class="compact ? 'text-lg' : 'text-3xl'"><slot name="value" :item="item">{{ item.value }}</slot></span>
         <span v-if="!compact" class="mt-1 block text-xs text-muted-foreground">Selected period</span>
       </dd>
       <div v-if="compact && $slots.actions" class="summary-actions col-start-2 row-start-1"><slot name="actions" /></div>

@@ -1,6 +1,8 @@
+import { plannedSports } from '#shared/utils/training-profile';
+import { sportDefinition } from '#shared/utils/sports';
 import type { AnalysisEntry, CalendarDateValue } from './types/types';
 import { TRAINING_GOALS, WEEKDAYS } from './types/types';
-import { formatActivityDate } from './ui';
+import { formatActivityDate, formatSportDistance } from './ui';
 
 export function formatAnalysisCreatedAt(value: string): string {
   const date = new Date(value);
@@ -20,7 +22,13 @@ export function analysisParameters(entry: AnalysisEntry): { label: string; value
   const parameters: { label: string; value: string }[] = [];
   const add = (label: string, value?: string) => { if (value) parameters.push({ label, value }); };
   add('Goal', TRAINING_GOALS.find(goal => goal.value === entry.trainingGoal)?.label);
-  add('Target distance', formatAnalysisDistance(entry.targetDistance));
+  if (entry.trainingProfile) {
+    const profile = entry.trainingProfile;
+    add('Preparation', profile.focus === 'general' ? 'General fitness' : profile.focus === 'triathlon' ? 'Triathlon' : sportDefinition(profile.primarySport ?? 'Unknown').label);
+    add('Planned sports', plannedSports(profile).map(sport => sportDefinition(sport).label).join(', '));
+    add('Event', profile.event?.name);
+    for (const [sport, distance] of Object.entries(profile.event?.distances ?? {})) add(sportDefinition(sport).label + ' target', formatSportDistance(distance, sport));
+  } else add('Target distance', formatAnalysisDistance(entry.targetDistance));
   add('Competition date', formatAnalysisTargetDate(entry.targetDate));
   if (entry.days && Number.isFinite(entry.days)) add('Days per week', String(entry.days));
   add('Training days', entry.selectedDays?.map(day => WEEKDAYS.find(item => item.value === day)?.short).filter(Boolean).join(', '));

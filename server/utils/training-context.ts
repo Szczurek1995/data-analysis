@@ -1,3 +1,4 @@
+import { matchesSport, activitySeconds, sportId } from '#shared/utils/sports';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { DateRange, TrainingContext } from '#shared/types/training';
 import { validDay, validateWorkout } from '#shared/utils/training';
@@ -14,17 +15,17 @@ async function readTrainingContext(db: Firestore, uid: string, range: DateRange)
   if (snapshot.docs.length > 100) throw createError({ statusCode: 400, statusMessage: 'Narrow the analysis period to 100 planned workouts or fewer.' });
   const workouts = snapshot.docs.map(doc => validateWorkout({ ...doc.data(), id: doc.id }));
   const linked = workouts.filter(row => row.activityId !== null);
-  const completedRuns: TrainingContext['completedRuns'] = [];
+  const completedActivities: TrainingContext['completedActivities'] = [];
   if (linked.length) {
     const activities = await db.getAll(...linked.map(row => db.doc(`users/${uid}/activities/${row.activityId}`)));
     const metric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
     activities.forEach((doc, index) => {
       const data = doc.data();
-      if (!data || !(data.type === 'Run' || ['Run', 'TrailRun', 'VirtualRun'].includes(data.sport_type))) return;
-      completedRuns.push({ workoutId: linked[index]!.id, activityId: linked[index]!.activityId!, date: typeof data.start_date === 'string' ? data.start_date : '', distance: metric(data.distance), seconds: metric(data.moving_time), averageHeartrate: typeof data.average_heartrate === 'number' && data.average_heartrate > 0 ? metric(data.average_heartrate) : null });
+      if (!data || !matchesSport(data, linked[index]!.sport ?? 'Run')) return;
+      completedActivities.push({ sport: sportId(data), workoutId: linked[index]!.id, activityId: linked[index]!.activityId!, date: typeof data.start_date === 'string' ? data.start_date : '', distance: metric(data.distance), seconds: activitySeconds(data), averageHeartrate: typeof data.average_heartrate === 'number' && data.average_heartrate > 0 ? metric(data.average_heartrate) : null });
     });
   }
-  return { range, workouts, completedRuns };
+  return { range, workouts, completedActivities };
 }
 export async function loadTrainingContext(db: Firestore, uid: string, range: DateRange): Promise<TrainingContext> {
   let timer: ReturnType<typeof setTimeout> | undefined;

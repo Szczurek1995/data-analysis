@@ -25,8 +25,8 @@ test('progress visibility follows the activity filter and remembers the column t
   await expect(progress).toBeVisible();
   for (const type of ['Swim', 'WeightTraining', 'Run']) {
     await page.getByRole('combobox', { name: 'Activity type', exact: true }).click();
-    await page.getByRole('option', { name: `${type} (1)`, exact: true }).click();
-    await expect(progress).toBeVisible();
+    await page.getByRole('option', { name: `${type === 'Run' ? 'Running' : type === 'Ride' ? 'Cycling' : type === 'Swim' ? 'Swimming' : type} (1)`, exact: true }).click();
+    if (type === 'WeightTraining') await expect(progress).toHaveCount(0); else await expect(progress).toBeVisible();
   }
   await page.getByRole('combobox', { name: 'Activity type', exact: true }).click();
   await page.getByRole('option', { name: 'All (4)', exact: true }).click();

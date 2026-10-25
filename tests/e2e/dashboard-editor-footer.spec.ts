@@ -42,7 +42,7 @@ for (const [scope, width, height] of [['charts', 1445, 1252], ['custom', 390, 84
     expect(bodyBox.y + bodyBox.height).toBeLessThanOrEqual(after.y + 1);
     expect(after.y + after.height).toBeLessThanOrEqual(actionsBox.y + 1);
     await toolbar.getByRole('combobox', { name: 'Block type', exact: true }).click();
-    await page.getByRole('option', { name: 'Running goals', exact: true }).click();
+    await page.getByRole('option', { name: 'Training goals', exact: true }).click();
     await add.focus();
     await page.keyboard.press('Enter');
     await expect(rows).toHaveCount(9);
@@ -59,6 +59,6 @@ for (const [scope, width, height] of [['charts', 1445, 1252], ['custom', 390, 84
     await expect.poll(async () => {
       const saved = (await settings.get()).data()!;
       return (scope === 'charts' ? saved.layout : saved.custom).blocks.at(-1);
-    }).toMatchObject({ kind: 'runningGoals', title: 'Added from the fixed toolbar' });
+    }).toMatchObject({ kind: 'goals', title: 'Added from the fixed toolbar' });
   });
 }

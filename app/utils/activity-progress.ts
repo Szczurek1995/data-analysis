@@ -1,3 +1,4 @@
+import { sportDefinition } from '#shared/utils/sports';
 import type { WeekBucket } from './types/types';
 import { localISOWeekKey } from './activity-dates';
 
@@ -9,6 +10,7 @@ export interface WeeklyProgress {
 
 /** Compare the same sport with the immediately preceding calendar week. */
 export function weeklyActivityProgress(groups: Record<string, WeekBucket>, currentWeek: string, type: string): WeeklyProgress | null {
+  if (type === 'all' || !sportDefinition(type).distance) return null;
   const current = groups[currentWeek];
   const activity = current?.find(item => Number.isFinite(Date.parse(item.start_date)));
   if (!activity) return null;

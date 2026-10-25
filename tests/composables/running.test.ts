@@ -34,9 +34,9 @@ describe('Running periods and metrics', () => {
     expect(result.distance).toBe(20000);
     expect(result.averageDistance).toBeCloseTo(20000 / 3);
   });
-  it('does not use elapsed time to fill missing moving time or missing heart rate with zeros', () => {
+  it('uses elapsed time for missing moving time but keeps missing heart rate unavailable', () => {
     const result = runningSummary([run(1, undefined, { moving_time: Number.NaN, average_heartrate: 0 })]);
-    expect(result.seconds).toBeNull(); expect(result.pace).toBeNull(); expect(result.heartrate).toBeNull();
+    expect(result.seconds).toBe(1600); expect(result.pace).toBe(320); expect(result.heartrate).toBeNull();
     expect(runningSummary([])).toMatchObject({ count: 0, distance: 0, seconds: 0, averageDistance: null });
   });
   it('keeps changes neutral and zero baselines undefined', () => {

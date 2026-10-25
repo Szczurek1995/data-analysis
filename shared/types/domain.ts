@@ -69,6 +69,7 @@ export const DISTANCE_PRESETS: { value: string; label: string }[] = [
 ];
 
 export interface AnalysisEntry {
+  trainingProfile?: import('../utils/training-profile').TrainingProfile;
   proposedWorkouts?: import('./training').ProposedWorkout[];
   /** Stable key for list rendering and delete (backfilled on load if missing). */
   id?: string;
@@ -159,11 +160,13 @@ export const ColumnsHrLabels: Record<ColumnsHr, string> = {
 };
 
 export interface TrainingPreferences {
+  trainingProfile?: import('../utils/training-profile').TrainingProfile;
   days: number; daysAISuggestion: boolean; distance: string; customDistance: string;
   date: CalendarDateValue | null; description: string; selectedDays: Weekday[];
   longRunDay: Weekday | null; trainingGoal: TrainingGoal; activitySelection?: ActivitySelection;
 }
 export interface AnalysisRequest {
+  trainingProfile?: unknown;
   structuredPlan?: unknown;
   trainingContextRange?: unknown;
   planningWeek?: unknown;

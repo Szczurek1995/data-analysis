@@ -10,8 +10,8 @@ const suggestions = computed(() => training.workouts.value.filter(row => row.act
 </script>
 <template>
   <section v-if="suggestions.length" class="activity-card mb-5 space-y-3 p-4" aria-label="Suggested plan matches">
-    <h3 class="font-semibold">Strava runs may match your plan</h3>
-    <p class="text-sm text-muted-foreground">Review a workout to confirm its completed run. Activities are never linked automatically.</p>
+    <h3 class="font-semibold">Strava activities may match your plan</h3>
+    <p class="text-sm text-muted-foreground">Review a workout to confirm its completed activity. Activities are never linked automatically.</p>
     <div class="flex flex-wrap gap-2"><Button v-for="row in suggestions" :key="row.id" size="sm" variant="outline" @click="selected = row; open = true">Review {{ row.date }} · {{ row.kind }}</Button></div>
     <WorkoutEditor v-model:open="open" :workout="selected" :date="selected?.date ?? localDay(new Date())" />
   </section>

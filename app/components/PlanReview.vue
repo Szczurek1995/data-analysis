@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { ProposedWorkout } from '#shared/types/training';
-import { validDay } from '#shared/utils/training';
+import { validDay, validateProposedWorkout } from '#shared/utils/training';
 import { Button } from '@/components/ui/button';
 import TrainingStatus from './TrainingStatus.vue';
 import WorkoutFields from './WorkoutFields.vue';
@@ -11,13 +11,13 @@ import { localDay } from '~/utils/running';
 const props = defineProps<{ proposals: ProposedWorkout[]; sourceId: string }>();
 const data = useFirestoreData(), training = data.training;
 const draft = ref<ProposedWorkout[]>([]), replaceIds = ref<string[]>([]), error = ref('');
-watch(() => [props.sourceId, data.uid.value], () => { draft.value = JSON.parse(JSON.stringify(props.proposals)); replaceIds.value = []; error.value = ''; }, { immediate: true });
+watch(() => [props.sourceId, data.uid.value], () => { draft.value = props.proposals.map(validateProposedWorkout); replaceIds.value = []; error.value = ''; }, { immediate: true });
 const published = computed(() => training.plans.value.some(plan => plan.id === props.sourceId));
 const conflicts = computed(() => training.workouts.value.filter(row => row.activityId === null && !row.skipped && draft.value.some(proposal => proposal.date === row.date)));
 async function publish() {
   try {
     if (draft.value.some(row => !validDay(row.date))) throw new Error('Choose valid training dates.');
-    await training.publishPlan(props.sourceId, `Running plan · ${localDay(new Date())}`, draft.value, replaceIds.value.filter(id => conflicts.value.some(row => row.id === id)));
+    await training.publishPlan(props.sourceId, `Training plan · ${localDay(new Date())}`, draft.value, replaceIds.value.filter(id => conflicts.value.some(row => row.id === id)));
     error.value = '';
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Could not save the plan.'; }
 }
@@ -31,7 +31,7 @@ async function publish() {
       <p class="text-sm text-muted-foreground">Review dates and targets before adding this proposal to your calendar. Changes are applied only when you approve them.</p>
       <fieldset :disabled="training.busy.value" class="min-w-0 space-y-3">
         <details v-for="(row, index) in draft" :key="index" class="min-w-0 rounded-lg border border-border p-3">
-          <summary class="cursor-pointer text-sm font-medium">{{ row.date }} · {{ row.kind || 'Run' }}</summary>
+          <summary class="cursor-pointer text-sm font-medium">{{ row.date }} · {{ row.kind || 'Workout' }}</summary>
           <div class="mt-3 space-y-3"><WorkoutFields v-model="draft[index]!" /><DeleteButton @click="draft.splice(index, 1)">Remove proposed workout</DeleteButton></div>
         </details>
         <div v-if="conflicts.length" class="space-y-2 rounded-lg bg-muted p-3">

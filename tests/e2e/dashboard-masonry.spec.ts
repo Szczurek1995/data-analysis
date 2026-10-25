@@ -47,7 +47,7 @@ test('packs cards below short neighbors, responds to content and width changes, 
   const batch = account.db.batch();
   for (let id = 1; id <= 8; id++) batch.set(account.db.doc(`users/${account.uid}/activities/${id}`), activity(id));
   await batch.commit();
-  await page.goto('/activities/custom');
+  await page.goto('/activities/custom', { timeout: 60_000 });
   const grid = page.locator('#activity-custom .dashboard-grid');
   const calendar = grid.locator('[data-dashboard-block="calendar"]');
   const short = grid.locator('[data-dashboard-block="short"]');

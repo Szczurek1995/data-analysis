@@ -5,13 +5,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { ActivityFilters } from '~/utils/activity-filters';
 import type { ActivityTypeWithCount } from '~/utils/types/types';
 
+import { sportDefinition, sportId } from '#shared/utils/sports';
 const props = defineProps<{ modelValue: ActivityFilters; types: ActivityTypeWithCount[]; disabled?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: ActivityFilters] }>();
 const id = useId();
 const typeOptions = computed(() => {
-  const items = props.types.map(item => ({ value: item.type, label: `${item.type} (${item.count})` }));
-  if (props.modelValue.type !== 'all' && !props.types.some(item => item.type === props.modelValue.type)) {
-    items.unshift({ value: props.modelValue.type, label: `${props.modelValue.type} (no activities)` });
+  const grouped = new Map<string, number>();
+  props.types.forEach(item => grouped.set(sportId(item.type), (grouped.get(sportId(item.type)) ?? 0) + item.count));
+  const items = [...grouped].map(([type, count]) => ({ type, count })).map(item => ({ value: item.type, label: `${sportDefinition(item.type).label} (${item.count})` }));
+  if (props.modelValue.type !== 'all' && !grouped.has(sportId(props.modelValue.type))) {
+    items.unshift({ value: props.modelValue.type, label: `${sportDefinition(props.modelValue.type).label} (no activities)` });
   }
   return [{ value: 'all', label: `All (${props.types.reduce((sum, item) => sum + item.count, 0)})` }, ...items];
 });

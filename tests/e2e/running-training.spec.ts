@@ -20,7 +20,7 @@ test('compares running periods and persists a recurring goal without duplicates'
   await page.emulateMedia({ colorScheme: 'dark' });
   await account.db.doc(`users/${account.uid}/activities/1`).set({ ...activity(), start_date: localDay(new Date()) + 'T10:00:00Z' });
   await page.goto('/activities/charts');
-  const comparison = page.getByRole('region', { name: 'Running period comparison', exact: true });
+  const comparison = page.getByRole('region', { name: 'Period comparison', exact: true });
   await expect(comparison).toBeVisible({ timeout: 60_000 });
   await comparison.getByRole('button', { name: 'Last full month', exact: true }).click();
   await expect(comparison.getByRole('table')).toBeVisible();
@@ -45,7 +45,7 @@ test('compares running periods and persists a recurring goal without duplicates'
   await expect(from).not.toHaveText(previousFrom!);
   await expect(comparison.getByRole('table')).toBeVisible();
   await comparison.screenshot({ path: 'test-results/comparison-date-pickers-dark.png' });
-  const goals = page.getByRole('region', { name: 'Running goals', exact: true });
+  const goals = page.getByRole('region', { name: 'Training goals', exact: true });
   await goals.getByLabel('Goal period', { exact: true }).click();
   await page.getByRole('option', { name: 'Month', exact: true }).click();
   await expect(goals.getByLabel('Goal period', { exact: true })).toHaveText('Month');
@@ -53,18 +53,18 @@ test('compares running periods and persists a recurring goal without duplicates'
   await page.getByRole('option', { name: 'Week', exact: true }).click();
   await goals.getByLabel('Goal metric', { exact: true }).focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('option', { name: 'Runs', exact: true }).click();
-  await goals.getByLabel('Target (runs)').fill('3');
+  await page.getByRole('option', { name: 'Sessions', exact: true }).click();
+  await goals.getByLabel('Target (sessions)').fill('3');
   await expect(goals.getByRole('button', { name: 'Save goal', exact: true })).toBeEnabled();
   await goals.getByRole('button', { name: 'Save goal', exact: true }).click();
-  const reference = account.db.doc(`users/${account.uid}/runningGoals/week-count`);
+  const reference = account.db.doc(`users/${account.uid}/runningGoals/all-week-count`);
   await expect.poll(async () => (await reference.get()).data()?.target).toBe(3);
-  await goals.getByLabel('Target (runs)').fill('4');
+  await goals.getByLabel('Target (sessions)').fill('4');
   await goals.getByRole('button', { name: 'Save goal', exact: true }).click();
   await expect.poll(async () => (await reference.get()).data()?.target).toBe(4);
   expect((await account.db.collection(`users/${account.uid}/runningGoals`).get()).size).toBe(1);
   await page.reload();
-  await expect(goals.getByText('1 runs / 4 runs', { exact: false })).toBeVisible();
+  await expect(goals.getByText('1 sessions / 4 sessions', { exact: false })).toBeVisible();
   await page.screenshot({ path: 'test-results/running-charts.png', fullPage: true });
 });
 
@@ -74,10 +74,10 @@ test('creates a manual run on mobile, reviews a Strava suggestion and confirms t
   const row = { ...activity(), start_date: localDay(new Date()) + 'T10:00:00Z' };
   await account.db.doc(`users/${account.uid}/activities/1`).set(row);
   await page.goto('/activities/calendar');
-  const add = page.getByRole('button', { name: `Add planned run on ${localDay(new Date())}`, exact: true });
+  const add = page.getByRole('button', { name: `Add planned workout on ${localDay(new Date())}`, exact: true });
   await expect(add).toBeEnabled();
   await add.focus(); await page.keyboard.press('Enter');
-  const editor = page.getByRole('dialog', { name: 'Add planned run', exact: true });
+  const editor = page.getByRole('dialog', { name: 'Add planned workout', exact: true });
   const trainingDate = editor.getByLabel('Training date', { exact: true });
   await expect(trainingDate.locator('svg')).toBeVisible();
   await trainingDate.focus(); await page.keyboard.press('Enter');
@@ -85,6 +85,8 @@ test('creates a manual run on mobile, reviews a Strava suggestion and confirms t
   await page.screenshot({ path: 'test-results/training-date-picker-dark.png', fullPage: true });
   await page.keyboard.press('Escape');
   await expect(trainingDate).toBeFocused();
+  await editor.getByLabel('Sport', { exact: true }).click();
+  await page.getByRole('option', { name: 'Running', exact: true }).click();
   await editor.getByLabel('Workout type', { exact: true }).fill('Easy test');
   await editor.getByLabel('Planned distance (km, optional)', { exact: true }).fill('6');
   await editor.getByLabel('Training notes (optional)', { exact: true }).fill('Hilly route');
@@ -97,8 +99,8 @@ test('creates a manual run on mobile, reviews a Strava suggestion and confirms t
   expect(saved.data()).toMatchObject({ distance: 6000, notes: 'Hilly route', effort: 7, activityId: null });
   await page.locator(`[data-workout-id="${saved.id}"]`).click();
   await page.getByRole('button', { name: 'Edit Easy test', exact: true }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit planned run', exact: true });
-  const completedRun = edit.getByLabel('Completed Strava run', { exact: true });
+  const edit = page.getByRole('dialog', { name: 'Edit planned workout', exact: true });
+  const completedRun = edit.getByLabel('Completed Strava activity', { exact: true });
   await completedRun.click();
   await page.screenshot({ path: 'test-results/training-select-dark.png', fullPage: true });
   await page.getByRole('option', { name: row.name, exact: false }).click();
@@ -112,7 +114,7 @@ test('creates a manual run on mobile, reviews a Strava suggestion and confirms t
   await edit.getByRole('button', { name: 'Save workout', exact: true }).click();
   await expect.poll(async () => (await saved.ref.get()).data()?.activityId).toBe(1);
   expect((await account.db.doc(`users/${account.uid}/activityLinks/1`).get()).data()?.workoutId).toBe(saved.id);
-  await expect(page.getByText('1/1 planned runs completed', { exact: false })).toBeVisible();
+  await expect(page.getByText('1/1 planned workouts completed', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/running-calendar-mobile.png', fullPage: true });
 });
@@ -140,9 +142,12 @@ test('reviews and edits an AI proposal before publishing it exactly once', async
 
 test('opens an empty calendar and saves a plan before any Strava activity exists', async ({ page, account }) => {
   await page.goto('/activities/calendar');
-  await page.getByRole('button', { name: `Add planned run on ${localDay(new Date())}`, exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Add planned run', exact: true });
+  await page.getByRole('button', { name: `Add planned workout on ${localDay(new Date())}`, exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Add planned workout', exact: true });
   await selectTrainingDate(page, editor, '2027-01-04');
+  await editor.getByLabel('Sport', { exact: true }).click();
+  await page.getByRole('option', { name: 'Running', exact: true }).click();
+  await editor.getByLabel('Workout type', { exact: true }).fill('Easy run');
   await editor.getByRole('button', { name: 'Save workout', exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect.poll(async () => (await account.db.collection(`users/${account.uid}/plannedWorkouts`).get()).size).toBe(1);

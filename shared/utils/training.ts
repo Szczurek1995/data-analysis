@@ -1,3 +1,4 @@
+import { sportDefinition, sportId, validSport } from './sports';
 import type { PlannedWorkout, ProposedWorkout, RunningGoal } from '../types/training';
 
 const record = (value: unknown): Record<string, unknown> => {
@@ -22,7 +23,8 @@ function optionalPositive(value: unknown, maximum: number): number | null {
 export function validateProposedWorkout(value: unknown): ProposedWorkout {
   const row = record(value);
   if (!validDay(row.date)) throw new Error('Choose a valid training date.');
-  return { date: row.date, kind: text(row.kind, 100, true), description: text(row.description, 2000), distance: optionalPositive(row.distance, 1_000_000), seconds: optionalPositive(row.seconds, 604_800) };
+  if (row.sport !== undefined && !validSport(row.sport)) throw new Error('Choose a valid sport.');
+  return { sport: sportId(row.sport as string ?? 'Run'), date: row.date, kind: text(row.kind, 100, true), description: text(row.description, 2000), distance: optionalPositive(row.distance, 1_000_000), seconds: optionalPositive(row.seconds, 604_800) };
 }
 export function validateWorkout(value: unknown): PlannedWorkout {
   const row = record(value);
@@ -34,13 +36,17 @@ export function validateWorkout(value: unknown): PlannedWorkout {
 }
 export function validateGoal(value: unknown): RunningGoal {
   const row = record(value);
-  if (!validId(row.id) || !['week', 'month'].includes(String(row.period)) || !['distance', 'seconds', 'count'].includes(String(row.metric))) throw new Error('Invalid running goal.');
+  if (!validId(row.id) || !['week', 'month'].includes(String(row.period)) || !['distance', 'seconds', 'count'].includes(String(row.metric))) throw new Error('Invalid training goal.');
   const target = optionalPositive(row.target, 100_000_000);
   if (target === null || (row.metric === 'count' && !Number.isInteger(target))) throw new Error('Enter a positive goal (whole number for sessions).');
-  return { id: row.id, period: row.period as RunningGoal['period'], metric: row.metric as RunningGoal['metric'], target };
+  const sport = row.sport === undefined ? 'Run' : row.sport;
+  if (sport !== 'all' && !validSport(sport)) throw new Error('Invalid goal sport.');
+  if (row.metric === 'distance' && (sport === 'all' || !sportDefinition(sport).distance)) throw new Error('Distance goals require a distance sport.');
+  return { sport: sportId(sport), id: row.id, period: row.period as RunningGoal['period'], metric: row.metric as RunningGoal['metric'], target };
 }
-export function parsePlanResponse(raw: string): { analysis: string; proposedWorkouts: ProposedWorkout[] } {
+export function parsePlanResponse(raw: string, allowedSports?: string[]): { analysis: string; proposedWorkouts: ProposedWorkout[] } {
   const parsed = record(JSON.parse(raw));
   if (typeof parsed.analysis !== 'string' || !parsed.analysis.trim() || parsed.analysis.length > 150_000 || !Array.isArray(parsed.workouts) || parsed.workouts.length > 100) throw new Error('Invalid AI plan response.');
+  if (allowedSports && parsed.workouts.some(value => { const row = record(value); return !validSport(row.sport) || !allowedSports.includes(sportId(row.sport)); })) throw new Error('Invalid proposed sport.');
   return { analysis: parsed.analysis.trim(), proposedWorkouts: parsed.workouts.map(validateProposedWorkout) };
 }

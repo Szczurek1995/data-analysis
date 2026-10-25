@@ -1,12 +1,14 @@
 export interface DateRange { start: string; end: string }
 export type GoalMetric = 'distance' | 'seconds' | 'count';
 export interface RunningGoal {
+  sport?: string;
   id: string;
   period: 'week' | 'month';
   metric: GoalMetric;
   target: number;
 }
 export interface ProposedWorkout {
+  sport?: string;
   date: string;
   kind: string;
   description: string;
@@ -33,5 +35,5 @@ export interface AnalysisDeletionOptions {
 export interface TrainingContext {
   workouts: PlannedWorkout[];
   range: DateRange;
-  completedRuns: Array<{ workoutId: string; activityId: number; date: string; distance: number | null; seconds: number | null; averageHeartrate: number | null }>;
+  completedActivities: Array<{ sport?: string; workoutId: string; activityId: number; date: string; distance: number | null; seconds: number | null; averageHeartrate: number | null }>;
 }

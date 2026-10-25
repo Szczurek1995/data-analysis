@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sportDefinition } from '#shared/utils/sports';
 import { computed, useId } from 'vue';
 import { Doughnut } from 'vue-chartjs';
 import { Chart as ChartJS, ArcElement, Tooltip, type ChartOptions } from 'chart.js';
@@ -7,7 +8,7 @@ import DashboardBlockHeader from '../custom/DashboardBlockHeader.vue';
 ChartJS.register(ArcElement, Tooltip);
 const props = withDefaults(defineProps<{ types: ActivityChartData['types']; active: boolean; reducedMotion: boolean; title?: string }>(), { title: 'Activity types' });
 const headingId = useId(), legendId = useId();
-const typeData = computed(() => ({ labels: props.types.map(type => type.type), datasets: [{ data: props.types.map(type => type.count), backgroundColor: props.types.map(type => type.color), borderWidth: 0, hoverOffset: props.reducedMotion ? 0 : 4 }] }));
+const typeData = computed(() => ({ labels: props.types.map(type => sportDefinition(type.type).label), datasets: [{ data: props.types.map(type => type.count), backgroundColor: props.types.map(type => type.color), borderWidth: 0, hoverOffset: props.reducedMotion ? 0 : 4 }] }));
 const typeOptions = computed<ChartOptions<'doughnut'>>(() => ({ responsive: true, maintainAspectRatio: false, cutout: '72%', animation: props.reducedMotion ? false : { duration: 250 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => {
   const type = props.types[item.dataIndex]!;
   return type.count + ' activities · ' + type.percentage.toFixed(1) + '%';
@@ -23,7 +24,7 @@ const typeOptions = computed<ChartOptions<'doughnut'>>(() => ({ responsive: true
           </div>
           <ul :id="legendId" class="m-0 min-w-0 max-w-full list-none space-y-3 p-0" aria-label="Activity type legend">
             <li v-for="type in types" :key="type.type" class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-3 text-sm">
-              <span class="min-w-0 max-w-full font-medium [overflow-wrap:anywhere]"><span class="mr-2 inline-block size-2.5 rounded-full" :style="{ backgroundColor: type.color }" aria-hidden="true" />{{ type.type }}</span>
+              <span class="min-w-0 max-w-full font-medium [overflow-wrap:anywhere]"><span class="mr-2 inline-block size-2.5 rounded-full" :style="{ backgroundColor: type.color }" aria-hidden="true" />{{ sportDefinition(type.type).label }}</span>
               <span class="min-w-0 max-w-full tabular-nums text-muted-foreground [overflow-wrap:anywhere]">{{ type.count }} activities · {{ type.percentage.toFixed(1) }}%</span>
             </li>
           </ul>

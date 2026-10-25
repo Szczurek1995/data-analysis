@@ -2,6 +2,7 @@ import type { CalendarDate } from '@internationalized/date';
 import type { Weekday, TrainingGoal } from './types';
 
 export interface AnalysisForm {
+  trainingProfile?: import('#shared/utils/training-profile').TrainingProfile;
   days: number;
   daysAISuggestion: boolean;
   distance: string;

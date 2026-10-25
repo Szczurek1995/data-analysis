@@ -13,7 +13,7 @@
             </DialogHeader>
             </template>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-                <p class="text-sm text-muted-foreground sm:col-span-2">Running activities only. Your saved plan, linked runs, notes and effort in the selected period inform a proposal for next week. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
+                <p class="text-sm text-muted-foreground sm:col-span-2">All selected sports inform your proposal for next week, together with your saved plan, completed activities, notes and effort. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
                 <div class="grid gap-3">
@@ -66,24 +66,8 @@
                         <SelectContent><SelectItem v-for="goal in TRAINING_GOALS" :key="goal.value" :value="goal.value">{{ goal.label }}</SelectItem></SelectContent>
                     </Select>
                 </FormField>
-                <FormField label="Distance" group>
-                    <div class="flex flex-wrap gap-2">
-                        <Button
-                            v-for="preset in DISTANCE_PRESETS" :key="preset.value"
-                            :variant="form.distance === preset.value ? 'default' : 'outline'" :aria-pressed="form.distance === preset.value" size="sm" type="button"
-                            :disabled="loading" class="text-xs"
-                            @click="form.distance = preset.value; form.customDistance = ''">
-                            {{ preset.label }}
-                        </Button>
-                        <Button
-                            :variant="form.distance === 'custom' ? 'default' : 'outline'" :aria-pressed="form.distance === 'custom'" size="sm" type="button"
-                            :disabled="loading" class="text-xs" @click="form.distance = 'custom'">
-                            Custom
-                        </Button>
-                    </div>
-                    <FormField v-if="form.distance === 'custom'" id="customDistance" v-slot="{ controlAttrs }" label="Custom distance"><Input v-bind="controlAttrs" v-model="form.customDistance" type="text" name="customDistance" placeholder="e.g. 15km, 30km" :disabled="loading" /></FormField>
-                </FormField>
-                <FormField id="date" v-slot="{ controlAttrs }" label="Competition date">
+                <TrainingProfileFields v-if="form.trainingProfile" :model-value="form.trainingProfile" :race="form.trainingGoal === 'race'" :disabled="loading" @update:model-value="form.trainingProfile = $event" />
+                <FormField v-if="form.trainingGoal === 'race'" id="date" v-slot="{ controlAttrs }" label="Competition date">
                     <DatePicker v-bind="controlAttrs" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
                 </FormField>
                 </fieldset>
@@ -106,7 +90,7 @@
                         </Button>
                     </div>
                 </FormField>
-                <FormField v-if="form.selectedDays.length > 0" label="Long run day" group>
+                <FormField v-if="form.selectedDays.length > 0 && (form.trainingProfile?.primarySport === 'Run' || form.trainingProfile?.focus === 'triathlon')" label="Long run day" group>
                     <div class="flex flex-wrap gap-2">
                         <Button
                             v-for="day in WEEKDAYS.filter(d => form.selectedDays.includes(d.value))"
@@ -151,7 +135,8 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@iconify/vue';
 import { getLocalTimeZone, today } from '@internationalized/date';
 import DatePicker from './DatePicker.vue';
-import { WEEKDAYS, TRAINING_GOALS, DISTANCE_PRESETS, type Weekday } from '~/utils/types/types';
+import TrainingProfileFields from './TrainingProfileFields.vue';
+import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '~/utils/types/types';
 import type { AnalysisForm } from '~/utils/types/analysis-form';
 
 const props = defineProps<{

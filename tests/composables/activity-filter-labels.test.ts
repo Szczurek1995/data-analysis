@@ -26,10 +26,10 @@ describe('Activity filter labels', () => {
   it('shows a saved selection when its activities arrive after the filter mounted', async () => {
     const { types, disabled, model, change } = mount();
     await settle();
-    expect(trigger('Activity type').textContent).toBe('Run (no activities)');
+    expect(trigger('Activity type').textContent).toBe('Running (no activities)');
     types.value = [{ type: 'Ride', count: 1 }, { type: 'Run', count: 2 }];
     disabled.value = false; await settle();
-    expect(trigger('Activity type').textContent).toBe('Run (2)');
+    expect(trigger('Activity type').textContent).toBe('Running (2)');
     expect(trigger('Period').textContent).toBe('All history');
     expect(model.value).toEqual({ type: 'Run', period: 'all' });
     expect(change).not.toHaveBeenCalled();
@@ -38,7 +38,7 @@ describe('Activity filter labels', () => {
     const { types, change } = mount('Run', [{ type: 'Run', count: 2 }]);
     await settle();
     types.value = [{ type: 'Run', count: 7 }]; await settle();
-    expect(trigger('Activity type').textContent).toBe('Run (7)');
+    expect(trigger('Activity type').textContent).toBe('Running (7)');
     expect(change).not.toHaveBeenCalled();
   });
   it('updates All without opening the dropdown and preserves a sport that becomes unavailable', async () => {
@@ -47,9 +47,9 @@ describe('Activity filter labels', () => {
     types.value = [{ type: 'Run', count: 3 }, { type: 'Ride', count: 2 }]; await settle();
     expect(trigger('Activity type').textContent).toBe('All (5)');
     model.value = { type: 'Run', period: 12 }; await settle();
-    expect(trigger('Activity type').textContent).toBe('Run (3)');
+    expect(trigger('Activity type').textContent).toBe('Running (3)');
     types.value = [{ type: 'Ride', count: 2 }]; await settle();
-    expect(trigger('Activity type').textContent).toBe('Run (no activities)');
+    expect(trigger('Activity type').textContent).toBe('Running (no activities)');
     expect(trigger('Period').textContent).toBe('12 weeks');
     expect(model.value.type).toBe('Run');
     expect(change).not.toHaveBeenCalled();

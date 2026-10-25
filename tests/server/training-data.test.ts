@@ -52,9 +52,9 @@ describe('Training data transactions and lifecycle', () => {
   });
   it('rejects non-running or missing activities and stale edits', async () => {
     const { service, documents } = setup();
-    await expect(service.saveWorkout(workout('w1', 1))).rejects.toThrow('existing running');
+    await expect(service.saveWorkout(workout('w1', 1))).rejects.toThrow('existing activity of the same sport');
     documents.set('users/strava:42/activities/1', { type: 'Ride', sport_type: 'Ride' });
-    await expect(service.saveWorkout(workout('w1', 1))).rejects.toThrow('existing running');
+    await expect(service.saveWorkout(workout('w1', 1))).rejects.toThrow('existing activity of the same sport');
     documents.set('users/strava:42/plannedWorkouts/w1', { ...workout(), notes: 'Other tab' });
     await expect(service.saveWorkout({ ...workout(), notes: 'Old edit' }, false, workout())).rejects.toThrow('another window');
   });

@@ -1,3 +1,4 @@
+import { sportId } from '#shared/utils/sports';
 import type { ActivityModel, WeekBucket } from "./types/types";
 
 /** Convert a browser-local calendar day into an inclusive UTC boundary. */
@@ -47,7 +48,7 @@ export function groupActivitiesByWeek(activities: ActivityModel[], includeUndate
     const key = week ?? UNDATED_WEEK;
     const bucket = grouped[key] ?? (grouped[key] = Object.assign([] as ActivityModel[], { summary: {} as Record<string, number> }));
     bucket.push(activity);
-    const type = activity.type || activity.sport_type;
+    const type = sportId(activity);
     if (week && type && typeof activity.distance === "number" && Number.isFinite(activity.distance) && activity.distance > 0) {
       bucket.summary[type] = (bucket.summary[type] ?? 0) + activity.distance;
     }

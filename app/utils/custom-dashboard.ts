@@ -8,12 +8,14 @@ export const BLOCK_LABELS = {
   distanceChart: 'Distance over time', timeChart: 'Training time chart', types: 'Activity types',
   table: 'Activity table', calendar: 'Activity calendar',
   runningComparison: 'Running period comparison', runningGoals: 'Running goals', runningTrends: 'Running pace and heart rate',
+  comparison: 'Period comparison', goals: 'Training goals', trends: 'Sport trends',
 } as const;
 export type BlockKind = keyof typeof BLOCK_LABELS;
-export const RUNNING_CHART_BLOCK_KINDS: readonly BlockKind[] = ['runningComparison', 'runningGoals', 'runningTrends'];
+export const RUNNING_CHART_BLOCK_KINDS: readonly BlockKind[] = ['comparison', 'goals', 'trends'];
 export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types', ...RUNNING_CHART_BLOCK_KINDS];
 export type DashboardFilters = ActivityFilters;
 export interface DashboardBlock {
+  sport?: string;
   id: string; kind: BlockKind; title: string; width: 1 | 2;
   compact: boolean; columns: string[]; pageSize: string;
   columnsVersion?: 2;
@@ -40,7 +42,8 @@ export function normalizeCustomDashboard(value: unknown): CustomDashboard {
     const block = object(value);
     if (typeof block.id !== 'string' || !/^[\w-]+$/.test(block.id) || seen.has(block.id) || typeof block.kind !== 'string' || !Object.hasOwn(BLOCK_LABELS, block.kind)) continue;
     seen.add(block.id);
-    blocks.push({ id: block.id, kind: block.kind as BlockKind, title: typeof block.title === 'string' ? block.title.trim() : '', width: block.width === 2 ? 2 : 1,
+    const legacy = ({ runningComparison: 'comparison', runningGoals: 'goals', runningTrends: 'trends' } as Record<string, BlockKind>)[block.kind];
+    blocks.push({ ...(legacy ? { sport: 'Run' } : typeof block.sport === 'string' ? { sport: block.sport } : {}), id: block.id, kind: legacy ?? block.kind as BlockKind, title: typeof block.title === 'string' ? block.title.trim() : '', width: block.width === 2 ? 2 : 1,
       ...(isSummaryKind(block.kind as BlockKind) ? { summaryWidth: [1, 2, 3].includes(block.summaryWidth as number) ? block.summaryWidth as 1 | 2 | 3 : block.width === 2 ? 3 as const : 1 as const } : {}),
       compact: block.compact === true,
       ...normalizeActivityColumns(block),

@@ -67,22 +67,21 @@ describe('Interface preferences', () => {
     expect(blocks.every(block => !('filters' in block) && !('inheritFilters' in block))).toBe(true);
     expect(chartDashboardBlocks(prefs.layout)).toEqual(blocks);
   });
-  it('moves fixed running sections into existing saved layouts once and respects subsequent removal', () => {
+  it('preserves saved layouts without injecting running blocks', () => {
     const original = createDashboardBlock('distanceChart');
-    original.id = 'chart-runningGoals'; // A legacy user block may already occupy a new stable ID.
-    original.title = 'My distance';
     const prefs = normalizeInterfacePreferences({ layout: { blocks: [original] } });
-    const blocks = chartDashboardBlocks(prefs.layout);
-    expect(blocks[0]).toEqual(original);
-    expect(blocks.slice(1).map(block => block.kind)).toEqual(RUNNING_CHART_BLOCK_KINDS);
-    expect(blocks.slice(1).every(block => block.width === 2)).toBe(true);
-    expect(new Set(blocks.map(block => block.id)).size).toBe(4);
+    expect(chartDashboardBlocks(prefs.layout)).toEqual([original]);
+    expect(chartDashboardBlocks({ ...defaultChartLayout(), blocks: [] })).toEqual([]);
     expect(normalizeInterfacePreferences(prefs)).toEqual(prefs);
-    expect(chartDashboardBlocks({ ...defaultChartLayout(), blocks: [] }).map(block => block.kind)).toEqual(RUNNING_CHART_BLOCK_KINDS);
-    const saved = applyPreferencePatch(prefs, { 'layout.blocks': blocks.filter(block => block.kind !== 'runningGoals') });
-    expect(saved.layout.blocksVersion).toBe(2);
-    expect(chartDashboardBlocks(normalizeInterfacePreferences(saved).layout).some(block => block.kind === 'runningGoals')).toBe(false);
-    expect(chartDashboardBlocks(applyPreferencePatch(saved, { 'layout.blocks': [] }).layout)).toEqual([]);
+  });
+  it('preserves legacy running context, IDs and widths in saved and custom layouts', () => {
+    const original = { ...createDashboardBlock('runningGoals'), id: 'my-goals', title: 'My goals', width: 1 };
+    const prefs = normalizeInterfacePreferences({ layout: { blocks: [original] }, custom: { blocks: [original] }, presets: { saved: { name: 'Saved', activityFilters: { type: 'all', period: 12 }, layout: { blocks: [original] } } } });
+    const expected = { ...original, kind: 'goals', sport: 'Run' };
+    expect(chartDashboardBlocks(prefs.layout)).toEqual([expected]);
+    expect(prefs.custom.blocks).toEqual([expected]);
+    expect(prefs.presets.saved!.layout!.blocks).toEqual([expected]);
+    expect(normalizeInterfacePreferences(prefs)).toEqual(prefs);
   });
   it('persists mixed block order and per-block sizes without changing Custom, and resets the full chart layout', () => {
     const prefs = normalizeInterfacePreferences(null);

@@ -25,7 +25,7 @@ describe('Server training context', () => {
     expect(child).toHaveBeenCalledWith('plannedWorkouts');
     expect(db.doc).toHaveBeenCalledWith('users/strava:42/activities/42');
     expect(context.workouts[0]).toMatchObject({ notes: 'Hills', effort: 8 });
-    expect(context.completedRuns[0]).toEqual({ workoutId: 'w1', activityId: 42, date: '2026-10-23T10:00:00Z', distance: 5000, seconds: 1500, averageHeartrate: null });
+    expect(context.completedActivities[0]).toEqual({ sport: 'Run', workoutId: 'w1', activityId: 42, date: '2026-10-23T10:00:00Z', distance: 5000, seconds: 1500, averageHeartrate: null });
     expect(JSON.stringify(context)).not.toContain('Private name');
   });
   it('rejects impossible and reversed dates', () => {

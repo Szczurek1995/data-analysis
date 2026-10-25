@@ -15,6 +15,7 @@ Przed dodaniem elementu sprawdź `app/components` i `app/components/ui`. Formula
 - `Input` obsługuje tekst i liczby; ograniczenia `min`, `max`, `step`, `required`, `disabled` pozostają na kontrolce.
 - `Textarea` obsługuje dłuższy tekst. Ma wspólną minimalną wysokość; `rows` określa wielkość treści.
 - `Select` / `SelectTrigger` / `SelectContent` / `SelectItem` obsługują listy. `controlAttrs` przekazujemy do `SelectTrigger`.
+- Każdy `Select` ma wspólne pole wyszukiwania po etykietach (także dla wyboru wielu opcji). Pisanie na zamkniętej kontrolce otwiera wyszukiwanie. Filtrowanie nie zmienia zaznaczeń; fraza jest czyszczona przy zamknięciu. Własne złożone etykiety mogą podać `textValue` w `SelectItem`. Nie dodawaj osobnych implementacji wyszukiwania w formularzach.
 - `DatePicker` obsługuje datę. `ActivityDateRangePicker` składa zakres z dwóch takich pól.
 - `FormField group` opisuje grupy przycisków wyboru, np. dni treningowych, przez `role="group"` i wspólną nazwę.
 

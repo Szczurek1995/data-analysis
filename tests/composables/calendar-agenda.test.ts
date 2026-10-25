@@ -22,7 +22,7 @@ it('groups complete Monday–Sunday weeks across the year boundary and counts ru
   app.mount(host); await nextTick();
   expect(host.querySelector('h2')?.textContent).toBe('28 Dec 2026 – 3 Jan 2027');
   expect(host.querySelector('header')?.textContent).toContain('7.12\u00A0km actual / 7.00\u00A0km planned');
-  expect(host.querySelector('header')?.textContent).toContain('1/2 planned runs completed');
+  expect(host.querySelector('header')?.textContent).toContain('1/2 planned workouts completed');
   expect(host.querySelectorAll('.agenda-day')).toHaveLength(7);
   expect(host.querySelector('[aria-current="date"]')?.getAttribute('aria-label')).toBe('Thursday, 31 December 2026');
   expect(host.querySelector('.is-drop-target')?.getAttribute('data-workout-day')).toBe('2027-01-01');
@@ -40,7 +40,7 @@ it('omits absent plan targets, retains completion when actual activities are hid
   app.mount(host); await nextTick();
   expect(host.querySelector('header')?.textContent).toContain('0.00\u00A0km actual');
   expect(host.querySelector('header')?.textContent).not.toContain('km planned');
-  expect(host.querySelector('header')?.textContent).toContain('1/1 planned runs completed');
+  expect(host.querySelector('header')?.textContent).toContain('1/1 planned workouts completed');
   host.querySelector<HTMLButtonElement>('.agenda-date')!.click();
   expect(selected).toBe('2026-12-28');
   expect(host.querySelectorAll('li span').length).toBeGreaterThan(7);

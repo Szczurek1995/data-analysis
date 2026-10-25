@@ -5,6 +5,22 @@ import { createPinia } from 'pinia';
 import WorkoutEditor from '../../app/components/WorkoutEditor.vue';
 import type { PlannedWorkout } from '../../shared/types/training';
 
+// Date validation is independent of the popup's focus/positioning lifecycle.
+// Search and real form selection are covered by select-search and browser tests.
+vi.mock('../../app/components/WorkoutFields.vue', async () => {
+  const { defineComponent, onMounted } = await import('vue');
+  return { default: defineComponent({
+    props: { modelValue: { type: Object, required: true } },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      onMounted(() => {
+        if (!props.modelValue.sport) emit('update:modelValue', { ...props.modelValue, sport: 'Run', kind: props.modelValue.kind || 'Session' });
+      });
+      return () => null;
+    },
+  }) };
+});
+
 let app: App | undefined;
 const saveWorkout = vi.fn(async () => {});
 beforeEach(() => {
@@ -46,5 +62,5 @@ it('allows a future date for a new run', async () => {
 it('preserves editing existing historical runs', async () => {
   const workout: PlannedWorkout = { id: 'old', date: '2026-10-20', kind: 'Run', description: '', distance: null, seconds: null, planId: null, activityId: null, skipped: false, notes: '', effort: null };
   await mount(workout.date, workout); await save();
-  expect(saveWorkout).toHaveBeenCalledWith(workout, false, workout);
+  expect(saveWorkout).toHaveBeenCalledWith({ ...workout, sport: 'Run' }, false, workout);
 });

@@ -19,7 +19,7 @@ describe('Activity metric formatting', () => {
     expect(calculatePace({ type: 'Run', distance: 1000, moving_time: 299.8 })).toBe('5:00/km');
     expect(calculatePace({ type: 'Other', sport_type: 'Run', distance: 2000, moving_time: 601 })).toBe('5:01/km');
     expect(calculatePace({ type: 'Run', moving_time: 0, elapsed_time: 300, distance: 1000 })).toBe('5:00/km');
-    expect(calculatePace({ type: 'Ride', distance: 1000, moving_time: 300 })).toBe('-');
+    expect(calculatePace({ type: 'Ride', distance: 1000, moving_time: 300 })).toBe('12.0 km/h');
   });
   it.each([0, -1, Number.NaN, Infinity, undefined])('rejects invalid pace inputs %s', value => {
     expect(calculatePace({ type: 'Run', distance: value, moving_time: 300 })).toBe('-');

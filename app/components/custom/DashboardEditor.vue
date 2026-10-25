@@ -11,13 +11,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ColumnsHrLabels, type ColumnsHr } from '~/utils/types/types';
 import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/custom-dashboard';
 import PreferenceReorderList from '../PreferenceReorderList.vue';
+import { sportOptions } from '#shared/utils/sports';
+import { useAppStore } from '~/utils/stores/app';
+const store = useAppStore();
+const sports = computed(() => sportOptions(store.activities));
 const open = defineModel<boolean>('open', { required: true });
 const props = withDefaults(defineProps<{ scope?: 'custom' | 'charts' }>(), { scope: 'custom' });
 const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 const prefs = useInterfacePreferences();
 const draft = ref(normalizeCustomDashboard(null));
 const editorTitle = computed(() => props.scope === 'charts' ? 'Customize view' : 'Edit dashboard');
-const availableKinds = computed(() => (Object.keys(BLOCK_LABELS) as BlockKind[]).filter(kind => props.scope !== 'charts' || CHART_BLOCK_KINDS.includes(kind)));
+const availableKinds = computed(() => (Object.keys(BLOCK_LABELS) as BlockKind[]).filter(kind => !kind.startsWith('running') && (props.scope !== 'charts' || CHART_BLOCK_KINDS.includes(kind))));
 const kind = ref<BlockKind>('count');
 watch(availableKinds, kinds => { if (!kinds.includes(kind.value)) kind.value = 'count'; });
 const editorList = ref<HTMLElement>();
@@ -60,6 +64,7 @@ function save() {
           <template #options="{ id }">
             <div v-if="byId[id]" class="space-y-3 pb-2">
               <FormField v-slot="{ controlAttrs }" label="Title (optional)"><Input v-bind="controlAttrs" v-model="byId[id]!.title" type="text" :placeholder="BLOCK_LABELS[byId[id]!.kind]" /></FormField>
+              <FormField v-if="['comparison', 'trends', 'goals'].includes(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Sport context"><Select :model-value="byId[id]!.sport ?? 'inherit'" @update:model-value="byId[id]!.sport = $event === 'inherit' ? undefined : String($event)"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="inherit">Use activity filter</SelectItem><SelectItem value="all">All sports</SelectItem><SelectItem v-for="sport in sports" :key="sport.id" :value="sport.id">{{ sport.label }}</SelectItem></SelectContent></Select></FormField>
               <FormField v-if="isSummaryKind(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.summaryWidth" @update:model-value="byId[id]!.summaryWidth = $event as 1 | 2 | 3"><SelectTrigger v-bind="controlAttrs" aria-label="Summary width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/3</SelectItem><SelectItem :value="2">1/2</SelectItem><SelectItem :value="3">Full</SelectItem></SelectContent></Select></FormField>
               <FormField v-else v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.width" @update:model-value="byId[id]!.width = $event as 1 | 2"><SelectTrigger v-bind="controlAttrs" aria-label="Block width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/2</SelectItem><SelectItem :value="2">Full</SelectItem></SelectContent></Select></FormField>
               <CheckboxField v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" v-model="byId[id]!.compact" label="Compact summary" />

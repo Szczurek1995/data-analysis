@@ -63,12 +63,7 @@
                                             <template v-if="selectedType == 'all' || !selectedType">
                                                 {{ type }}:
                                             </template>
-                                            <b>{{ formatDistance(distance) }}</b><br>
-                                        </template>
-                                        <template
-                                            v-if="getTotalSummary(items.summary) > 0 && (selectedType == 'all' || !selectedType) && items.length > 1 && Object.keys(items.summary).length > 1">
-                                            Summary: <b>{{ formatDistance(getTotalSummary(items.summary))
-                                            }}</b>
+                                            <b>{{ formatSportDistance(distance, String(type)) }}</b><br>
                                         </template>
                                     </td>
                                     <td
@@ -107,13 +102,13 @@
                                     <td
                                         v-if="showColumnHr(ColumnsHr.TYPE)" class="px-4 py-2 border-b border-border"
                                         :class="{ 'bg-muted/30': index % 2 === 0 }">
-                                        {{ act.type || act.sport_type }}
+                                        {{ sportDefinition(act).label }}
                                     </td>
                                     <td
                                         v-if="showColumnHr(ColumnsHr.DISTANCE)"
                                         class="px-4 py-2 border-b border-border text-right whitespace-nowrap tabular-nums"
                                         :class="{ 'bg-muted/30': index % 2 === 0 }">
-                                        {{ formatDistance(act.distance) }}
+                                        {{ formatSportDistance(act.distance, activityType(act)) }}
                                     </td>
                                     <td
                                         v-if="showColumnHr(ColumnsHr.TIME)" class="px-4 py-2 border-b border-border text-right whitespace-nowrap tabular-nums"
@@ -159,7 +154,7 @@ import PreferenceResetButton from './PreferenceResetButton.vue';
 import { weeklyActivityProgress } from '~/utils/activity-progress';
 import { storeToRefs } from 'pinia';
 import { ColumnsHr, ColumnsHrLabels, type TableColumnsHr, type ActivityModel } from '../utils/types/types';
-import { calculatePace, formatActivityDate, formatActivityTime, formatDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
+import { calculatePace, formatActivityDate, formatActivityTime, formatSportDistance, formatHeartrate, formatMetric } from '../utils/ui/index';
 import { groupActivitiesByWeek, UNDATED_WEEK, toLocalDate } from '~/utils/activity-dates';
 import ListPagination from '~/components/ListPagination.vue';
 import StickyTableScroll from '~/components/StickyTableScroll.vue';
@@ -175,6 +170,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
+import { sportDefinition, matchesSport } from '#shared/utils/sports';
 const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; comparisonRecords?: ActivityModel[]; settings?: TablePreferences; filterKey?: string }>(), { active: true, embedded: false, records: undefined, comparisonRecords: undefined, settings: undefined, filterKey: '' });
 
 const appStore = useAppStore();
@@ -200,7 +196,7 @@ const selectedColumnsHr = computed<ColumnsHr[]>({
     },
 });
 
-const defaultColumnsHr: TableColumnsHr[] = [
+const defaultColumnsHr = computed<TableColumnsHr[]>(() => [
     { name: ColumnsHr.WEEK, label: ColumnsHrLabels[ColumnsHr.WEEK], width: 20, show: true, edit: false },
     { name: ColumnsHr.WEEK_DISTANCE, label: ColumnsHrLabels[ColumnsHr.WEEK_DISTANCE], width: 20, show: true, edit: false, hideOnlyForActivities: ['WeightTraining'] },
     { name: ColumnsHr.PROGRESS, label: ColumnsHrLabels[ColumnsHr.PROGRESS], width: 90, show: true, edit: true, hideOnlyForActivities: ['all'] },
@@ -210,18 +206,18 @@ const defaultColumnsHr: TableColumnsHr[] = [
     { name: ColumnsHr.TYPE, label: ColumnsHrLabels[ColumnsHr.TYPE], show: true, edit: true, showOnlyForActivities: ['all'] },
     { name: ColumnsHr.DISTANCE, label: ColumnsHrLabels[ColumnsHr.DISTANCE], width: 90, show: true, edit: true },
     { name: ColumnsHr.TIME, label: ColumnsHrLabels[ColumnsHr.TIME], show: true, edit: true },
-    { name: ColumnsHr.PACE, label: ColumnsHrLabels[ColumnsHr.PACE], show: true, edit: true, showOnlyForActivities: ['Run'] },
+    { name: ColumnsHr.PACE, label: selectedType.value === 'Ride' ? 'Speed' : selectedType.value === 'Swim' ? 'Pace /100 m' : ColumnsHrLabels[ColumnsHr.PACE], show: true, edit: true, showOnlyForActivities: ['Run', 'Ride', 'Swim'] },
     { name: ColumnsHr.AVG_MAX_HR, label: ColumnsHrLabels[ColumnsHr.AVG_MAX_HR], show: true, edit: true },
     { name: ColumnsHr.ELEV_GAIN, label: ColumnsHrLabels[ColumnsHr.ELEV_GAIN], show: true, edit: true },
-]
+])
 
-const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr, selectedType.value, tableSettings.value.columns));
+const columnsHr = computed(() => preferredTableColumns(defaultColumnsHr.value.map(column => column.name === ColumnsHr.PROGRESS && !sportDefinition(selectedType.value).distance ? { ...column, show: false, edit: false, hideOnlyForActivities: [selectedType.value] } : column), selectedType.value, tableSettings.value.columns));
 
 const activities = computed(() => props.embedded && props.records ? props.records : filterActivitiesByPeriod(
     activitiesStore.value, period.value, selectedType.value, new Date(today.value + 'T12:00:00'), true,
 ));
 const comparisonGroups = computed(() => groupActivitiesByWeek((props.comparisonRecords ?? props.records ?? activitiesStore.value)
-    .filter(item => selectedType.value === 'all' || activityType(item) === selectedType.value)));
+    .filter(item => selectedType.value === 'all' || matchesSport(item, selectedType.value))));
 
 const grouped = computed(() => groupActivitiesByWeek(activities.value));
 const tableGroups = computed(() => groupActivitiesByWeek(activities.value, true));
@@ -252,9 +248,6 @@ const columnsHrMap = computed(() =>
     ) as Record<ColumnsHr, TableColumnsHr>
 );
 
-function getTotalSummary(summary: Record<string, number>): number {
-    return Object.values(summary).reduce((total, distance) => total + (distance || 0), 0);
-}
 
 const progressByWeek = computed(() => Object.fromEntries(Object.entries(grouped.value).map(([week, bucket]) => [week,
     Object.fromEntries(Object.keys(bucket.summary).map(type => [type, weeklyActivityProgress(comparisonGroups.value, week, type)]))

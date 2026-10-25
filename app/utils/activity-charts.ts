@@ -1,3 +1,4 @@
+import { sportId, matchesSport } from '#shared/utils/sports';
 import type { ActivityModel } from './types/types';
 import { toLocalDate, localISOWeekKey } from './activity-dates';
 import { getActivitySeconds } from './ui';
@@ -45,7 +46,7 @@ export function activityTypeColor(type: string): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 export function activityType(activity: ActivityModel): string {
-  return activity.type || activity.sport_type || 'Unknown';
+  return sportId(activity);
 }
 const dayDate = (day: string) => new Date(day + 'T12:00:00');
 const dateKey = (date: Date) => toLocalDate(date.toISOString());
@@ -65,8 +66,8 @@ export function filterActivitiesByPeriod(activities: ActivityModel[], period: Ch
   const startDay = dateKey(start);
   return activities.filter(activity => {
     const day = toLocalDate(activity.start_date);
-    if (!day) return includeUndated && period === 'all' && (selectedType === 'all' || activityType(activity) === selectedType);
-    return day && day <= today && (period === 'all' || day >= startDay) && (selectedType === 'all' || activityType(activity) === selectedType);
+    if (!day) return includeUndated && period === 'all' && (selectedType === 'all' || matchesSport(activity, selectedType));
+    return day && day <= today && (period === 'all' || day >= startDay) && (selectedType === 'all' || matchesSport(activity, selectedType));
   });
 }
 

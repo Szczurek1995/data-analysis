@@ -8,7 +8,7 @@ import type {
   TrainingGoal,
   ActivitySelection,
 } from "../utils/types/types";
-import { currentRange, isRun, localDay, shiftDay } from '~/utils/running';
+import { currentRange, localDay, shiftDay } from '~/utils/running';
 import { toLocalDate } from '~/utils/activity-dates';
 
 export function useAnalyze() {
@@ -23,9 +23,10 @@ export function useAnalyze() {
     longRunDay?: Weekday,
     trainingGoal?: TrainingGoal,
     structuredPlan = false,
+    trainingProfile?: import('#shared/utils/training-profile').TrainingProfile,
   ): Promise<{ data: AnalyzeResponse | null; error: ApiError | null }> => {
     try {
-      const selected = structuredPlan ? activities.filter(isRun) : activities;
+      const selected = activities;
       const analysisActivities: AnalysisActivityInput[] = selected.map((activity) => ({
         sport_type: activity.sport_type || activity.type,
         start_date: activity.start_date,
@@ -40,7 +41,7 @@ export function useAnalyze() {
       const nextMonday = shiftDay(currentRange('week').start, 7);
       const data = await $fetch<AnalyzeResponse>("/api/analyze", {
         method: "POST",
-        body: { activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
+        body: { trainingProfile, activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
           ...(structuredPlan ? { structuredPlan: true, trainingContextRange: contextRange, planningWeek: { start: nextMonday, end: shiftDay(nextMonday, 6) } } : {}) },
       });
       return { data, error: null };

@@ -58,7 +58,7 @@ beforeEach(() => {
   mocks.orderBy.mockReturnValue({ limit: mocks.limit });
   mocks.limit.mockReturnValue({ get: mocks.historyGet });
   mocks.generate.mockResolvedValue({ response: { text: () => "<h3>Plan</h3>" } });
-  mocks.trainingContext.mockResolvedValue({ range: { start: '2026-10-01', end: '2026-10-24' }, workouts: [], completedRuns: [] });
+  mocks.trainingContext.mockResolvedValue({ range: { start: '2026-10-01', end: '2026-10-24' }, workouts: [], completedActivities: [] });
   vi.stubGlobal("defineEventHandler", (handler: unknown) => handler);
   vi.stubGlobal("readBody", () => mocks.body);
   vi.stubGlobal("createError", (value: object) => Object.assign(new Error("Request failed"), value));
@@ -71,12 +71,31 @@ async function handler() {
 }
 
 describe("Analysis endpoint", () => {
+  it('plans a leading sport and supporting sports using mixed history', async () => {
+    const trainingProfile = { focus: 'sport', primarySport: 'Ride', sports: ['Swim'], event: null };
+    const workouts = ['Ride', 'Swim'].map(sport => ({ sport, date: '2026-10-27', kind: 'Trening', description: '', distance: null, seconds: 1800 }));
+    mocks.body = validRequest({ trainingProfile, trainingGoal: 'general_fitness', structuredPlan: true, activities: [activity, { ...activity, sport_type: 'Soccer', distance: null, moving_time: null }, { ...activity, sport_type: 'Swim', distance: 25 }], activitySelection: { mode: 'latest', limit: 3 }, planningWeek: { start: '2026-10-26', end: '2026-11-01' }, trainingContextRange: { start: '2026-10-01', end: '2026-10-24' } });
+    mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Plan</p>', workouts }) } });
+    await expect((await handler())({} as never)).resolves.toMatchObject({ proposedWorkouts: workouts });
+    expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Soccer');
+    expect(JSON.stringify(mocks.generate.mock.calls)).toContain('allowedSports');
+    expect(JSON.stringify(mocks.generate.mock.calls)).toContain('0.025');
+    mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Plan</p>', workouts: [{ ...workouts[0], sport: 'Run' }] }) } });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 502 });
+    mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Plan</p>', workouts: [{ date: '2026-10-27', kind: 'Trening', description: '', distance: null, seconds: 1800 }] }) } });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 502 });
+  });
+  it('rejects incomplete event profiles before calling AI', async () => {
+    mocks.body = validRequest({ trainingProfile: { focus: 'triathlon', primarySport: null, sports: [], event: { name: 'Race', distances: { Swim: 750 } } }, trainingGoal: 'race' });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
   it('returns a validated structured proposal with account-scoped execution context', async () => {
     const planningWeek = { start: '2026-10-26', end: '2026-11-01' };
     const trainingContextRange = { start: '2026-10-01', end: '2026-10-24' };
     mocks.body = validRequest({ structuredPlan: true, planningWeek, trainingContextRange });
-    mocks.trainingContext.mockResolvedValue({ range: trainingContextRange, workouts: [{ notes: 'Tired after hills', effort: 8, activityId: 1 }], completedRuns: [{ distance: 5000 }] });
-    const proposal = { date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: null };
+    mocks.trainingContext.mockResolvedValue({ range: trainingContextRange, workouts: [{ notes: 'Tired after hills', effort: 8, activityId: 1 }], completedActivities: [{ distance: 5000 }] });
+    const proposal = { sport: 'Run', date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: null };
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Podsumowanie</p>', workouts: [proposal] }) } });
     await expect((await handler())({} as never)).resolves.toEqual({ analysis: '<p>Podsumowanie</p>', proposedWorkouts: [proposal] });
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', trainingContextRange);

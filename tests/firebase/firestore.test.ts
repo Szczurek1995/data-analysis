@@ -21,6 +21,25 @@ beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
 
 describe("Firestore ownership", () => {
+  it('links every sport only to a compatible workout and validates scoped goals', async () => {
+    const db = env.authenticatedContext('strava:42').firestore();
+    const root = 'users/strava:42/';
+    for (const [index, sport] of ['Run', 'Ride', 'Swim', 'Soccer', 'FutureSport'].entries()) {
+      const id = index + 1;
+      await db.doc(root + 'activities/' + id).set({ id, type: sport, sport_type: sport === 'Ride' ? 'GravelRide' : sport, distance: 0, start_date: '2026-10-24' });
+      const assign = (targetSport: string) => {
+        const batch = db.batch();
+        batch.set(db.doc(root + 'plannedWorkouts/w' + id), { ...planned('w' + id, id), sport: targetSport });
+        batch.set(db.doc(root + 'activityLinks/' + id), { activityId: id, workoutId: 'w' + id });
+        return batch.commit();
+      };
+      await assertFails(assign(sport === 'Run' ? 'Swim' : 'Run'));
+      await assertSucceeds(assign(sport));
+      await assertFails(db.doc(root + 'plannedWorkouts/w' + id).update({ sport: 'Yoga' }));
+    }
+    for (const sport of ['all', 'Swim', 'Soccer']) await assertSucceeds(db.doc(root + 'runningGoals/' + sport).set({ id: sport, sport, period: 'week', metric: 'count', target: 3 }));
+    for (const sport of ['all', 'Soccer']) await assertFails(db.doc(root + 'runningGoals/bad').set({ id: 'bad', sport, period: 'week', metric: 'distance', target: 5000 }));
+  });
   const planned = (id = 'w1', activityId: number | null = null) => ({ id, date: '2026-10-24', kind: 'Easy run', description: '', distance: null, seconds: null, activityId, planId: null, skipped: false, notes: '', effort: null });
   it('isolates running goals, plans, workouts and links between accounts', async () => {
     const owner = env.authenticatedContext('strava:42').firestore();

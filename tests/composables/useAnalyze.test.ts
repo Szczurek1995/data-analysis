@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Analysis activity payload", () => {
-  it('requests next week as a structured running plan without sending client notes or private activity data', async () => {
+  it('requests next week as a structured multisport plan without sending client notes or private activity data', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
     try {
@@ -38,7 +38,7 @@ describe("Analysis activity payload", () => {
       expect(body.structuredPlan).toBe(true);
       expect(body.planningWeek).toEqual({ start: '2026-11-02', end: '2026-11-08' });
       expect(body.trainingContextRange).toEqual({ start: '2026-10-01', end: '2026-10-01' });
-      expect(body.activities).toHaveLength(1);
+      expect(body.activities).toHaveLength(2);
       expect(Object.keys(body.activities[0])).toHaveLength(7);
       expect(JSON.stringify(body)).not.toContain('Private activity name');
     } finally { vi.useRealTimers(); }

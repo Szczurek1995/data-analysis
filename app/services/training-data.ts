@@ -3,7 +3,7 @@ import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import type { ActivityModel } from '#shared/types/domain';
 import type { PlannedWorkout, ProposedWorkout, RunningGoal, TrainingPlan } from '#shared/types/training';
 import { validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
-import { isRun } from '~/utils/running';
+import { matchesSport } from '#shared/utils/sports';
 import { acknowledged } from './firestore-writes';
 
 type Sdk = typeof import('firebase/firestore');
@@ -82,7 +82,7 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       const nextLink = nextActivityId !== null ? reference('activityLinks', String(nextActivityId)) : null;
       const link = nextLink ? await tx.get(nextLink) : null;
       const activity = nextActivityId !== null ? await tx.get(reference('activities', String(nextActivityId))) : null;
-      if (nextActivityId !== null && (!activity?.exists() || !isRun(activity.data() as ActivityModel))) throw new Error('Choose an existing running activity.');
+      if (nextActivityId !== null && (!activity?.exists() || !matchesSport(activity.data() as ActivityModel, workout.sport ?? 'Run'))) throw new Error('Choose an existing activity of the same sport.');
       if (link?.exists() && link.data().workoutId !== workout.id) throw new Error('This activity is already linked to another workout.');
       check();
       if (previousLink && previous?.activityId !== nextActivityId && oldLink?.data()?.workoutId === workout.id) tx.delete(previousLink);

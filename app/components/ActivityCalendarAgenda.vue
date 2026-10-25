@@ -4,9 +4,10 @@ import { getLocalTimeZone, isSameDay, isSameMonth, type DateValue } from '@inter
 import type { ActivityModel } from '#shared/types/domain';
 import type { PlannedWorkout } from '#shared/types/training';
 import { runningSummary, runsInRange, workoutStatus } from '~/utils/running';
-import { formatDistance } from '~/utils/ui';
+import { formatSportDistance, formatDuration } from '~/utils/ui';
 import { toLocalDate } from '~/utils/activity-dates';
 
+import { sportDefinition } from '#shared/utils/sports';
 const props = defineProps<{
   weeks: DateValue[][]; month: DateValue; selectedDate: DateValue; today: DateValue;
   activities: ActivityModel[]; completedActivities: ActivityModel[]; workouts: PlannedWorkout[]; targetDay: string | null;
@@ -21,12 +22,15 @@ const weeksWithSummary = computed(() => props.weeks.map(days => {
   const start = days[0]!, end = days[days.length - 1]!;
   const range = { start: start.toString(), end: end.toString() };
   const workouts = props.workouts.filter(row => row.date >= range.start && row.date <= range.end);
-  const targets = workouts.filter(row => row.distance !== null);
+  const rows = runsInRange(props.activities, range, 'all');
+  const sports = [...new Set([...rows.map(row => sportDefinition(row).id), ...workouts.map(row => row.sport ?? 'Run')])].map(sport => {
+    const targets = workouts.filter(row => (row.sport ?? 'Run') === sport && row.distance !== null);
+    return { sport, actual: runningSummary(runsInRange(rows, range, sport)).distance, planned: targets.length ? targets.reduce((sum, row) => sum + row.distance!, 0) : null };
+  });
   return {
     days, key: range.start,
     label: `${shortDate.format(start.toDate(zone))} – ${shortDate.format(end.toDate(zone))}`,
-    actual: runningSummary(runsInRange(props.activities, range)).distance,
-    planned: targets.length ? targets.reduce((sum, row) => sum + row.distance!, 0) : null,
+    sports, seconds: runningSummary(rows).seconds, sessions: rows.length,
     completed: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Completed').length,
     skipped: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Skipped').length,
     review: workouts.filter(row => workoutStatus(row, props.completedActivities, props.today.toString()) === 'Needs review').length,
@@ -40,8 +44,9 @@ const weeksWithSummary = computed(() => props.weeks.map(days => {
     <section v-for="week in weeksWithSummary" :key="week.key" class="activity-card agenda-week overflow-hidden" :data-current-week="week.days.some(date => isSameDay(date, today)) || undefined" :aria-labelledby="`${id}-${week.key}`">
       <header class="space-y-2 border-b border-border bg-muted/30 p-4">
         <h2 :id="`${id}-${week.key}`" class="text-sm font-bold">{{ week.label }}</h2>
-        <p class="text-xs text-muted-foreground">Running: <span class="font-semibold text-foreground">{{ formatDistance(week.actual) }} actual<span v-if="week.planned !== null"> / {{ formatDistance(week.planned) }} planned</span></span></p>
-        <p v-if="week.count" class="text-xs text-muted-foreground">{{ week.completed }}/{{ week.count }} planned runs completed<span v-if="week.skipped"> · {{ week.skipped }} skipped</span><span v-if="week.review"> · {{ week.review }} need review</span></p>
+        <p class="text-xs text-muted-foreground">{{ week.sessions }} activities · {{ formatDuration(week.seconds) }}</p>
+        <p v-for="sport in week.sports" :key="sport.sport" class="text-xs text-muted-foreground">{{ sportDefinition(sport.sport).label }}: <span class="font-semibold text-foreground">{{ formatSportDistance(sport.actual, sport.sport) }} actual<span v-if="sport.planned !== null"> / {{ formatSportDistance(sport.planned, sport.sport) }} planned</span></span></p>
+        <p v-if="week.count" class="text-xs text-muted-foreground">{{ week.completed }}/{{ week.count }} planned workouts completed<span v-if="week.skipped"> · {{ week.skipped }} skipped</span><span v-if="week.review"> · {{ week.review }} need review</span></p>
       </header>
       <ol>
         <li v-for="date in week.days" :key="date.toString()" :data-workout-day="date.toString()" class="agenda-day" :class="{ 'is-empty': !occupiedDays.has(date.toString()), 'is-selected': isSameDay(date, selectedDate), 'is-today': isSameDay(date, today), 'is-drop-target': targetDay === date.toString(), 'outside-month': !isSameMonth(date, month) }">
