@@ -32,6 +32,8 @@ Na szerokich ekranach `DashboardGrid` stosuje masonry: `useDashboardMasonry` mie
 
 Stałe narzędzia nad przyciskami modala umieszczaj w slocie `footer-top` komponentu `DialogContent`. Ten obszar pozostaje poza przewijaną treścią i nie zasłania jej. Edytor Charts i Custom używa go do pojedynczej sekcji „Add block”, bez duplikowania kontrolek na początku i końcu listy.
 
+Kalendarze korzystają ze wspólnego `ActivityCalendarPanel`. Poniżej 640 px `ActivityCalendarAgenda` układa pełne tygodnie od poniedziałku do niedzieli w pionową listę dni z podsumowaniami biegania. Połączony plan i aktywność mają jedną kartę. Wspólny szablon planowanego treningu zachowuje status, edycję i `useWorkoutMoving`; na telefonie tylko osobny uchwyt przechwytuje gest przeciągania, a reszta karty pozwala przewijać stronę. Daty i wybór dnia są współdzielone z siatką na większych ekranach. Obie wersje zawsze pokazują plany i aktywności Strava, bez lokalnych filtrów widoczności. Dodawanie korzysta ze wspólnego szablonu „Add run” przy konkretnym dniu, wyłącznie od dzisiaj; formularz zachowuje tę samą blokadę przeszłych dat.
+
 ## Kontrola spójności
 
 `npm run lint` blokuje surowe `input`, `textarea`, `select` i `label` poza biblioteką UI oraz lokalne nadpisywanie wyglądu kontrolek i odstępu `FormField`. Zmiany wspólnego wyglądu wprowadzaj w komponentach bazowych, tak aby obejmowały wszystkie formularze jednocześnie.

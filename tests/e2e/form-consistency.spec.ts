@@ -1,5 +1,6 @@
 import { test, expect, activity } from './fixtures';
 import type { Locator } from '@playwright/test';
+import { localDay } from '../../app/utils/running';
 
 async function appearance(control: Locator) {
   return control.evaluate(element => {
@@ -35,7 +36,7 @@ for (const [theme, width] of [['dark', 1402], ['light', 390]] as const) {
     expect(await appearance(comparison.getByLabel('From', { exact: true }).first())).toEqual(baseline);
 
     await page.goto('/activities/calendar');
-    await page.getByRole('button', { name: 'Add planned run', exact: true }).click();
+    await page.getByRole('button', { name: `Add planned run on ${localDay(new Date())}`, exact: true }).click();
     const workout = page.getByRole('dialog', { name: 'Add planned run', exact: true });
     for (const name of ['Training date', 'Workout type', 'Planned distance (km, optional)', 'Planned time (minutes, optional)', 'Completed Strava run', 'Perceived effort (1–10, optional)']) {
       expect(await appearance(workout.getByLabel(name, { exact: true }))).toEqual(baseline);

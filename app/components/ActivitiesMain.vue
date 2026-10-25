@@ -25,7 +25,7 @@
       <InterfacePreferencesStatus errors-only class="empty:hidden" />
     </div>
     <div id="activity-table" class="activity-view min-w-0"><ActivitiesTable :active="viewActive === 'table'" /></div>
-    <div id="activity-calendar" class="activity-view min-w-0"><ActivitiesCalendar v-if="calendarLoaded" /></div>
+    <div id="activity-calendar" class="activity-view min-w-0"><ActivitiesCalendar v-if="calendarLoaded" :active="viewActive === 'calendar'" /></div>
     <div id="activity-charts" class="activity-view min-w-0"><ActivitiesChart v-if="chartsLoaded" :active="viewActive === 'charts'" /></div>
     <div id="activity-custom" class="activity-view min-w-0"><ActivitiesCustom v-if="customLoaded" :active="viewActive === 'custom'" /></div>
   </div>

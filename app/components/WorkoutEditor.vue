@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId } from 'vue';
+import { useNow } from '@vueuse/core';
+import { parseDate } from '@internationalized/date';
 import type { PlannedWorkout, ProposedWorkout } from '#shared/types/training';
-import { isRun, matchingRuns } from '~/utils/running';
+import { isRun, localDay, matchingRuns } from '~/utils/running';
 import { toLocalDate } from '~/utils/activity-dates';
 import { useAppStore } from '~/utils/stores/app';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,8 @@ const open = defineModel<boolean>('open', { required: true });
 const props = defineProps<{ workout: PlannedWorkout | null; date: string }>();
 const data = useFirestoreData(), training = data.training, store = useAppStore();
 const formId = useId();
+const now = useNow({ interval: 60_000 });
+const minimumDate = computed(() => props.workout ? undefined : parseDate(localDay(now.value)));
 const draft = ref<ProposedWorkout>({ date: props.date, kind: 'Easy run', description: '', distance: null, seconds: null });
 const notes = ref(''), effort = ref<number | string>(''), selectedActivity = ref(''), skipped = ref(false), error = ref(''), confirmDelete = ref(false);
 const draftId = ref('');
@@ -27,7 +31,7 @@ watch(open, value => {
   if (!value) return;
   const row = props.workout;
   draftId.value = row?.id ?? crypto.randomUUID();
-  draft.value = row ? { date: row.date, kind: row.kind, description: row.description, distance: row.distance, seconds: row.seconds } : { date: props.date, kind: 'Easy run', description: '', distance: null, seconds: null };
+  draft.value = row ? { date: row.date, kind: row.kind, description: row.description, distance: row.distance, seconds: row.seconds } : { date: props.date < localDay(new Date()) ? localDay(new Date()) : props.date, kind: 'Easy run', description: '', distance: null, seconds: null };
   notes.value = row?.notes ?? ''; effort.value = row?.effort ?? ''; selectedActivity.value = row?.activityId != null ? String(row.activityId) : ''; skipped.value = row?.skipped ?? false;
   error.value = ''; confirmDelete.value = false;
 });
@@ -36,6 +40,7 @@ watch(selectedActivity, value => { if (value) skipped.value = false; });
 async function save(remove = false) {
   try {
     if (remove && !props.workout) return;
+    if (!props.workout && draft.value.date < localDay(new Date())) throw new Error('New runs can only be planned for today or a future date.');
     const row: PlannedWorkout = remove ? props.workout! : { ...draft.value, id: draftId.value, planId: props.workout?.planId ?? null, notes: notes.value, effort: effort.value === '' ? null : Number(effort.value), skipped: skipped.value, activityId: selectedActivity.value ? Number(selectedActivity.value) : null };
     await training.saveWorkout(row, remove, props.workout ?? undefined);
     open.value = false;
@@ -48,7 +53,7 @@ async function save(remove = false) {
       <template #header><DialogHeader><DialogTitle>{{ workout ? 'Edit planned run' : 'Add planned run' }}</DialogTitle><DialogDescription>Edit the plan and optionally link a completed Strava run. Saving confirms the selected link.</DialogDescription></DialogHeader></template>
       <form :id="formId" class="space-y-4" @submit.prevent="save()">
         <fieldset :disabled="training.busy.value" class="min-w-0 space-y-4">
-          <WorkoutFields v-model="draft" />
+          <WorkoutFields v-model="draft" :min-date="minimumDate" />
           <FormField v-slot="{ controlAttrs }" label="Completed Strava run"><Select :model-value="selectedActivity || 'unlinked'" :disabled="training.busy.value" @update:model-value="selectedActivity = $event === 'unlinked' ? '' : String($event)"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent class="max-w-[calc(100vw-2rem)]"><SelectItem value="unlinked">No linked activity</SelectItem><SelectItem v-for="row in available" :key="row.id" :value="String(row.id)">{{ toLocalDate(row.start_date) }} · {{ row.name || 'Run' }} · {{ (row.distance / 1000).toFixed(2) }} km</SelectItem></SelectContent></Select></FormField>
           <div v-if="!selectedActivity && suggestions.length" class="space-y-2 rounded-lg bg-muted p-3"><p class="text-sm">Suggested runs on the planned day (review before saving):</p><Button v-for="row in suggestions" :key="row.id" size="sm" variant="outline" type="button" class="mr-2 max-w-full" @click="selectedActivity = String(row.id)">Use {{ row.name || row.id }}</Button></div>
           <Button v-if="selectedActivity" type="button" size="sm" variant="outline" @click="selectedActivity = ''">Unlink activity</Button>
