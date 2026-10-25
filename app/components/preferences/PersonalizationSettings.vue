@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
-import FormField from './FormField.vue';
+import FormField from '../shared/FormField.vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ActivityView } from '#shared/utils/activity-views';
 const prefs = useInterfacePreferences();

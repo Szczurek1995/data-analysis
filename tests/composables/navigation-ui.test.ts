@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from 'vue';
 import DefaultLayout from '../../app/layouts/Default.vue';
-import ResponsivePageActions from '../../app/components/ResponsivePageActions.vue';
+import ResponsivePageActions from '../../app/components/shared/ResponsivePageActions.vue';
 import type { ActivityView } from '../../shared/utils/activity-views';
 
-vi.mock('../../app/components/ModeToggle.vue', () => ({ default: { render: () => h('button', { 'aria-label': 'Toggle theme' }, 'Theme') } }));
-vi.mock('../../app/components/FirestoreStatus.vue', () => ({ default: { render: () => h('p', 'Connected') } }));
+vi.mock('../../app/components/layout/ModeToggle.vue', () => ({ default: { render: () => h('button', { 'aria-label': 'Toggle theme' }, 'Theme') } }));
+vi.mock('../../app/components/layout/FirestoreStatus.vue', () => ({ default: { render: () => h('p', 'Connected') } }));
 let app: App | undefined;
 let host: HTMLDivElement;
 let viewport = 1440;

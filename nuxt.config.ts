@@ -30,9 +30,12 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
   ],
 
-  // Barrel files are imported explicitly. Excluding them from component discovery
-  // prevents a component and its barrel export from receiving the same name.
-  components: [{ path: "~/components", ignore: ["**/index.ts"] }],
+  // Module folders organize files without changing component names in templates.
+  // UI primitives keep their Ui prefix; barrel files are imported explicitly.
+  components: [
+    { path: "~/components/ui", prefix: "Ui", ignore: ["**/index.ts"] },
+    { path: "~/components", pathPrefix: false, ignore: ["ui/**", "**/index.ts"] },
+  ],
 
   vite: {
     cacheDir: process.env.NUXT_TEST_RUNTIME === 'true' ? '.cache/vite-e2e' : undefined,

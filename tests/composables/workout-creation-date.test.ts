@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createPinia } from 'pinia';
-import WorkoutEditor from '../../app/components/WorkoutEditor.vue';
+import WorkoutEditor from '../../app/components/training/WorkoutEditor.vue';
 import type { PlannedWorkout } from '../../shared/types/training';
 
 // Date validation is independent of the popup's focus/positioning lifecycle.
 // Search and real form selection are covered by select-search and browser tests.
-vi.mock('../../app/components/WorkoutFields.vue', async () => {
+vi.mock('../../app/components/training/WorkoutFields.vue', async () => {
   const { defineComponent, onMounted } = await import('vue');
   return { default: defineComponent({
     props: { modelValue: { type: Object, required: true } },

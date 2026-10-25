@@ -123,20 +123,20 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import ResponsivePageActions from '~/components/ResponsivePageActions.vue';
+import ResponsivePageActions from '~/components/shared/ResponsivePageActions.vue';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import ActivityDateRangePicker from '~/components/ActivityDateRangePicker.vue';
+import ActivityDateRangePicker from '~/components/activities/ActivityDateRangePicker.vue';
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import FormField from './FormField.vue';
-import CheckboxField from './CheckboxField.vue';
+import FormField from '../shared/FormField.vue';
+import CheckboxField from '../shared/CheckboxField.vue';
 import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@iconify/vue';
 import { getLocalTimeZone, today } from '@internationalized/date';
-import DatePicker from './DatePicker.vue';
-import TrainingProfileFields from './TrainingProfileFields.vue';
+import DatePicker from '../shared/DatePicker.vue';
+import TrainingProfileFields from '../training/TrainingProfileFields.vue';
 import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '~/utils/types/types';
 import type { AnalysisForm } from '~/utils/types/analysis-form';
 

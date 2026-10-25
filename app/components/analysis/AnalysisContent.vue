@@ -21,7 +21,7 @@ import { computed } from 'vue';
 import type { AnalysisEntry } from '~/utils/types/types';
 import { analysisParameters } from '~/utils/analysis-presentation';
 import { prepareAnalysisHtml } from '~/utils/analysis-html';
-import PlanReview from './PlanReview.vue';
+import PlanReview from '../training/PlanReview.vue';
 const props = defineProps<{ entry: AnalysisEntry }>();
 const parameters = computed(() => analysisParameters(props.entry));
 const preparedHtml = computed(() => prepareAnalysisHtml(props.entry.analysis));

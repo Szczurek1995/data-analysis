@@ -62,7 +62,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import StickyTableScroll from '~/components/StickyTableScroll.vue';
+import StickyTableScroll from '~/components/shared/StickyTableScroll.vue';
 import type { ActivityModel } from '~/utils/types/types';
 import { calculatePace, formatActivityDate, formatActivityTime, formatDistance } from '~/utils/ui';
 

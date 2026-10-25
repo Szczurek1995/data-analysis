@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
-import PreferenceReorderList from '../../app/components/PreferenceReorderList.vue';
+import PreferenceReorderList from '../../app/components/preferences/PreferenceReorderList.vue';
 
-import SavedActivityViews from '../../app/components/SavedActivityViews.vue';
-import PersonalizationSettings from '../../app/components/PersonalizationSettings.vue';
+import SavedActivityViews from '../../app/components/preferences/SavedActivityViews.vue';
+import PersonalizationSettings from '../../app/components/preferences/PersonalizationSettings.vue';
 import ChartSummaries from '../../app/components/charts/ChartSummaries.vue';
 
 
 
-import PreferenceResetButton from '../../app/components/PreferenceResetButton.vue';
+import PreferenceResetButton from '../../app/components/preferences/PreferenceResetButton.vue';
 import SettingsPage from '../../app/pages/settings.vue';
 
 import { applyPreferencePatch, chartDashboardBlocks, defaultChartLayout, normalizeInterfacePreferences } from '../../app/utils/interface-preferences';

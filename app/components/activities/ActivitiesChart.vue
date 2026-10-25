@@ -19,9 +19,9 @@
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Button } from '@/components/ui/button';
-import DashboardGrid from './custom/DashboardGrid.vue';
-import DashboardEditor from './custom/DashboardEditor.vue';
-import PreferenceResetButton from './PreferenceResetButton.vue';
+import DashboardGrid from '../dashboard/DashboardGrid.vue';
+import DashboardEditor from '../dashboard/DashboardEditor.vue';
+import PreferenceResetButton from '../preferences/PreferenceResetButton.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { chartDashboardBlocks } from '~/utils/interface-preferences';
 defineProps<{ active: boolean }>();

@@ -4,8 +4,8 @@ import { parseDate, type CalendarDate, type DateValue } from '@internationalized
 import type { ProposedWorkout } from '#shared/types/training';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import FormField from './FormField.vue';
-import DatePicker from './DatePicker.vue';
+import FormField from '../shared/FormField.vue';
+import DatePicker from '../shared/DatePicker.vue';
 import { sportDefinition, sportOptions } from '#shared/utils/sports';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 const sports = computed(() => sportOptions([...(props.sports ?? []).map(type => ({ type })), ...(model.value.sport ? [{ type: model.value.sport }] : [])]));

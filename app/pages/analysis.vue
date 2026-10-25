@@ -87,18 +87,18 @@ import {
     AccordionTrigger,
 } from '@/components/ui/accordion'
 
-import CheckboxField from '~/components/CheckboxField.vue'
+import CheckboxField from '~/components/shared/CheckboxField.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
 import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from "../utils/types/types";
 
 import { DISTANCE_PRESETS } from "../utils/types/types";
-import AnalysisContent from '~/components/AnalysisContent.vue';
-import AnalysisGenerateDialog from '~/components/AnalysisGenerateDialog.vue';
-import AnalysisDeleteDialog from '~/components/AnalysisDeleteDialog.vue';
-import DeleteButton from '~/components/DeleteButton.vue';
-import ActivityListEditorDialog from '~/components/ActivityListEditorDialog.vue';
+import AnalysisContent from '~/components/analysis/AnalysisContent.vue';
+import AnalysisGenerateDialog from '~/components/analysis/AnalysisGenerateDialog.vue';
+import AnalysisDeleteDialog from '~/components/analysis/AnalysisDeleteDialog.vue';
+import DeleteButton from '~/components/shared/DeleteButton.vue';
+import ActivityListEditorDialog from '~/components/activities/ActivityListEditorDialog.vue';
 import { formatAnalysisCreatedAt, formatAnalysisTargetDate, formatAnalysisDistance } from '~/utils/analysis-presentation';
 import { useAppStore } from '~/utils/stores/app';
 import { useToast } from '~/composables/useToast';

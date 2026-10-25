@@ -9,20 +9,20 @@ describe("Application language", () => {
     expect(source("nuxt.config.ts")).toContain('lang: "en"');
     expect(source("app/components/ui/calendar/Calendar.vue")).toContain('locale: "en-GB"');
     expect(source("app/utils/analysis-presentation.ts")).toContain("toLocaleString('en-GB',");
-    expect(source("app/components/ActivitiesTable.vue")).toContain("formatActivityDate(act.start_date)");
-    const calendar = source("app/components/ActivityCalendarPanel.vue");
+    expect(source("app/components/activities/ActivitiesTable.vue")).toContain("formatActivityDate(act.start_date)");
+    const calendar = source("app/components/activities/calendar/ActivityCalendarPanel.vue");
     expect(calendar).toContain("new Intl.DateTimeFormat('en-GB', { weekday:");
     expect(calendar).toContain("new Intl.DateTimeFormat('en-GB', { hour:");
     expect(calendar).toContain("dateFormatter.format(selectedDate.value.toDate(timeZone))");
     expect(calendar).toContain("timeFormatter.format(date)");
     expect(calendar).toContain('locale="en-GB"');
-    for (const path of ["app/components/ActivitiesTable.vue", "app/components/ActivitiesCalendar.vue"]) {
+    for (const path of ["app/components/activities/ActivitiesTable.vue", "app/components/activities/calendar/ActivitiesCalendar.vue"]) {
       expect(source(path)).not.toContain("pl-PL");
     }
   });
   it("keeps Gemini output Polish and marks its rendered content with the correct language", () => {
     expect(source("server/api/analyze.post.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
-    expect(source("app/components/AnalysisContent.vue")).toContain('lang="pl"');
+    expect(source("app/components/analysis/AnalysisContent.vue")).toContain('lang="pl"');
     expect(source("app/utils/analysis-html.ts")).toContain("sanitizeHtml(html)");
   });
   it("uses English messages when rejecting corrupt legacy records", () => {

@@ -21,7 +21,7 @@
   </section>
 </template>
 <script setup lang="ts">
-import DashboardBlockHeader from '../custom/DashboardBlockHeader.vue';
+import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';
 import { computed, ref, useId } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { Bar } from 'vue-chartjs';

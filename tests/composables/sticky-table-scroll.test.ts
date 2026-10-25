@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
-import StickyTableScroll from '../../app/components/StickyTableScroll.vue';
+import StickyTableScroll from '../../app/components/shared/StickyTableScroll.vue';
 
 let app: App | undefined;
 let host: HTMLDivElement;

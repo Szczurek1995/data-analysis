@@ -2,7 +2,7 @@
 import { Icon } from '@iconify/vue';
 import { computed, ref } from 'vue';
 import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
-import ModeToggle from '~/components/ModeToggle.vue';
+import ModeToggle from '~/components/layout/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 defineProps<{ logoutBusy: boolean; logoutError: string; expandLabel: string }>();
 const emit = defineEmits<{ expand: [event: MouseEvent]; logout: [] }>();

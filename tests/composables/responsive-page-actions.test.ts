@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, nextTick, type App } from 'vue';
 import { renderToString } from '@vue/server-renderer';
-import ResponsivePageActions from '../../app/components/ResponsivePageActions.vue';
+import ResponsivePageActions from '../../app/components/shared/ResponsivePageActions.vue';
 
 let app: App | undefined;
 afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); vi.restoreAllMocks(); });

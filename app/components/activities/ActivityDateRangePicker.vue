@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { getLocalTimeZone, parseDate, today, type CalendarDate } from '@internationalized/date';
-import FormField from './FormField.vue';
-import DatePicker from './DatePicker.vue';
+import FormField from '../shared/FormField.vue';
+import DatePicker from '../shared/DatePicker.vue';
 
 const props = withDefaults(defineProps<{ start: string; end: string; disabled?: boolean }>(), { disabled: false });
 const emit = defineEmits<{

@@ -8,7 +8,7 @@ import { useAppStore } from '~/utils/stores/app';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import FormField from './FormField.vue';
+import FormField from '../shared/FormField.vue';
 const model = defineModel<TrainingProfile>({ required: true });
 const props = defineProps<{ disabled?: boolean; race: boolean }>();
 const store = useAppStore();

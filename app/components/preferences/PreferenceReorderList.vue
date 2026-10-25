@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
-import CheckboxField from './CheckboxField.vue';
+import CheckboxField from '../shared/CheckboxField.vue';
 import { moveItem } from '~/utils/interface-preferences';
 
 const props = defineProps<{ modelValue: string[]; labels: Record<string, string>; hidden?: string[]; label: string; disabled?: boolean }>();

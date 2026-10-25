@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import StickyTableScroll from '~/components/StickyTableScroll.vue';
+import StickyTableScroll from '~/components/shared/StickyTableScroll.vue';
 import { useMediaQuery } from '@vueuse/core';
 import { ChevronRight } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { createMemoryHistory, createRouter, RouterLink } from 'vue-router';
-import ActivityViewTabs from '../../app/components/ActivityViewTabs.vue';
+import ActivityViewTabs from '../../app/components/activities/ActivityViewTabs.vue';
 import { activityViewFromPath, activityViewPaths } from '../../shared/utils/activity-views';
 import { applyPreferencePatch, normalizeInterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';

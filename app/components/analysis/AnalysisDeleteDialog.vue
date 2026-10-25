@@ -3,9 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { plainData } from '~/utils/firestore-data';
-import TrainingStatus from './TrainingStatus.vue';
-import CheckboxField from './CheckboxField.vue';
-import DeleteButton from './DeleteButton.vue';
+import TrainingStatus from '../training/TrainingStatus.vue';
+import CheckboxField from '../shared/CheckboxField.vue';
+import DeleteButton from '../shared/DeleteButton.vue';
 import type { PlannedWorkout } from '#shared/types/training';
 
 const open = defineModel<boolean>('open', { required: true });

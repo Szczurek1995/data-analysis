@@ -16,9 +16,9 @@ import { calculatePace, formatActivityTime, formatSportDistance, formatHeartrate
 import type { PlannedWorkout } from '#shared/types/training';
 import { localDay, matchingRuns, workoutStatus } from '~/utils/running';
 import { useAppStore } from '~/utils/stores/app';
-import TrainingStatus from './TrainingStatus.vue';
-import TrainingWeekSummary from './TrainingWeekSummary.vue';
-import WorkoutEditor from './WorkoutEditor.vue';
+import TrainingStatus from '../../training/TrainingStatus.vue';
+import TrainingWeekSummary from '../../training/TrainingWeekSummary.vue';
+import WorkoutEditor from '../../training/WorkoutEditor.vue';
 import ActivityCalendarAgenda from './ActivityCalendarAgenda.vue';
 import { useWorkoutMoving } from '~/composables/useWorkoutMoving';
 import { activityType, activityTypeColor } from '~/utils/activity-charts';

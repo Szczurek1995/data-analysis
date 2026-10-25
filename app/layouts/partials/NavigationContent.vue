@@ -86,11 +86,11 @@
 import { Icon } from '@iconify/vue';
 import { computed } from 'vue';
 import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
-import ModeToggle from '~/components/ModeToggle.vue';
+import ModeToggle from '~/components/layout/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
-import FirestoreStatus from '~/components/FirestoreStatus.vue';
-import DefaultActivityViewEditor from '~/components/DefaultActivityViewEditor.vue';
-import InterfacePreferencesStatus from '~/components/InterfacePreferencesStatus.vue';
+import FirestoreStatus from '~/components/layout/FirestoreStatus.vue';
+import DefaultActivityViewEditor from '~/components/preferences/DefaultActivityViewEditor.vue';
+import InterfacePreferencesStatus from '~/components/preferences/InterfacePreferencesStatus.vue';
 const route = useRoute();
 const activityHref = useDefaultActivityHref();
 const preferences = useInterfacePreferences();

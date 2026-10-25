@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
 import { CalendarDate } from '@internationalized/date';
-import FormField from '../../app/components/FormField.vue';
-import CheckboxField from '../../app/components/CheckboxField.vue';
-import DatePicker from '../../app/components/DatePicker.vue';
-import WorkoutFields from '../../app/components/WorkoutFields.vue';
+import FormField from '../../app/components/shared/FormField.vue';
+import CheckboxField from '../../app/components/shared/CheckboxField.vue';
+import DatePicker from '../../app/components/shared/DatePicker.vue';
+import WorkoutFields from '../../app/components/training/WorkoutFields.vue';
 import { Input } from '../../app/components/ui/input';
 import type { ProposedWorkout } from '../../shared/types/training';
 

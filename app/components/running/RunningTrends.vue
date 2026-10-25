@@ -6,8 +6,8 @@ import { Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale
 import type { ActivityModel } from '#shared/types/domain';
 import { buildActivityChartData, type ChartPeriod } from '~/utils/activity-charts';
 import { runningSummary, runsInRange } from '~/utils/running';
-import ChartDataDetails from './charts/ChartDataDetails.vue';
-import DashboardBlockHeader from './custom/DashboardBlockHeader.vue';
+import ChartDataDetails from '../charts/ChartDataDetails.vue';
+import DashboardBlockHeader from '../dashboard/DashboardBlockHeader.vue';
 import { matchesSport, sportDefinition } from '#shared/utils/sports';
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 const motion = computed(() => props.sport !== 'all' ? sportDefinition(props.sport).motion : null);

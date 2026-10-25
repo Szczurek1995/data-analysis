@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from 'reka-ui';
-import PersonalizationSettings from '~/components/PersonalizationSettings.vue';
+import PersonalizationSettings from '~/components/preferences/PersonalizationSettings.vue';
 const activeTab = ref('personalization');
 const tabs = [{ value: 'personalization', label: 'Personalization' }, { value: 'configuration', label: 'Configuration' }];
 definePageMeta({ layout: 'default' });

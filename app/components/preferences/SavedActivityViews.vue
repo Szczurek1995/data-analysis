@@ -2,9 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import FormField from './FormField.vue';
-import CheckboxField from './CheckboxField.vue';
-import DeleteButton from './DeleteButton.vue';
+import FormField from '../shared/FormField.vue';
+import CheckboxField from '../shared/CheckboxField.vue';
+import DeleteButton from '../shared/DeleteButton.vue';
 import { Loader2 } from 'lucide-vue-next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { chartDashboardBlocks, suggestSavedViewName, type SavedActivityView } from '~/utils/interface-preferences';

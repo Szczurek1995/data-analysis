@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, computed, defineComponent, h, nextTick, ref, watch, type App } from 'vue';
 import { createPinia, defineStore, setActivePinia, storeToRefs } from 'pinia';
-import DashboardEditor from '../../app/components/custom/DashboardEditor.vue';
-import DashboardBlock from '../../app/components/custom/DashboardBlock.vue';
-import ActivitiesCustom from '../../app/components/ActivitiesCustom.vue';
-import ActivitiesChart from '../../app/components/ActivitiesChart.vue';
-import ActivityCalendarPanel from '../../app/components/ActivityCalendarPanel.vue';
+import DashboardEditor from '../../app/components/dashboard/DashboardEditor.vue';
+import DashboardBlock from '../../app/components/dashboard/DashboardBlock.vue';
+import ActivitiesCustom from '../../app/components/activities/ActivitiesCustom.vue';
+import ActivitiesChart from '../../app/components/activities/ActivitiesChart.vue';
+import ActivityCalendarPanel from '../../app/components/activities/calendar/ActivityCalendarPanel.vue';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
 import { applyPreferencePatch, chartDashboardBlocks, normalizeInterfacePreferences, type PreferencePatch } from '../../app/utils/interface-preferences';
 import { BLOCK_LABELS, createDashboardBlock, cycleDashboardBlockWidth, dashboardBlockSpan, isSummaryKind, type BlockKind } from '../../app/utils/custom-dashboard';

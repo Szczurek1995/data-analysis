@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
-import ActivityFilters from '../../app/components/ActivityFilters.vue';
+import ActivityFilters from '../../app/components/activities/ActivityFilters.vue';
 import type { ActivityFilters as Filters } from '../../app/utils/activity-filters';
 import type { ActivityTypeWithCount } from '../../app/utils/types/types';
 

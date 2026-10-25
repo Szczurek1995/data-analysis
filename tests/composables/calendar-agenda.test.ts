@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { parseDate } from '@internationalized/date';
-import ActivityCalendarAgenda from '../../app/components/ActivityCalendarAgenda.vue';
+import ActivityCalendarAgenda from '../../app/components/activities/calendar/ActivityCalendarAgenda.vue';
 import type { ActivityModel } from '../../shared/types/domain';
 import type { PlannedWorkout } from '../../shared/types/training';
 

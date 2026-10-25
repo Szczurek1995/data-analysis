@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, ref, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import ActivitiesTable from '../../app/components/ActivitiesTable.vue';
+import ActivitiesTable from '../../app/components/activities/ActivitiesTable.vue';
 import { useAppStore } from '../../app/utils/stores/app';
 import { createInterfacePreferencesController } from '../../app/utils/interface-preferences-controller';
 import { applyPreferencePatch, normalizeInterfacePreferences } from '../../app/utils/interface-preferences';

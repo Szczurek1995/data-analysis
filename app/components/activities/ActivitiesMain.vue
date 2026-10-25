@@ -34,13 +34,13 @@
 import { Icon } from '@iconify/vue';
 import ActivityViewTabs from './ActivityViewTabs.vue';
 import ActivityFilters from './ActivityFilters.vue';
-import SavedActivityViews from './SavedActivityViews.vue';
-import PreferenceResetButton from './PreferenceResetButton.vue';
+import SavedActivityViews from '../preferences/SavedActivityViews.vue';
+import PreferenceResetButton from '../preferences/PreferenceResetButton.vue';
 import { useAppStore } from '~/utils/stores/app';
 import { activityType } from '~/utils/activity-charts';
 import ActivitiesTable from './ActivitiesTable.vue';
 import { activityViewFromPath } from '#shared/utils/activity-views';
-const ActivitiesCalendar = defineAsyncComponent(() => import('./ActivitiesCalendar.vue'));
+const ActivitiesCalendar = defineAsyncComponent(() => import('./calendar/ActivitiesCalendar.vue'));
 const ActivitiesChart = defineAsyncComponent(() => import('./ActivitiesChart.vue'));
 const ActivitiesCustom = defineAsyncComponent(() => import('./ActivitiesCustom.vue'));
 const route = useRoute();
