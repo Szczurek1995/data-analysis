@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ColumnsHrLabels, type ColumnsHr } from '#shared/types/domain';
-import { BLOCK_LABELS, CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/dashboard/custom-dashboard';
+import { BLOCK_LABELS, CHART_BLOCK_KINDS, TRAINING_CHART_BLOCK_KINDS, DASHBOARD_COLUMNS, createDashboardBlock, normalizeCustomDashboard, isSummaryKind, type BlockKind } from '~/utils/dashboard/custom-dashboard';
 import PreferenceReorderList from '../preferences/PreferenceReorderList.vue';
 import { sportOptions } from '#shared/utils/sports';
 import { useAppStore } from '~/stores/app';
@@ -64,7 +64,7 @@ function save() {
           <template #options="{ id }">
             <div v-if="byId[id]" class="space-y-3 pb-2">
               <FormField v-slot="{ controlAttrs }" label="Title (optional)"><Input v-bind="controlAttrs" v-model="byId[id]!.title" type="text" :placeholder="BLOCK_LABELS[byId[id]!.kind]" /></FormField>
-              <FormField v-if="['comparison', 'trends', 'goals'].includes(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Sport context"><Select :model-value="byId[id]!.sport ?? 'inherit'" @update:model-value="byId[id]!.sport = $event === 'inherit' ? undefined : String($event)"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="inherit">Use activity filter</SelectItem><SelectItem value="all">All sports</SelectItem><SelectItem v-for="sport in sports" :key="sport.id" :value="sport.id">{{ sport.label }}</SelectItem></SelectContent></Select></FormField>
+              <FormField v-if="TRAINING_CHART_BLOCK_KINDS.includes(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Sport context"><Select :model-value="byId[id]!.sport ?? 'inherit'" @update:model-value="byId[id]!.sport = $event === 'inherit' ? undefined : String($event)"><SelectTrigger v-bind="controlAttrs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="inherit">Use activity filter</SelectItem><SelectItem value="all">All sports</SelectItem><SelectItem v-for="sport in sports" :key="sport.id" :value="sport.id">{{ sport.label }}</SelectItem></SelectContent></Select></FormField>
               <FormField v-if="isSummaryKind(byId[id]!.kind)" v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.summaryWidth" @update:model-value="byId[id]!.summaryWidth = $event as 1 | 2 | 3"><SelectTrigger v-bind="controlAttrs" aria-label="Summary width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/3</SelectItem><SelectItem :value="2">1/2</SelectItem><SelectItem :value="3">Full</SelectItem></SelectContent></Select></FormField>
               <FormField v-else v-slot="{ controlAttrs }" label="Width" class="w-28"><Select :model-value="byId[id]!.width" @update:model-value="byId[id]!.width = $event as 1 | 2"><SelectTrigger v-bind="controlAttrs" aria-label="Block width"><SelectValue /></SelectTrigger><SelectContent><SelectItem :value="1">1/2</SelectItem><SelectItem :value="2">Full</SelectItem></SelectContent></Select></FormField>
               <CheckboxField v-if="['count', 'distance', 'time'].includes(byId[id]!.kind)" v-model="byId[id]!.compact" label="Compact summary" />

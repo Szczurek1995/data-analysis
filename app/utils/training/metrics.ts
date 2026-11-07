@@ -53,10 +53,20 @@ export function goalProgress(goal: RecurringGoal, activities: ActivityModel[], n
   const value = summary[goal.metric];
   return { range, value, percent: value === null ? null : value / goal.target * 100 };
 }
-export function workoutStatus(workout: PlannedWorkout, activities: ActivityModel[], today = localDay(new Date())) {
+export type WorkoutStatus = 'Completed' | 'Skipped' | 'Needs review' | 'Planned';
+export function workoutStatus(workout: PlannedWorkout, activities: ActivityModel[], today = localDay(new Date())): WorkoutStatus {
   if (workout.activityId !== null && activities.some(row => row.id === workout.activityId && matchesSport(row, workout.sport ?? 'Run'))) return 'Completed';
   if (workout.skipped) return 'Skipped';
   return workout.date < today ? 'Needs review' : 'Planned';
+}
+/** Resolve links from the full activity history, independently of the planned date range. */
+export function executionInRange(workouts: PlannedWorkout[], activities: ActivityModel[], range: DateRange, sport = 'all', today = localDay(new Date())) {
+  const byId = new Map(activities.map(row => [row.id, row]));
+  return (validRange(range) ? workouts : []).filter(row => row.date >= range.start && row.date <= range.end && matchesSport({ sport_type: row.sport ?? 'Run' }, sport)).map(workout => {
+    const linked = workout.activityId === null ? undefined : byId.get(workout.activityId);
+    const activity = linked && matchesSport(linked, workout.sport ?? 'Run') ? linked : null;
+    return { workout, activity, status: workoutStatus(workout, activity ? [activity] : [], today) };
+  });
 }
 export function matchingActivities(workout: PlannedWorkout, workouts: PlannedWorkout[], activities: ActivityModel[]) {
   const used = new Set(workouts.filter(row => row.id !== workout.id).map(row => row.activityId));
@@ -64,9 +74,9 @@ export function matchingActivities(workout: PlannedWorkout, workouts: PlannedWor
 }
 export function weeklyExecution(workouts: PlannedWorkout[], activities: ActivityModel[], now = new Date()) {
   const range = currentRange('week', now);
-  const rows = workouts.filter(row => row.date >= range.start && row.date <= range.end);
-  const completed = rows.filter(row => workoutStatus(row, activities, localDay(now)) === 'Completed');
-  const comparable = completed.map(workout => ({ workout, activity: activities.find(row => row.id === workout.activityId)! }));
+  const entries = executionInRange(workouts, activities, range, 'all', localDay(now));
+  const rows = entries.map(row => row.workout);
+  const comparable = entries.filter((row): row is typeof row & { activity: ActivityModel } => row.activity !== null);
   function metric(key: 'distance' | 'seconds') {
     const pairs = comparable.filter(({ workout, activity }) => workout[key] !== null && nonNegative(key === 'seconds' ? activitySeconds(activity) : activity.distance));
     return { planned: pairs.reduce((total, { workout }) => total + workout[key]!, 0), actual: pairs.reduce((total, { activity }) => total + (key === 'seconds' ? (activitySeconds(activity) ?? 0) : activity.distance), 0), count: pairs.length };
@@ -75,5 +85,5 @@ export function weeklyExecution(workouts: PlannedWorkout[], activities: Activity
     const pairs = comparable.filter(pair => sportId(pair.workout.sport ?? 'Run') === sport && pair.workout.distance !== null && nonNegative(pair.activity.distance));
     return { sport, planned: pairs.reduce((sum, pair) => sum + pair.workout.distance!, 0), actual: pairs.reduce((sum, pair) => sum + pair.activity.distance, 0), count: pairs.length };
   });
-  return { sports, range, count: rows.length, completed: completed.length, skipped: rows.filter(row => row.skipped).length, review: rows.filter(row => workoutStatus(row, activities, localDay(now)) === 'Needs review').length, distance: metric('distance'), seconds: metric('seconds') };
+  return { sports, range, count: rows.length, completed: comparable.length, skipped: rows.filter(row => row.skipped).length, review: entries.filter(row => row.status === 'Needs review').length, distance: metric('distance'), seconds: metric('seconds') };
 }

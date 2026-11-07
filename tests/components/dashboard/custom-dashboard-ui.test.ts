@@ -192,12 +192,13 @@ describe('Charts uses the Custom dashboard components', () => {
       return [...document.querySelectorAll('[role="option"]')].map(option => option.textContent?.trim());
     };
     const chartOptions = await openOptions();
-    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types', 'Period comparison', 'Training goals', 'Sport trends']);
+    expect(chartOptions).toEqual(['Activities', 'Distance', 'Training time', 'Distance over time', 'Training time chart', 'Activity types', 'Period comparison', 'Training goals', 'Sport trends', 'Training plan history']);
     app!.unmount(); app = undefined;
     mountEditor('custom'); await settle();
     const customOptions = await openOptions();
     expect(customOptions).toContain('Activity table');
     expect(customOptions).toContain('Activity calendar');
+    expect(customOptions).toContain('Training plan history');
   });
 
   async function mountCharts() {

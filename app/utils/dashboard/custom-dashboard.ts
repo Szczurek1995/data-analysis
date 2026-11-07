@@ -8,10 +8,10 @@ export const BLOCK_LABELS = {
   distanceChart: 'Distance over time', timeChart: 'Training time chart', types: 'Activity types',
   table: 'Activity table', calendar: 'Activity calendar',
   runningComparison: 'Running period comparison', runningGoals: 'Running goals', runningTrends: 'Running pace and heart rate',
-  comparison: 'Period comparison', goals: 'Training goals', trends: 'Sport trends',
+  comparison: 'Period comparison', goals: 'Training goals', trends: 'Sport trends', executionHistory: 'Training plan history',
 } as const;
 export type BlockKind = keyof typeof BLOCK_LABELS;
-export const TRAINING_CHART_BLOCK_KINDS: readonly BlockKind[] = ['comparison', 'goals', 'trends'];
+export const TRAINING_CHART_BLOCK_KINDS: readonly BlockKind[] = ['comparison', 'goals', 'trends', 'executionHistory'];
 export const CHART_BLOCK_KINDS: readonly BlockKind[] = ['count', 'distance', 'time', 'distanceChart', 'timeChart', 'types', ...TRAINING_CHART_BLOCK_KINDS];
 export type DashboardFilters = ActivityFilters;
 export interface DashboardBlock {

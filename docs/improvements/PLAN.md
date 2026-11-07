@@ -56,3 +56,7 @@ Porównania okresów, cele, edytowalne plany w kalendarzu, powiązania ze Strava
 ## Dzienne porównania okresów
 
 Wykres A/B i podgląd źródłowych aktywności we wspólnym bloku Charts i Custom: [13-period-comparison.md](13-period-comparison.md).
+
+## Historia realizacji planu
+
+Tygodniowy wykres statusów, cały plan względem powiązanych aktywności i edytowalne szczegóły w Charts i Custom: [14-training-plan-history.md](14-training-plan-history.md).

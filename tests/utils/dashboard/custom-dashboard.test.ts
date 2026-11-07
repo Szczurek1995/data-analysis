@@ -5,6 +5,16 @@ import { buildActivityChartData } from '../../../app/utils/activities/activity-c
 import type { ActivityModel } from '#shared/types/domain';
 
 describe('Custom dashboard model', () => {
+  it('persists execution history in both dashboards and saved layouts without adding it to old layouts', () => {
+    const block = { ...createDashboardBlock('executionHistory'), sport: 'Swim' };
+    expect(block.width).toBe(2);
+    const saved = applyPreferencePatch(null, { 'layout.blocks': [block], 'custom.blocks': [block], 'presets.history': { name: 'History', activityFilters: { type: 'Run', period: 4 }, layout: { blocks: [block] } } });
+    const restored = normalizeInterfacePreferences(JSON.parse(JSON.stringify(saved)));
+    expect(restored.layout.blocks).toEqual([block]);
+    expect(restored.custom.blocks).toEqual([block]);
+    expect(restored.presets.history?.layout?.blocks).toEqual([block]);
+    expect(normalizeInterfacePreferences(null).layout.blocks).toBeUndefined();
+  });
   it.each(['count', 'distance', 'time'] as const)('cycles %s through three widths and preserves all other block settings', kind => {
     const first = createDashboardBlock(kind);
     first.compact = true;

@@ -14,6 +14,7 @@ import DashboardBlockControls from './DashboardBlockControls.vue';
 import TrainingGoals from '../training/TrainingGoals.vue';
 import TrainingComparison from '../training/TrainingComparison.vue';
 import TrainingTrends from '../training/TrainingTrends.vue';
+import TrainingExecutionHistory from '../training/TrainingExecutionHistory.vue';
 import DashboardBlockHeader from './DashboardBlockHeader.vue';
 import { dashboardBlockKey } from '~/components/dashboard/context';
 import { sportDefinition, matchesSport } from '#shared/utils/sports';
@@ -65,6 +66,7 @@ const summary = computed(() => [{ label: title.value,
     <TrainingGoals v-else-if="block.kind === 'goals'" :title="title" :sport="scope" :activities="scopedActivities" />
     <TrainingComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" :active="active" :dark="dark" />
     <TrainingTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :range="filters.range" :active="active" :dark="dark" />
+    <TrainingExecutionHistory v-else-if="block.kind === 'executionHistory'" :title="title" :sport="scope" :activities="activities" :period="filters.period" :range="filters.range" :active="active" :dark="dark" />
     <section v-else class="min-w-0 space-y-3" :aria-label="title">
       <DashboardBlockHeader class="px-1" :title="title" />
       <template v-if="block.kind === 'table'">

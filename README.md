@@ -81,6 +81,8 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 
 ## Funkcjonalności
 
+- **Training plan history** w Charts i Custom: dodaj blok przez Customize view / Edit dashboard. Tygodniowy wykres pokazuje wykonane, pominięte, wymagające sprawdzenia i zaplanowane treningi, a View data otwiera tabelę tygodni ze szczegółami i dostępem do edytora treningu. Historia korzysta ze wspólnych filtrów do dzisiaj oraz opcjonalnego sportu bloku. Cały plan jest porównywany z powiązanymi aktywnościami, także wykonanymi w innym terminie; braki danych są oznaczone, a dystanse różnych sportów pozostają oddzielne. Zmiana lub usunięcie wpisu aktualizuje także historię. Szczegóły: [historia realizacji planu](docs/improvements/14-training-plan-history.md).
+
 - Własny zakres dat we wspólnych filtrach Table, Charts i Custom, zapamiętywany także w presetach. Każda tabela ma niezależne wyszukiwanie nazw bez rozróżniania wielkości liter i diakrytyki.
 - Kopiowanie zapisanego treningu lub tygodnia planu z podglądem i wyborem wpisów. Kopie mają czysty stan wykonania; istniejące treningi na docelowych datach pozostają zachowane. Szczegóły: [zakresy i narzędzia aktywności](docs/improvements/12-activity-tools.md).
 

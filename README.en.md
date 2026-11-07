@@ -83,6 +83,8 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 
 ## Features
 
+- **Training plan history** in Charts and Custom: add the block using Customize view / Edit dashboard. Weekly stacked bars show completed, skipped, unreviewed and planned workouts. View data provides weekly counts and workout details with access to the existing editor. History follows shared date filters through today and the block's optional sport context. Full planned targets are compared with linked activities, including activities completed outside the planned dates; missing data is reported and distances remain separate by sport. Editing or deleting a workout updates past summaries. See the [implementation report](docs/improvements/14-training-plan-history.md).
+
 - Custom date ranges shared by Table, Charts and Custom, including saved filters. Each table has independent activity-name search that ignores case and diacritics.
 - Copy a saved workout or a week of planned workouts with a selectable preview. Copies have clean execution state and preserve existing destination workouts. See [activity tools](docs/improvements/12-activity-tools.md).
 
