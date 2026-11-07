@@ -34,4 +34,5 @@ import PersonalizationSettings from '~/components/preferences/PersonalizationSet
 const activeTab = ref('personalization');
 const tabs = [{ value: 'personalization', label: 'Personalization' }, { value: 'configuration', label: 'Configuration' }];
 definePageMeta({ layout: 'default' });
+useSeoMeta({ title: 'Settings' });
 </script>

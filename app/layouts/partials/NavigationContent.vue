@@ -4,7 +4,7 @@
             <ul class="flex flex-1 flex-col p-0 font-medium list-none gap-3">
                 <li v-if="!overlay">
                     <NuxtLink :to="activityHref" aria-label="Data Analysis Application" class="flex items-center px-2 py-1.5" active-class="brand-link" exact-active-class="brand-link" @click="emit('navigate')">
-                        <img src="/logo.png" alt="Data Analysis Application" class="h-12 w-12 object-contain">
+                        <img src="/logo.png?v=2" alt="Data Analysis Application" class="h-12 w-12 object-contain">
                         <span class="ms-3">
                             Data Analysis<br>Application
                         </span>

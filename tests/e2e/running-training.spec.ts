@@ -140,6 +140,45 @@ test('reviews and edits an AI proposal before publishing it exactly once', async
   await expect(review.getByRole('button', { name: 'Approve and add to calendar', exact: true })).toHaveCount(0);
 });
 
+test('approves individual proposals, restores the remainder after reload and edits it through the header icon', async ({ page, account }) => {
+  const source = account.db.doc(`users/${account.uid}/analyses/partial-proposal`);
+  await source.set({ id: 'partial-proposal', date: new Date().toISOString(), analysis: '<p>Propozycja planu</p>', proposedWorkouts: [
+    { date: '2026-11-09', kind: 'Easy run', description: 'First workout', distance: 5000, seconds: null },
+    { date: '2026-11-10', kind: 'Recovery with a longer workout name to check the header controls', description: 'Second workout', distance: 3000, seconds: null },
+  ] });
+  await page.goto('/analysis');
+  const review = page.getByRole('region', { name: 'Review proposed training plan', exact: true });
+  const firstApproval = review.getByRole('button', { name: 'Approve proposed workout: 2026-11-09 · Easy run', exact: true });
+  await expect(firstApproval).toBeEnabled();
+  await page.setViewportSize({ width: 375, height: 900 });
+  await review.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/plan-review-actions-mobile.png', fullPage: true });
+  await expect(review.locator('details[open]')).toHaveCount(0);
+  await firstApproval.click();
+  await expect(review.locator('summary')).toHaveCount(1);
+  expect((await account.db.collection(`users/${account.uid}/plannedWorkouts`).get()).size).toBe(1);
+  await page.reload();
+  await expect(review.locator('summary')).toHaveCount(1);
+  await expect(review.locator('summary')).toContainText('Recovery');
+  const edit = review.getByRole('button', { name: /^Edit proposed workout:/ });
+  await edit.click();
+  await expect(edit).toHaveAttribute('aria-expanded', 'true');
+  await expect(review.locator('details')).toHaveAttribute('open', '');
+  await review.getByLabel('Planned distance (km, optional)', { exact: true }).fill('4');
+  await review.locator('summary').click();
+  await expect(edit).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 1438, height: 1252 });
+  await page.screenshot({ path: 'test-results/plan-review-actions-desktop.png', fullPage: true });
+  await review.getByRole('button', { name: 'Approve and add to calendar', exact: true }).click();
+  await expect(review.getByText('This proposal has been added to the calendar.', { exact: false })).toBeVisible();
+  const workouts = await account.db.collection(`users/${account.uid}/plannedWorkouts`).get();
+  expect(workouts.size).toBe(2);
+  expect(workouts.docs.map(row => row.data().distance).sort()).toEqual([4000, 5000]);
+  expect((await account.db.doc(`users/${account.uid}/trainingPlans/partial-proposal`).get()).data()).toMatchObject({ approvedProposalIds: [0, 1], completed: true });
+  await page.reload();
+  await expect(review.getByRole('button', { name: 'Approve and add to calendar', exact: true })).toHaveCount(0);
+});
+
 test('opens an empty calendar and saves a plan before any Strava activity exists', async ({ page, account }) => {
   await page.goto('/activities/calendar');
   await page.getByRole('button', { name: `Add planned workout on ${localDay(new Date())}`, exact: true }).click();

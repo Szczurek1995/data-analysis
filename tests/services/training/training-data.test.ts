@@ -131,6 +131,43 @@ describe('Training data transactions and lifecycle', () => {
     await expect(service.publishPlan('deleted-analysis', 'Plan', [{ date: '2026-10-24', kind: 'Easy', description: '', distance: null, seconds: null }])).rejects.toThrow('no longer saved');
     expect(documents.size).toBe(0);
   });
+  it('approves individual proposals and the remainder in the same plan without duplicate workouts', async () => {
+    const { service, documents, deliveries } = setup();
+    const proposals = [workout('a'), { ...workout('b'), date: '2026-10-25' }];
+    documents.set('users/strava:42/analyses/partial', { proposedWorkouts: proposals });
+    await service.publishPlan('partial', 'Plan', [proposals[0]!], [], { proposalIds: [0], complete: false });
+    const firstPlan = documents.get('users/strava:42/trainingPlans/partial');
+    expect(firstPlan).toMatchObject({ approvedProposalIds: [0], completed: false });
+    deliveries.forEach(send => send());
+    expect(service.plans.value[0]).toMatchObject(firstPlan!);
+    await expect(service.publishPlan('partial', 'Plan', [proposals[0]!], [], { proposalIds: [0], complete: false })).rejects.toThrow('already');
+    expect([...documents.keys()].filter(key => key.includes('/plannedWorkouts/'))).toHaveLength(1);
+    await service.publishPlan('partial', 'Plan after midnight', [proposals[1]!], [], { proposalIds: [1], complete: true });
+    expect(documents.get('users/strava:42/trainingPlans/partial')).toEqual({ ...firstPlan as object, approvedProposalIds: [0, 1], completed: true });
+    expect([...documents.values()].filter(row => (row as PlannedWorkout).planId === 'partial')).toHaveLength(2);
+    await expect(service.publishPlan('partial', 'Plan', [proposals[1]!], [], { proposalIds: [1], complete: true })).rejects.toThrow('already');
+  });
+  it('does not replace a newly accepted workout when approving another proposal on the same day', async () => {
+    const { service, documents, deliveries } = setup();
+    const proposals = [workout('a'), { ...workout('b'), kind: 'Recovery' }];
+    documents.set('users/strava:42/analyses/partial', { proposedWorkouts: proposals });
+    await service.publishPlan('partial', 'Plan', [proposals[0]!], [], { proposalIds: [0], complete: false });
+    deliveries.forEach(send => send());
+    await service.publishPlan('partial', 'Plan', [proposals[1]!], [], { proposalIds: [1], complete: true });
+    expect([...documents.values()].filter(row => (row as PlannedWorkout).planId === 'partial')).toHaveLength(2);
+  });
+  it('rejects invalid proposal selections and prevents partial approval of legacy completed plans', async () => {
+    const { service, documents } = setup();
+    const proposal = workout();
+    documents.set('users/strava:42/analyses/source', { proposedWorkouts: [proposal, proposal] });
+    for (const ids of [[-1], [0.5], [2], [0, 0], []]) {
+      await expect(service.publishPlan('source', 'Plan', ids.length === 2 ? [proposal, proposal] : [proposal], [], { proposalIds: ids, complete: false })).rejects.toThrow();
+    }
+    expect(documents.size).toBe(1);
+    await service.publishPlan('source', 'Legacy plan', [proposal]);
+    await expect(service.publishPlan('source', 'Plan', [proposal], [], { proposalIds: [1], complete: false })).rejects.toThrow('already');
+    expect([...documents.values()].filter(row => (row as PlannedWorkout).planId === 'source')).toHaveLength(1);
+  });
   it('clears training state and ignores delayed snapshots from previous accounts and retry listeners', async () => {
     const { service, documents, deliveries, changeAccount } = setup();
     documents.set('users/strava:42/plannedWorkouts/w1', workout());

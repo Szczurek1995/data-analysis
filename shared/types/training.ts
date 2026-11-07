@@ -28,6 +28,14 @@ export interface TrainingPlan {
   id: string;
   createdAt: string;
   title: string;
+  /** Missing on legacy plans, which were approved in full. */
+  approvedProposalIds?: number[];
+  completed?: boolean;
+}
+export interface PlanApprovalSelection {
+  /** Stable positions in the source analysis, independent of edits or removals. */
+  proposalIds: number[];
+  complete: boolean;
 }
 export interface AnalysisDeletionOptions {
   /** Present only when the user explicitly confirms these calendar entries. */

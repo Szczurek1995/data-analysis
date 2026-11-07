@@ -2,7 +2,7 @@ import type { ActivityModel, AnalysisEntry, TrainingPreferences } from "#shared/
 import type { AnalysisOperation } from "~/utils/analysis/pending-analysis";
 import { createInterfacePreferencesController } from '~/utils/preferences/interface-preferences-controller';
 import type { InterfacePreferences, PreferencePatch } from '~/utils/preferences/interface-preferences';
-import type { AnalysisDeletionOptions, PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
+import type { AnalysisDeletionOptions, PlanApprovalSelection, PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
 
 // SSR exposes only empty view state. The Web SDK and authentication run in the browser.
 export default defineNuxtPlugin(() => {
@@ -18,7 +18,7 @@ export default defineNuxtPlugin(() => {
       loaded: ref(false), error: ref(''), busy: ref(false), start: () => {}, stop: () => {},
       saveGoal: async (_value: RecurringGoal) => unavailable(), deleteGoal: async (_id: string) => unavailable(),
       saveWorkout: async (_value: PlannedWorkout, _remove?: boolean, _expected?: PlannedWorkout) => unavailable(),
-      publishPlan: async (_sourceId: string, _title: string, _proposals: ProposedWorkout[], _replaceIds?: string[]) => unavailable(),
+      publishPlan: async (_sourceId: string, _title: string, _proposals: ProposedWorkout[], _replaceIds?: string[], _selection?: PlanApprovalSelection) => unavailable(),
       copyWorkouts: async (_operationId: string, _proposals: ProposedWorkout[]) => unavailable(),
     },
     uid, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,

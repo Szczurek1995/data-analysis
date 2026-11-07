@@ -55,11 +55,21 @@ service cloud.firestore {
         && (request.resource.data.metric != 'count' || request.resource.data.target is int);
     }
     match /users/{uid}/trainingPlans/{id} {
+      function planShape(d) {
+        return d.keys().hasOnly(['id', 'title', 'createdAt', 'approvedProposalIds', 'completed'])
+          && d.id == id && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+          && d.createdAt is string
+          && ((!('approvedProposalIds' in d) && !('completed' in d))
+            || (d.approvedProposalIds is list && d.approvedProposalIds.size() <= 100
+              && d.approvedProposalIds.toSet().size() == d.approvedProposalIds.size() && d.completed is bool));
+      }
       allow read: if owns(uid);
-      allow create: if owns(uid) && request.resource.data.keys().hasOnly(['id', 'title', 'createdAt'])
-        && request.resource.data.id == id && request.resource.data.title is string
-        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
-        && request.resource.data.createdAt is string;
+      allow create: if owns(uid) && planShape(request.resource.data);
+      allow update: if owns(uid) && planShape(request.resource.data)
+        && resource.data.get('completed', true) == false
+        && request.resource.data.title == resource.data.title && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.approvedProposalIds.toSet().hasAll(resource.data.approvedProposalIds)
+        && (request.resource.data.approvedProposalIds.size() > resource.data.approvedProposalIds.size() || request.resource.data.completed);
     }
     match /users/{uid}/plannedWorkouts/{id} {
       allow read: if owns(uid);

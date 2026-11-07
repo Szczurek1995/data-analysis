@@ -8,6 +8,9 @@
 <script lang="ts" setup>
 import { Toast } from '@/components/ui/toast';
 import { useAppStore } from '~/stores/app';
+useHead({
+    titleTemplate: title => title ? `${title} | Data Analysis` : 'Data Analysis',
+});
 const appStore = useAppStore();
 const data = useFirestoreData();
 onMounted(() => {

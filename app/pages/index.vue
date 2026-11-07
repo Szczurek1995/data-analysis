@@ -88,11 +88,21 @@ import { useToast } from '~/composables/useToast';
 import { Icon } from '@iconify/vue'
 import { activityEntryPath } from '~/utils/preferences/interface-preferences';
 import ResponsivePageActions from '~/components/shared/ResponsivePageActions.vue';
+import { activityViewFromPath, type ActivityView } from '#shared/utils/activity-views';
 
 const appStore = useAppStore()
 const data = useFirestoreData();
 const interfacePrefs = useInterfacePreferences();
 const route = useRoute();
+const viewTitles: Record<ActivityView, string> = {
+    table: 'Activities - Table',
+    calendar: 'Activities - Calendar',
+    charts: 'Activities - Charts',
+    custom: 'Activities - Custom Dashboard',
+};
+useSeoMeta({
+    title: () => route.path === '/' ? 'Activities' : viewTitles[activityViewFromPath(route.path)],
+});
 watch([() => route.path, interfacePrefs.loaded], ([path, loaded]) => {
     if (loaded && path === '/') void navigateTo(activityEntryPath(path, interfacePrefs.state.value), { replace: true });
 }, { immediate: true });

@@ -29,7 +29,7 @@ function active(path: string) { return path === '/' ? isActivityPath(route.path)
 <template>
   <nav aria-label="Compact navigation" class="h-full overflow-y-auto px-2 py-4">
     <ul class="m-0 flex min-h-full list-none flex-col items-center gap-3 p-0">
-      <li><NuxtLink :to="activityHref" aria-label="Data Analysis Application" title="Data Analysis Application" class="inline-flex size-12 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"><img src="/logo.png" alt="" class="size-10 object-contain"></NuxtLink></li>
+      <li><NuxtLink :to="activityHref" aria-label="Data Analysis Application" title="Data Analysis Application" class="inline-flex size-12 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring"><img src="/logo.png?v=2" alt="" class="size-10 object-contain"></NuxtLink></li>
       <li><button ref="expandButton" type="button" class="rail-button" :aria-label="expandLabel" :title="expandLabel" @click="emit('expand', $event)"><Icon icon="radix-icons:double-arrow-right" class="size-5" aria-hidden="true" /></button></li>
       <li v-for="link in links" :key="link.label">
         <NuxtLink :to="link.to === '/' ? activityHref : link.to" class="rail-button" :class="{ 'rail-active': active(link.to) }" :aria-label="link.label" :title="link.label" :aria-current="active(link.to) ? 'page' : undefined"><Icon :icon="link.icon" class="size-6" aria-hidden="true" /></NuxtLink>

@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import type { ActivityModel } from '#shared/types/domain';
-import type { PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
+import type { PlanApprovalSelection, PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
 import { validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
 import { matchesSport } from '#shared/utils/sports';
 import { acknowledged } from '../firebase/firestore-writes';
@@ -91,16 +91,24 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       if (remove) tx.delete(ref); else tx.set(ref, workout);
     })));
   }
-  async function publishPlan(sourceId: string, title: string, proposals: ProposedWorkout[], replaceIds: string[] = []) {
+  async function publishPlan(sourceId: string, title: string, proposals: ProposedWorkout[], replaceIds: string[] = [], selection?: PlanApprovalSelection) {
     if (!validId(sourceId) || !title.trim() || title.length > 200 || !proposals.length || proposals.length > 100 || replaceIds.length > 100 || !replaceIds.every(validId)) throw new Error('Review the plan before saving.');
+    if (selection && (typeof selection.complete !== 'boolean' || selection.proposalIds.length !== proposals.length || new Set(selection.proposalIds).size !== proposals.length || selection.proposalIds.some(id => !Number.isSafeInteger(id) || id < 0 || id >= 100))) throw new Error('Review the selected proposals before saving.');
+    const approval = selection ? { proposalIds: [...selection.proposalIds], complete: selection.complete } : undefined;
     const rows: PlannedWorkout[] = proposals.map(value => ({ ...validateProposedWorkout(value), id: crypto.randomUUID(), planId: sourceId, activityId: null, skipped: false, notes: '', effort: null }));
     const expectedReplacements = new Map(workouts.value.filter(row => replaceIds.includes(row.id)).map(row => [row.id, validateWorkout(row)]));
     const sdk = deps.sdk();
     await write(async check => acknowledged(sdk.runTransaction(deps.db(), async tx => {
       check();
       const planRef = reference('trainingPlans', sourceId);
-      if (!(await tx.get(reference('analyses', sourceId))).exists()) throw new Error('This analysis is no longer saved. Save it before adding its workouts.');
-      if ((await tx.get(planRef)).exists()) throw new Error('This proposal has already been added to the calendar.');
+      const source = await tx.get(reference('analyses', sourceId));
+      if (!source.exists()) throw new Error('This analysis is no longer saved. Save it before adding its workouts.');
+      const savedPlan = await tx.get(planRef);
+      const previous = savedPlan.exists() ? savedPlan.data() as TrainingPlan : null;
+      if (previous && (!approval || previous.completed !== false)) throw new Error('This proposal has already been added to the calendar.');
+      if (approval && (!Array.isArray(source.data().proposedWorkouts) || approval.proposalIds.some(id => id >= source.data().proposedWorkouts.length))) throw new Error('The source proposals changed. Reopen the analysis and review them again.');
+      const approvedIds = previous?.approvedProposalIds ?? [];
+      if (approval?.proposalIds.some(id => approvedIds.includes(id))) throw new Error('A selected workout has already been added to the calendar. Reopen the analysis to review the remaining proposals.');
       const replacements = await Promise.all([...new Set(replaceIds)].map(async id => ({ id, ref: reference('plannedWorkouts', id), snapshot: await tx.get(reference('plannedWorkouts', id)) })));
       for (const item of replacements) {
         const expected = expectedReplacements.get(item.id);
@@ -108,7 +116,10 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
         if (!saved || !expected || saved.activityId !== null || saved.skipped || !rows.some(row => row.date === saved.date) || JSON.stringify(validateWorkout(saved)) !== JSON.stringify(expected)) throw new Error('A workout selected for replacement changed. Review the proposal again.');
       }
       check();
-      tx.set(planRef, { id: sourceId, title: title.trim(), createdAt: new Date().toISOString() } satisfies TrainingPlan);
+      tx.set(planRef, {
+        id: sourceId, title: previous?.title ?? title.trim(), createdAt: previous?.createdAt ?? new Date().toISOString(),
+        ...(approval ? { approvedProposalIds: [...approvedIds, ...approval.proposalIds], completed: approval.complete || approvedIds.length + approval.proposalIds.length === source.data().proposedWorkouts.length } : {}),
+      } satisfies TrainingPlan);
       replacements.forEach(item => tx.delete(item.ref));
       rows.forEach(row => tx.set(reference('plannedWorkouts', row.id), row));
     })));

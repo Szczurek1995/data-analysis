@@ -10,7 +10,7 @@
             </aside>
             <div class="flex items-center justify-between gap-3 border-b border-border bg-card p-3 sm:hidden">
                 <NuxtLink :to="activityHref" aria-label="Data Analysis Application" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring">
-                    <img src="/logo.png" alt="" class="size-9 object-contain">
+                    <img src="/logo.png?v=2" alt="" class="size-9 object-contain">
                 </NuxtLink>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
                 <div id="mobile-page-actions" class="flex items-center gap-2" />

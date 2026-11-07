@@ -119,6 +119,7 @@ const newAnalysis = defineModel<string>('newAnalysis', { default: '' });
 definePageMeta({
     layout: 'default'
 })
+useSeoMeta({ title: 'Analysis' });
 const loading = data.analysisBusy;
 const analysis = data.analyses;
 const pendingAnalysis = data.pendingAnalysis;

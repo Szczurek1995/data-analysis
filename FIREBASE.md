@@ -48,7 +48,7 @@ Run `npm run emulators`, then `npm run dev` in another terminal. Emulator UI: ht
 - `users/{uid}/settings/migration`: import completion marker.
 - `users/{uid}/runningGoals/{id}`: recurring running goals, one for each week/month and distance/time/count combination.
 - `users/{uid}/plannedWorkouts/{id}`: planned runs, optional targets in metres/seconds, notes, effort (1–10), skipped state and optional Strava activity link.
-- `users/{uid}/trainingPlans/{id}`: approval marker for each generated proposal; the analysis ID prevents importing the same proposal twice.
+- `users/{uid}/trainingPlans/{id}`: approval state for each generated plan, keyed by the analysis ID. `approvedProposalIds` stores the original positions of approved workouts; `completed` closes the review after final approval. Individual and bulk approvals update this document and calendar workouts in the same transaction, preventing duplicate imports. Older markers without these fields represent completed plans.
 - `users/{uid}/activityLinks/{activityId}`: reciprocal link to a planned workout. Both documents change in one transaction; the rules enforce one-to-one assignment.
 - `analysisLimits/{uid}`: server-only counter, five Gemini calls per ten minutes. Rules deny client access.
 

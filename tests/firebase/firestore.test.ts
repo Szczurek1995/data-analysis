@@ -21,6 +21,22 @@ beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
 
 describe("Firestore ownership", () => {
+  it('allows incremental plan approvals while preserving earlier approvals and completed legacy plans', async () => {
+    const db = env.authenticatedContext('strava:42').firestore();
+    const path = 'users/strava:42/trainingPlans/partial';
+    const plan = { id: 'partial', title: 'Plan', createdAt: '2026-11-07', approvedProposalIds: [0], completed: false };
+    await assertSucceeds(db.doc(path).set(plan));
+    await assertFails(env.authenticatedContext('strava:99').firestore().doc(path).update({ approvedProposalIds: [0, 1] }));
+    await assertFails(db.doc(path).update({ approvedProposalIds: [1] }));
+    await assertFails(db.doc(path).update({ approvedProposalIds: [0, 0] }));
+    await assertFails(db.doc(path).update({ approvedProposalIds: [0, 1], title: 'Rewritten' }));
+    await assertSucceeds(db.doc(path).update({ approvedProposalIds: [0, 1] }));
+    await assertSucceeds(db.doc(path).update({ approvedProposalIds: [0, 1, 2], completed: true }));
+    await assertFails(db.doc(path).update({ approvedProposalIds: [0, 1, 2, 3], completed: false }));
+    const legacy = db.doc('users/strava:42/trainingPlans/legacy');
+    await assertSucceeds(legacy.set({ id: 'legacy', title: 'Legacy', createdAt: plan.createdAt }));
+    await assertFails(legacy.update({ approvedProposalIds: [0], completed: false }));
+  });
   it('accepts atomic unlinked copies and custom date preferences only for the owner', async () => {
     const owner = env.authenticatedContext('strava:42').firestore();
     const batch = owner.batch();
