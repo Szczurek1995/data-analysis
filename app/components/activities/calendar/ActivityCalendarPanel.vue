@@ -216,7 +216,7 @@ function metrics(activity: ActivityModel) {
     </DefinePlannedRun>
     <DefineDayActivities>
       <div v-if="selectedWorkouts.length" class="mb-4 space-y-3">
-        <article v-for="workout in selectedWorkouts" :key="workout.id" class="workout-details space-y-2 rounded-xl border border-dashed border-primary p-3" :class="{ 'is-completed': status(workout) === 'Completed' }">
+        <article v-for="workout in selectedWorkouts" :key="workout.id" class="workout-details min-w-0 space-y-2 rounded-xl border border-dashed border-primary p-3 [overflow-wrap:anywhere]" :class="{ 'is-completed': status(workout) === 'Completed' }">
           <h3 class="text-sm font-semibold">{{ workout.kind }} · {{ status(workout) }}</h3>
           <p class="whitespace-pre-wrap break-words text-sm">{{ workout.description }}</p>
           <p class="text-xs text-muted-foreground">Planned: {{ workout.distance === null ? 'No distance target' : formatSportDistance(workout.distance, workout.sport ?? 'Run') }} · {{ workout.seconds === null ? 'No time target' : formatDuration(workout.seconds) }}</p>
@@ -224,7 +224,7 @@ function metrics(activity: ActivityModel) {
           <p v-else-if="!workout.skipped && matchingActivities(workout, training.workouts.value, appStore.activities).length" class="text-xs font-medium">A Strava activity of the same sport on this day is available. Edit this workout to review and link it.</p>
           <p v-if="workout.notes" class="whitespace-pre-wrap break-words text-sm">{{ workout.notes }}</p>
           <p v-if="workout.effort !== null" class="text-xs">Perceived effort: {{ workout.effort }}/10</p>
-          <Button size="sm" variant="outline" :disabled="training.busy.value || !training.loaded.value" @click="editWorkout(workout)">Edit {{ workout.kind }}</Button>
+          <Button size="sm" variant="outline" class="h-auto min-h-8 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]" :disabled="training.busy.value || !training.loaded.value" @click="editWorkout(workout)">Edit {{ workout.kind }}</Button>
         </article>
       </div>
       <div v-if="selectedActivities.length" class="space-y-3">

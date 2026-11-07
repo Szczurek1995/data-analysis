@@ -182,13 +182,13 @@ import {
 } from '@/components/ui/select';
 
 import { sportDefinition, matchesSport } from '#shared/utils/sports';
-const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; comparisonRecords?: ActivityModel[]; settings?: TablePreferences; filterKey?: string }>(), { active: true, embedded: false, records: undefined, comparisonRecords: undefined, settings: undefined, filterKey: '' });
+const props = withDefaults(defineProps<{ active?: boolean; embedded?: boolean; records?: ActivityModel[]; comparisonRecords?: ActivityModel[]; settings?: TablePreferences; filterKey?: string; sport?: string }>(), { active: true, embedded: false, records: undefined, comparisonRecords: undefined, settings: undefined, filterKey: '', sport: undefined });
 
 const appStore = useAppStore();
 const { activities: activitiesStore } = storeToRefs(appStore);
 const prefs = useInterfacePreferences();
 const tableSettings = computed(() => props.embedded && props.settings ? props.settings : prefs.state.value.table);
-const selectedType = computed(() => prefs.state.value.activityFilters.type);
+const selectedType = computed(() => props.sport ?? prefs.state.value.activityFilters.type);
 const period = computed(() => prefs.state.value.activityFilters.period);
 const now = useNow({ interval: 60_000 });
 const today = computed(() => toLocalDate(now.value.toISOString()));

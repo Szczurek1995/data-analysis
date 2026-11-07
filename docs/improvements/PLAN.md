@@ -52,3 +52,7 @@ Rozszerzenie o jedną listę presetów dla Table, Charts i Custom: [09-global-sa
 ## Postępy biegowe i realizacja planu
 
 Porównania okresów, cele, edytowalne plany w kalendarzu, powiązania ze Strava i analizy realizacji Gemini: [10-running-training.md](10-running-training.md).
+
+## Dzienne porównania okresów
+
+Wykres A/B i podgląd źródłowych aktywności we wspólnym bloku Charts i Custom: [13-period-comparison.md](13-period-comparison.md).

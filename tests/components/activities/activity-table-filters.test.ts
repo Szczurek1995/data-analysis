@@ -22,6 +22,16 @@ async function settle() { for (let i = 0; i < 6; i++) await nextTick(); }
 const activity = (id: number, date: string, distance: number, type = 'Run') => ({ id, name: 'Activity ' + id, start_date: date + 'T12:00:00Z', type, sport_type: type, distance, moving_time: 300, elapsed_time: 300 }) as ActivityModel;
 
 describe('table consumes shared filters', () => {
+  it('uses an embedded sport context without changing global filters or table preferences', async () => {
+    const prefs = { state: ref(normalizeInterfacePreferences({ activityFilters: { type: 'Ride', period: 4 } })), canEdit: ref(true), update: vi.fn() };
+    vi.stubGlobal('useInterfacePreferences', () => prefs);
+    app = createApp(ActivitiesTable, { embedded: true, sport: 'Swim', records: [activity(1, '2026-10-20', 500, 'Swim')], settings: { columns: ['date', 'distance', 'pace'], pageSize: '20' } });
+    app.mount(document.getElementById('host')!); await settle();
+    expect(document.getElementById('host')!.textContent).toContain('Pace /100 m');
+    expect(document.getElementById('host')!.textContent).not.toContain('Speed');
+    expect(prefs.state.value.activityFilters.type).toBe('Ride');
+    expect(prefs.update).not.toHaveBeenCalled();
+  });
   it('searches before pagination, preserves full week totals and keeps embedded tables independent', async () => {
     const prefs = { state: ref(normalizeInterfacePreferences({ activityFilters: { type: 'Run', period: 'all' } })), canEdit: ref(true), update: vi.fn() };
     vi.stubGlobal('useInterfacePreferences', () => prefs);

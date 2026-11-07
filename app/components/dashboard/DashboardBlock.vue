@@ -63,7 +63,7 @@ const summary = computed(() => [{ label: title.value,
     <ActivityMetricChart v-else-if="block.kind === 'distanceChart' || block.kind === 'timeChart'" embedded :sport="filters.type" :title="title" :buckets="data.buckets" :metric="block.kind === 'distanceChart' ? 'distance' : 'seconds'" :monthly="data.monthly" :active="active" :dark="dark" :reduced-motion="reducedMotion" />
     <ActivityTypesChart v-else-if="block.kind === 'types'" :title="title" :types="data.types" :active="active" :reduced-motion="reducedMotion" />
     <TrainingGoals v-else-if="block.kind === 'goals'" :title="title" :sport="scope" :activities="scopedActivities" />
-    <TrainingComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" />
+    <TrainingComparison v-else-if="block.kind === 'comparison'" :title="title" :sport="scope" :activities="scopedActivities" :active="active" :dark="dark" />
     <TrainingTrends v-else-if="block.kind === 'trends'" :title="title" :sport="scope" :activities="scopedActivities" :period="filters.period" :range="filters.range" :active="active" :dark="dark" />
     <section v-else class="min-w-0 space-y-3" :aria-label="title">
       <DashboardBlockHeader class="px-1" :title="title" />

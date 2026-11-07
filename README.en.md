@@ -10,6 +10,8 @@ The interface, messages, and calendar are in English. Gemini analyses and traini
 
 The app also supports running period comparisons, recurring weekly/monthly goals, pace and heart-rate trends, editable planned runs in the calendar, and manually confirmed Strava matches. Gemini uses saved plans, execution, notes and perceived effort to propose the next calendar week; review and approve the proposal before adding workouts. Existing HTML analyses remain supported. Deploy the updated Firestore rules before using the new training collections in the cloud; see [FIREBASE.md](FIREBASE.md).
 
+The Period comparison block in Charts and Custom includes daily A/B series for training time, sessions, and distance for distance-capable sports. Days align from each period's start, tooltips show actual dates, and shorter series end without extra zeroes. View data provides daily values; View activities opens the existing activity table with A/B tabs. Unequal period lengths are identified without normalizing totals. Comparison settings remain local to the current view and are not saved in presets.
+
 - **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript.
 - **Integrations:** Strava API (OAuth), Google Gemini, Firebase Authentication, and Firestore.
 - **Runtime:** local only, with the server listening on `127.0.0.1`; Firestore stores data in the cloud.
