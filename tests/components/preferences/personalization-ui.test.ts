@@ -47,6 +47,7 @@ describe('Personalization interactions', () => {
   it('separates configuration from personalization without discarding a personalization draft', async () => {
     preferences();
     vi.stubGlobal('definePageMeta', vi.fn());
+    vi.stubGlobal('useSeoMeta', vi.fn());
     mount(SettingsPage); await settle();
     expect(button('Personalization').getAttribute('aria-selected')).toBe('true');
     expect(document.body.textContent).not.toContain('This app runs locally');
