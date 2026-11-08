@@ -188,8 +188,13 @@ export function createFirestoreData() {
   }
 
   async function saveAnalysis(entry: AnalysisEntry) {
+    const epoch = generation, owner = uid.value;
     const id = entry.id ?? crypto.randomUUID();
     await acknowledged(firestore.setDoc(userDoc("analyses", id), plainData({ ...entry, id })));
+    if (entry.attemptId && epoch === generation && uid.value === owner) {
+      try { await $fetch(`/api/analysis-attempts/${encodeURIComponent(entry.attemptId)}/confirm-save`, { method: 'POST', retry: 0, timeout: 5000 }); }
+      catch { /* The result is saved even if log confirmation is unavailable. */ }
+    }
   }
 
   async function deleteAnalyses(ids: string[], options: AnalysisDeletionOptions = {}) {

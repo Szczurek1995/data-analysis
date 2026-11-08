@@ -14,6 +14,15 @@ export default defineNuxtConfig({
       for (const view of ['table', 'calendar', 'charts', 'custom']) {
         pages.push({ name: 'activities-' + view, path: '/activities/' + view, file: activities.file });
       }
+      const analysis = pages.find(page => page.path === '/analysis');
+      if (!analysis?.file) throw new Error('Analysis page was not found');
+      pages.push({ name: 'analysis-logs', path: '/analysis/logs', file: analysis.file });
+      pages.push({ name: 'analysis-log', path: '/analysis/logs/:attemptId', file: analysis.file });
+      const settings = pages.find(page => page.path === '/settings');
+      if (!settings?.file) throw new Error('Settings page was not found');
+      for (const section of ['personalization', 'ai', 'configuration']) {
+        pages.push({ name: 'settings-' + section, path: '/settings/' + section, file: settings.file });
+      }
     },
   },
 

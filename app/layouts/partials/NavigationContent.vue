@@ -41,20 +41,24 @@
                 <li>
                     <NuxtLink
                         to="/analysis"
+                        :class="{ 'analysis-nav-active': isAnalysisPath(route.path) }"
                         class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:bar-chart" class="size-6 cursor-pointer" />
                         <span>Analysis</span>
                     </NuxtLink>
+                    <NavigationSubmenu label="Analysis pages" :items="analysisItems" @navigate="emit('navigate')" />
                 </li>
                 <li>
                     <NuxtLink
                         to="/settings"
+                        :class="{ 'settings-nav-active': isSettingsPath(route.path) }"
                         class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg"
                         @click="emit('navigate')">
                         <Icon icon="radix-icons:mixer-horizontal" class="size-6 cursor-pointer" />
                         <span>Settings</span>
                     </NuxtLink>
+                    <NavigationSubmenu label="Settings pages" :items="settingsItems" @navigate="emit('navigate')" />
                 </li>
                 <li class="pt-5">
                     <ModeToggle />
@@ -86,6 +90,9 @@
 import { Icon } from '@iconify/vue';
 import { computed } from 'vue';
 import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
+import { analysisViews, isAnalysisPath, isAnalysisLogsPath } from '#shared/utils/analysis-views';
+import { settingsViews, isSettingsPath, settingsViewFromPath } from '#shared/utils/settings-views';
+import NavigationSubmenu from './NavigationSubmenu.vue';
 import ModeToggle from '~/components/layout/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 import FirestoreStatus from '~/components/layout/FirestoreStatus.vue';
@@ -100,6 +107,8 @@ const viewDefinitions = {
     charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
     calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
 };
+const analysisItems = computed(() => analysisViews.map(view => ({ ...view, active: view.id === 'logs' ? isAnalysisLogsPath(route.path) : route.path === view.to })));
+const settingsItems = computed(() => settingsViews.map(view => ({ ...view, active: isSettingsPath(route.path) && settingsViewFromPath(route.path) === view.id })));
 const activityViews = computed(() => preferences.state.value.tabs.order.map(id => ({ id, ...viewDefinitions[id] })));
 const defaultViewLabel = computed(() => viewDefinitions[preferences.state.value.tabs.defaultView].label);
 defineProps<{ logoutBusy: boolean; logoutError: string; overlay?: boolean }>();
@@ -109,6 +118,8 @@ const emit = defineEmits<{ navigate: []; logout: [disconnectStrava: boolean] }>(
 .nav-link:hover { background-color: hsl(var(--muted)); }
 .nav-link { transition: background-color 150ms, color 150ms; }
 .nav-link.router-link-exact-active,
+.nav-link.analysis-nav-active,
+.nav-link.settings-nav-active,
 .nav-link.activity-nav-active {
     background-color: hsl(var(--primary) / 0.12);
     color: hsl(var(--primary));

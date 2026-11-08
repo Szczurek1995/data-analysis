@@ -69,6 +69,7 @@ export const DISTANCE_PRESETS: { value: string; label: string }[] = [
 ];
 
 export interface AnalysisEntry {
+  attemptId?: string;
   rejectedProposalIds?: number[];
   ai?: import('./ai').AiSelection;
   trainingProfile?: import('../utils/training-profile').TrainingProfile;
@@ -94,6 +95,7 @@ export type ActivitySelection =
 
 /** Response from the /api/analyze endpoint */
 export interface AnalyzeResponse {
+  attemptId?: string;
   ai?: import('./ai').AiSelection;
   analysis: string;
   proposedWorkouts?: import('./training').ProposedWorkout[];
@@ -106,6 +108,7 @@ export interface ApiError {
   statusMessage?: string;
   message?: string;
   data?: {
+    statusMessage?: string;
     requiresReAuth?: boolean;
     retryAfterSeconds?: number;
     data?: { retryAfterSeconds?: number; code?: string };
@@ -171,6 +174,7 @@ export interface TrainingPreferences {
   longRunDay: Weekday | null; trainingGoal: TrainingGoal; activitySelection?: ActivitySelection;
 }
 export interface AnalysisRequest {
+  attempt?: unknown;
   ai?: unknown;
   trainingProfile?: unknown;
   structuredPlan?: unknown;

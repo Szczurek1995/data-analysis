@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from 'vue';
 import PreferenceReorderList from '../../../app/components/preferences/PreferenceReorderList.vue';
 
 import SavedActivityViews from '../../../app/components/preferences/SavedActivityViews.vue';
@@ -17,9 +17,11 @@ import { createInterfacePreferencesController } from '../../../app/utils/prefere
 
 let app: App | undefined;
 let container: HTMLDivElement;
+const route = reactive({ path: '/settings/personalization', query: {} });
 beforeEach(() => {
   container = document.createElement('div'); document.body.append(container);
-  vi.stubGlobal('useRoute', () => ({ query: {} }));
+  route.path = '/settings/personalization';
+  vi.stubGlobal('useRoute', () => route);
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); });
@@ -50,14 +52,14 @@ describe('Personalization interactions', () => {
     vi.stubGlobal('definePageMeta', vi.fn());
     vi.stubGlobal('useSeoMeta', vi.fn());
     mount(SettingsPage); await settle();
-    expect(button('Personalization').getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(0);
     expect(document.body.textContent).not.toContain('This app runs locally');
     button('Move Table down').click(); await settle();
-    button('Configuration').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); await settle();
-    expect(button('Configuration').getAttribute('aria-selected')).toBe('true');
+    route.path = '/settings/configuration'; await settle();
+    expect((document.querySelector('[aria-labelledby="personalization-heading"]') as HTMLElement).style.display).toBe('none');
     expect(document.body.textContent).toContain('This app runs locally');
-    button('Personalization').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); await settle();
-    expect(button('Personalization').getAttribute('aria-selected')).toBe('true');
+    route.path = '/settings/personalization'; await settle();
+    expect((document.querySelector('[aria-labelledby="personalization-heading"]') as HTMLElement).style.display).not.toBe('none');
     expect(button('Save').disabled).toBe(false);
     expect([...document.querySelectorAll('[data-reorder-id]')].map(row => row.getAttribute('data-reorder-id'))).toEqual(['calendar', 'table', 'charts', 'custom']);
   });

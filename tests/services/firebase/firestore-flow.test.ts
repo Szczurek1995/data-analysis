@@ -108,6 +108,31 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null });
 });
 
+describe('analysis save confirmation', () => {
+  it('keeps a successfully saved result when log confirmation fails and never regenerates it', async () => {
+    const { createFirestoreData } = await import('../../../app/services/firebase/firestore-data');
+    const data = createFirestoreData().provide.firestoreData;
+    await data.initialize();
+    const fetch = vi.fn().mockRejectedValue(new Error('Log unavailable'));
+    vi.stubGlobal('$fetch', fetch);
+    const entry = { id: 'attempt-one', attemptId: 'attempt-one', date: '2026-11-08', analysis: 'Generated result' };
+    await expect(data.saveAnalysis(entry)).resolves.toBeUndefined();
+    expect(memory.documents.get('users/strava:42/analyses/attempt-one')).toEqual(entry);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith('/api/analysis-attempts/attempt-one/confirm-save', expect.objectContaining({ method: 'POST', retry: 0 }));
+    await data.disconnect();
+  });
+  it('does not confirm a rejected result write', async () => {
+    const { createFirestoreData } = await import('../../../app/services/firebase/firestore-data');
+    const data = createFirestoreData().provide.firestoreData;
+    await data.initialize();
+    const fetch = vi.fn(); vi.stubGlobal('$fetch', fetch); memory.failAnalysis = true;
+    await expect(data.saveAnalysis({ id: 'one', attemptId: 'one', date: '2026-11-08', analysis: 'Result' })).rejects.toThrow('Write rejected');
+    expect(fetch).not.toHaveBeenCalled();
+    await data.disconnect();
+  });
+});
+
 async function createService() {
   const factory = (await import("../../../app/plugins/firestore.client")).default as unknown as () => { provide: { firestoreData: DataService } };
   return factory().provide.firestoreData;

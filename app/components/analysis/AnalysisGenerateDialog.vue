@@ -13,7 +13,9 @@
             </DialogHeader>
             </template>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-                <p class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ aiMessage }} <NuxtLink to="/settings?tab=ai" class="text-primary underline underline-offset-4">AI settings</NuxtLink></p>
+                <p v-if="retryMessage" class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ retryMessage }}</p>
+                <div v-if="missingActivities" class="space-y-2 sm:col-span-2" role="alert"><p class="text-sm text-destructive">{{ missingActivities }} previously selected activities are unavailable. Review the remaining activity list before generating.</p><Button type="button" variant="outline" :disabled="loading" @click="emit('confirm-missing')">I reviewed the remaining activities</Button></div>
+                <p class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ aiMessage }} <NuxtLink to="/settings/ai" class="text-primary underline underline-offset-4">AI settings</NuxtLink></p>
                 <p class="text-sm text-muted-foreground sm:col-span-2">All selected sports inform your proposal for next week, together with your saved plan, completed activities, notes and effort. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
@@ -142,6 +144,8 @@ import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '#shared/types/domain';
 import type { AnalysisForm } from '~/types/analysis';
 
 const props = defineProps<{
+    retryMessage?: string;
+    missingActivities?: number;
     aiMessage: string;
     form: AnalysisForm;
     loading: boolean;
@@ -157,6 +161,7 @@ const props = defineProps<{
 }>();
 const dialogOpen = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{
+    'confirm-missing': [];
     'update:form': [patch: Partial<AnalysisForm>];
     'toggle-day': [day: Weekday];
     'edit-activities': [];

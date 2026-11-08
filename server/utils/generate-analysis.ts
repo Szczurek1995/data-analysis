@@ -20,11 +20,16 @@ export async function boundedAnalysis<T>(operation: (signal: AbortSignal) => Pro
 }
 
 /** Bound the entire provider call, including reading its response. */
-export async function generateAnalysisText(model: Pick<GenerativeModel, 'generateContent'>, request: GenerateContentRequest, timeout = ANALYSIS_TIMEOUT_MS): Promise<string> {
+export async function generateAnalysisResponse(model: Pick<GenerativeModel, 'generateContent'>, request: GenerateContentRequest, timeout = ANALYSIS_TIMEOUT_MS): Promise<{ text: string; modelVersion?: string }> {
   return boundedAnalysis(async signal => {
     const result = await model.generateContent(request, { signal });
     const text = result.response.text().trim();
-    if (!text) throw createError({ statusCode: 502, statusMessage: 'AI service returned an empty response. Please try again.' });
-    return text;
+    if (!text) throw createError({ statusCode: 502, statusMessage: 'AI service returned an empty response. Please try again.', data: { code: 'ai_empty_response' } });
+    const version = (result.response as { modelVersion?: unknown }).modelVersion;
+    return { text, ...(typeof version === 'string' && version.trim() && version.length <= 150 ? { modelVersion: version.trim() } : {}) };
   }, timeout);
+}
+
+export async function generateAnalysisText(model: Pick<GenerativeModel, 'generateContent'>, request: GenerateContentRequest, timeout = ANALYSIS_TIMEOUT_MS): Promise<string> {
+  return (await generateAnalysisResponse(model, request, timeout)).text;
 }

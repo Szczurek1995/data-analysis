@@ -2,6 +2,9 @@
 import { Icon } from '@iconify/vue';
 import { computed, ref } from 'vue';
 import { activityViewPaths, isActivityPath } from '#shared/utils/activity-views';
+import { analysisViews, isAnalysisPath, isAnalysisLogsPath } from '#shared/utils/analysis-views';
+import { settingsViews, isSettingsPath, settingsViewFromPath } from '#shared/utils/settings-views';
+import NavigationSubmenu from './NavigationSubmenu.vue';
 import ModeToggle from '~/components/layout/ModeToggle.vue';
 import { useDefaultActivityHref } from '~/composables/useDefaultActivityHref';
 defineProps<{ logoutBusy: boolean; logoutError: string; expandLabel: string }>();
@@ -15,6 +18,8 @@ const viewDefinitions = {
   charts: { label: 'Charts', icon: 'radix-icons:bar-chart' },
   calendar: { label: 'Calendar', icon: 'radix-icons:calendar' },
 };
+const analysisItems = computed(() => analysisViews.map(view => ({ ...view, active: view.id === 'logs' ? isAnalysisLogsPath(route.path) : route.path === view.to })));
+const settingsItems = computed(() => settingsViews.map(view => ({ ...view, active: isSettingsPath(route.path) && settingsViewFromPath(route.path) === view.id })));
 const activityViews = computed(() => preferences.state.value.tabs.order.map(id => ({ id, ...viewDefinitions[id] })));
 const expandButton = ref<HTMLButtonElement | null>(null);
 defineExpose({ focusExpand: () => expandButton.value?.focus() });
@@ -23,7 +28,7 @@ const links = [
   { to: '/analysis', label: 'Analysis', icon: 'radix-icons:bar-chart' },
   { to: '/settings', label: 'Settings', icon: 'radix-icons:mixer-horizontal' },
 ];
-function active(path: string) { return path === '/' ? isActivityPath(route.path) : route.path === path; }
+function active(path: string) { return path === '/' ? isActivityPath(route.path) : path === '/analysis' ? isAnalysisPath(route.path) : path === '/settings' ? isSettingsPath(route.path) : route.path === path; }
 </script>
 
 <template>
@@ -38,6 +43,8 @@ function active(path: string) { return path === '/' ? isActivityPath(route.path)
             <NuxtLink :to="activityViewPaths[view.id]" class="rail-button text-muted-foreground" :class="{ 'rail-active': route.path === activityViewPaths[view.id] }" :aria-label="view.label" :title="view.label" :aria-current="route.path === activityViewPaths[view.id] ? 'page' : undefined"><Icon :icon="view.icon" class="size-5" aria-hidden="true" /></NuxtLink>
           </li>
         </ul>
+<NavigationSubmenu v-if="link.to === '/analysis'" compact label="Analysis pages" :items="analysisItems" />
+        <NavigationSubmenu v-if="link.to === '/settings'" compact label="Settings pages" :items="settingsItems" />
       </li>
       <li class="pt-3"><ModeToggle /></li>
       <li class="mt-auto pt-6"><button type="button" class="rail-button" aria-label="Log out" title="Log out" :disabled="logoutBusy" @click="emit('logout')"><Icon icon="radix-icons:exit" class="size-5" aria-hidden="true" /></button></li>
@@ -47,9 +54,9 @@ function active(path: string) { return path === '/' ? isActivityPath(route.path)
 </template>
 
 <style scoped>
-.rail-button { display: inline-flex; width: 3rem; height: 3rem; align-items: center; justify-content: center; border-radius: 0.5rem; transition: background-color 150ms, color 150ms; }
-.rail-button:hover { background: hsl(var(--muted)); }
-.rail-button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-.rail-button:disabled { opacity: 0.5; cursor: default; }
-.rail-active { color: hsl(var(--primary)); background: hsl(var(--primary) / 0.12); box-shadow: inset 3px 0 0 hsl(var(--primary)); }
+:deep(.rail-button) { display: inline-flex; width: 3rem; height: 3rem; align-items: center; justify-content: center; border-radius: 0.5rem; transition: background-color 150ms, color 150ms; }
+:deep(.rail-button:hover) { background: hsl(var(--muted)); }
+:deep(.rail-button:focus-visible) { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+:deep(.rail-button:disabled) { opacity: 0.5; cursor: default; }
+:deep(.rail-active) { color: hsl(var(--primary)); background: hsl(var(--primary) / 0.12); box-shadow: inset 3px 0 0 hsl(var(--primary)); }
 </style>

@@ -156,3 +156,17 @@ Synchronizacja odświeża również 30 dni przed ostatnią zapisaną aktywności
 Testy przeglądarkowe: zainstaluj Chromium poleceniem `npx playwright install chromium`, potem uruchom `npm run test:e2e`. Testy używają lokalnych emulatorów demo i portu 3100 z konfiguracją `tests/e2e/fixture.env`, bez prywatnego .env.
 
 Plan i osobne raporty wykonania: [docs/improvements/PLAN.md](docs/improvements/PLAN.md).
+
+## Logi prób generowania analiz
+
+Podstrona Analysis → **Analysis logs** (`/analysis/logs`), dostępna w menu obok listy analiz (`/analysis`), rejestruje nowe próby generowania, także błędy i timeouty dostawców. Listę można filtrować po dacie, statusie, dostawcy i dokładnym identyfikatorze wybranego modelu. Każdy wpis otwiera osobną podstronę szczegółów z powrotem do listy. Filtry i wybrana próba są zapisywane w adresie strony. Szczegóły pokazują opcje, identyfikatory aktywności, etapy wykonania, bezpieczne kategorie błędów, modele oraz porównanie opcji z próbą źródłową.
+
+**Retry analysis** otwiera obecny formularz z pierwotnymi opcjami i listą aktywności. Korzysta z aktualnego modelu w Settings, bieżących danych aktywności i odświeżonego kontekstu planowania. Nowe aktywności nie są automatycznie dodawane; brakujące wybrane aktywności wymagają sprawdzenia listy. Nieaktualny termin zawodów wymaga poprawienia. Każde ponowienie tworzy osobny powiązany wpis. Gotowy niezapisany wynik należy zapisać przez **Retry save**, bez ponownego generowania.
+
+Logi zapisuje backend; interfejs nie pozwala ich edytować ani usuwać. Usunięcie analizy pozostawia jej log. Zapis obejmuje opcje i identyfikatory aktywności, bez promptów, surowych odpowiedzi dostawców, kluczy i kopii metryk aktywności. Sukces generowania i potwierdzenie zapisu wyniku mają oddzielne oznaczenia. Próba bez końcowego statusu po pięciu minutach pokazuje **Result unknown**, a nie potwierdzony timeout dostawcy. Starsze analizy nie otrzymują sztucznych wpisów.
+
+Przed użyciem filtrów na bazie w chmurze wdróż aktualne `firestore.rules` i `firestore.indexes.json` zgodnie z istniejącą instrukcją Firebase. Migracja dokumentów nie jest potrzebna. Brak możliwości utworzenia logu zatrzymuje operację przed wywołaniem modelu; późniejsza awaria zapisu metadanych nie usuwa wygenerowanego wyniku.
+
+## Podstrony ustawień
+
+Menu Settings prowadzi do Personalization (`/settings/personalization`), AI (`/settings/ai`) i Configuration (`/settings/configuration`). Przejścia między nimi zachowują niezapisany formularz personalizacji; ustawienia AI zapisują się automatycznie.

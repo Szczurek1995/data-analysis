@@ -15,7 +15,9 @@ const mocks = vi.hoisted(() => ({
   limit: vi.fn(),
   logWarn: vi.fn(),
   trainingContext: vi.fn(),
+  attempt: vi.fn(), stage: vi.fn(), finish: vi.fn(),
 }));
+vi.mock('../../server/utils/analysis-attempts', async importOriginal => ({ ...await importOriginal<typeof import('../../server/utils/analysis-attempts')>(), createAnalysisAttempt: mocks.attempt }));
 vi.mock('../../server/utils/training-context', async importOriginal => ({ ...await importOriginal<typeof import('../../server/utils/training-context')>(), loadTrainingContext: mocks.trainingContext }));
 
 vi.mock("../../server/utils/read-json-body", () => ({ readLimitedJsonBody: mocks.readBody }));
@@ -64,6 +66,7 @@ beforeEach(() => {
   mocks.readBody.mockImplementation(async () => mocks.body);
   mocks.user.mockResolvedValue({ uid: "strava:42" });
   mocks.quota.mockResolvedValue(undefined);
+  mocks.attempt.mockResolvedValue({ id: 'attempt-test', stage: mocks.stage, finish: mocks.finish });
   mocks.historyGet.mockResolvedValue({ docs: [] });
   mocks.collection.mockReturnValue({ orderBy: mocks.orderBy });
   mocks.orderBy.mockReturnValue({ limit: mocks.limit });
@@ -82,6 +85,17 @@ async function handler() {
 }
 
 describe("Analysis endpoint", () => {
+  it('does not consume quota or call AI if durable log creation fails', async () => {
+    mocks.attempt.mockRejectedValueOnce({ statusCode: 503 });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 503 });
+    expect(mocks.quota).not.toHaveBeenCalled(); expect(mocks.generate).not.toHaveBeenCalled();
+  });
+  it('records the failure stage without replacing the provider error', async () => {
+    mocks.generate.mockRejectedValueOnce({ status: 402 });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ data: { code: 'ai_billing' } });
+    expect(mocks.stage.mock.calls.map(call => call[0])).toEqual(['availability', 'context', 'limits', 'generation']);
+    expect(mocks.finish).toHaveBeenCalledWith(undefined, expect.objectContaining({ data: expect.objectContaining({ code: 'ai_billing' }) }));
+  });
   function raceRequest(day = 11, ai?: { provider: string; model: string }) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-08T10:57:00Z'));
@@ -146,7 +160,7 @@ describe("Analysis endpoint", () => {
   });
   it('routes explicit OpenAI selection and reports server generation metadata', async () => {
     mocks.body = validRequest({ ai: { provider: 'openai', model: 'gpt-6-luna' } });
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: '<p>GPT plan</p>', ai: { provider: 'openai', model: 'gpt-6-luna' } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: '<p>GPT plan</p>', ai: { provider: 'openai', model: 'gpt-6-luna' } });
     expect(mocks.generate).not.toHaveBeenCalled();
     expect(mocks.quota).toHaveBeenCalledTimes(1);
   });
@@ -180,7 +194,7 @@ describe("Analysis endpoint", () => {
     mocks.trainingContext.mockResolvedValue({ range: trainingContextRange, workouts: [{ notes: 'Tired after hills', effort: 8, activityId: 1 }], completedActivities: [{ distance: 5000 }] });
     const proposal = { sport: 'Run', date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: null };
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Podsumowanie</p>', workouts: [proposal] }) } });
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: '<p>Podsumowanie</p>', proposedWorkouts: [proposal], ai: { provider: 'gemini', model: 'gemini-2.5-flash' } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: '<p>Podsumowanie</p>', proposedWorkouts: [proposal], ai: { provider: 'gemini', model: 'gemini-2.5-flash' } });
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', trainingContextRange);
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', planningWeek);
     expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Tired after hills');
@@ -246,7 +260,7 @@ describe("Analysis endpoint", () => {
     mocks.body = validRequest({
       activitySelection: { mode: "range", startAt: "2026-10-01T10:00:00.000Z", endAt: "2026-10-01T10:00:00.000Z" },
     });
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
   });
   it("normalizes activities, consumes quota, and returns Gemini output", async () => {
     mocks.body = validRequest({
@@ -254,7 +268,7 @@ describe("Analysis endpoint", () => {
       longRunDay: "saturday",
       trainingGoal: "race",
     });
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
     expect(mocks.quota).toHaveBeenCalledWith(db, "strava:42");
     const contents = mocks.generate.mock.calls[0]![0].contents;
     expect(contents[0].parts[0].text).toContain("Przygotowanie do zawodów");
@@ -288,7 +302,7 @@ describe("Analysis endpoint", () => {
       date: "2026-09-25T10:00:00Z",
       analysis: "<h3>Previous plan</h3><script>hidden script</script><style>hidden style</style><p>Easy&nbsp;run</p>" + "x".repeat(9_000),
     }) }] });
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
     expect(mocks.collection).toHaveBeenCalledWith("users/strava:42/analyses");
     expect(mocks.orderBy).toHaveBeenCalledWith("date", "desc");
     expect(mocks.limit).toHaveBeenCalledWith(1);
@@ -318,7 +332,7 @@ describe("Analysis endpoint", () => {
 
   it("continues when history lookup fails without another quota charge", async () => {
     mocks.historyGet.mockRejectedValue(new Error("Firestore unavailable"));
-    await expect((await handler())({} as never)).resolves.toEqual({ analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
+    await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
     expect(mocks.generate.mock.calls[0]![0].contents).toHaveLength(2);
     expect(mocks.quota).toHaveBeenCalledTimes(1);
     expect(mocks.logWarn).toHaveBeenCalled();
@@ -330,7 +344,7 @@ describe("Analysis endpoint", () => {
       mocks.historyGet.mockImplementationOnce(() => new Promise(() => {}));
       const response = endpoint({} as never);
       await vi.advanceTimersByTimeAsync(5_000);
-      await expect(response).resolves.toEqual({ analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
+      await expect(response).resolves.toEqual({ attemptId: 'attempt-test', analysis: "<h3>Plan</h3>", ai: { provider: "gemini", model: "gemini-2.5-flash" } });
       expect(mocks.generate.mock.calls[0]![0].contents).toHaveLength(2);
       expect(mocks.quota).toHaveBeenCalledTimes(1);
     } finally {

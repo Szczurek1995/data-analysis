@@ -42,6 +42,7 @@ Run `npm run emulators`, then `npm run dev` in another terminal. Emulator UI: ht
 
 - `users/{uid}/activities/{id}`: activities, merged by Strava ID.
 - `users/{uid}/analyses/{id}`: generated analysis history; HTML is sanitized before rendering.
+- `users/{uid}/analysisAttempts/{id}`: server-written generation attempt logs, options, activity IDs, stage timings, errors and retry links. Owners can read but cannot create, edit or delete these logs. Analysis deletion does not cascade to attempts. Deploy the supplied composite indexes for filtered history queries; no backfill is performed.
 - `users/{uid}/settings/training`: preferences used to generate a plan.
 - `users/{uid}/settings/interface`: account personalization, including the default tab, tab order, table/chart filters, chart layout and named saved views.
 - `users/{uid}/settings/sync`: latest saved activity date; advanced only after all writes are confirmed.
@@ -50,13 +51,13 @@ Run `npm run emulators`, then `npm run dev` in another terminal. Emulator UI: ht
 - `users/{uid}/plannedWorkouts/{id}`: planned runs, optional targets in metres/seconds, notes, effort (1–10), skipped state and optional Strava activity link.
 - `users/{uid}/trainingPlans/{id}`: approval state for each generated plan, keyed by the analysis ID. `approvedProposalIds` stores the original positions of approved workouts; `completed` closes the review after final approval. Individual and bulk approvals update this document and calendar workouts in the same transaction, preventing duplicate imports. Older markers without these fields represent completed plans.
 - `users/{uid}/activityLinks/{activityId}`: reciprocal link to a planned workout. Both documents change in one transaction; the rules enforce one-to-one assignment.
-- `analysisLimits/{uid}`: server-only counter, five Gemini calls per ten minutes. Rules deny client access.
+- `analysisLimits/{uid}`: server-only counter, five generation calls per ten minutes across providers. Rules deny client access.
 
 When legacy history is detected, the app offers to import it into the displayed account. Confirm the owner: legacy history was not associated with an account. Imports can be retried; stable IDs prevent duplicates. Originals in `localStorage` remain as backups. Corrupt history displays an error and is not deleted. The old synchronization cookie is not imported, to avoid skipping unsaved activities.
 
 An unconfirmed write never produces a success message or advances the cursor. Generated analyses support **Retry save** without calling Gemini again. After a prolonged network outage, Firestore may finish a queued write when connectivity returns; retries use the same ID. Firebase sessions are stored in browser memory and recreated from Strava when the app starts. Logout removes sessions and view state but does not delete database history.
 
-Cloud costs include reads, writes, and storage. Current views subscribe to all of the user's activities and analyses, just as they previously loaded the full local history. Table pagination limits displayed rows, not Firestore reads.
+Cloud costs include reads, writes, and storage. Activity views subscribe to all of the user's activities; table pagination limits displayed rows, not activity reads. Analysis history uses a bounded, growing live window. Attempt logs use server-filtered pages of 20 records and bounded stage updates; opening details fetches one attempt and its immediate source for comparison.
 
 ## Activity personalization
 

@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { $fetch } from 'ofetch';
 import { createError } from 'h3';
 import type { AiSelection } from '#shared/types/ai';
-import { boundedAnalysis, generateAnalysisText } from './generate-analysis';
+import { boundedAnalysis, generateAnalysisResponse } from './generate-analysis';
 import { aiKey, type AiKeys } from './ai-models';
 import { aiProviderError } from './ai-errors';
 import type { AnalysisPrompt } from './analysis-prompt';
@@ -27,8 +27,8 @@ export async function generateProviderAnalysis(selection: AiSelection, keys: AiK
         model: selection.model, systemInstruction: prompt.systemInstruction,
         ...(prompt.structuredPlan ? { generationConfig: { responseMimeType: 'application/json' } } : {}),
       });
-      const text = await generateAnalysisText(model, { contents: prompt.messages.map(text => ({ role: 'user', parts: [{ text }] })) });
-      return { text, ai: { ...selection } };
+      const response = await generateAnalysisResponse(model, { contents: prompt.messages.map(text => ({ role: 'user', parts: [{ text }] })) });
+      return { text: response.text, ai: { ...selection, model: response.modelVersion ?? selection.model } };
     }
     return await boundedAnalysis(async signal => {
       const result = await $fetch<{

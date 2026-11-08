@@ -23,7 +23,7 @@ test('configures AI in Settings, remembers each model and uses it for analysis',
     expect(request.ai).toEqual({ provider: 'openai', model: 'gpt-6.1-sol' });
     await route.fulfill({ json: { analysis: '<p>Testowy plan po polsku</p>', proposedWorkouts: [], ai: { provider: 'openai', model: 'gpt-6.1-sol-2026-10-01' } } });
   });
-  await page.goto('/settings?tab=ai');
+  await page.goto('/settings/ai');
   const settings = page.getByRole('region', { name: 'AI', exact: true });
   await expect(settings.getByLabel('Model', { exact: true })).toHaveText('gemini-2.5-flash');
   await choose(page, settings, 'Model', 'gemini-2.5-pro');
@@ -73,7 +73,7 @@ test('requires replacement of an unavailable saved model and isolates provider f
   const dialog = page.getByRole('dialog', { name: 'Generate analysis', exact: true });
   await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled();
   await dialog.getByRole('link', { name: 'AI settings', exact: true }).click();
-  await expect(page).toHaveURL(/\/settings\?tab=ai$/);
+  await expect(page).toHaveURL(/\/settings\/ai$/);
   const settings = page.getByRole('region', { name: 'AI', exact: true });
   await expect(settings.getByText('OpenAI API access was denied.', { exact: true })).toBeVisible();
   failed = false;

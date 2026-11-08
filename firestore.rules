@@ -16,6 +16,10 @@ service cloud.firestore {
       allow create, update: if owns(uid) && request.resource.data.id == id
         && request.resource.data.analysis is string && request.resource.data.date is string;
     }
+    match /users/{uid}/analysisAttempts/{id} {
+      allow read: if owns(uid);
+      allow write: if false;
+    }
     match /users/{uid}/settings/{id} {
       allow read, write: if owns(uid) && id in ['training', 'sync', 'migration', 'interface'];
     }

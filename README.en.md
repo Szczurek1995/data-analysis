@@ -145,3 +145,17 @@ Sync refreshes the 30 days before the latest saved activity; older changes requi
 Browser tests: install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e`. Tests use local demo emulators and port 3100 with `tests/e2e/fixture.env`, without the private .env.
 
 Implementation plan and individual reports (Polish): [docs/improvements/PLAN.md](docs/improvements/PLAN.md).
+
+## Analysis attempt logs
+
+The Analysis → **Analysis logs** subpage (`/analysis/logs`), available in navigation alongside analyses (`/analysis`), records new generation attempts, including failures and provider timeouts. Filter by date, status, provider or exact requested model ID. Each entry opens its own detail page with a Back to logs link. Filters and the selected attempt are kept in the URL. Details show selected options, activity IDs, execution stages, safe error categories, model metadata and comparison with the source attempt.
+
+**Retry analysis** opens the existing form with the original activity selection and options. It uses the current AI model from Settings, current activity data and refreshed planning context. New activities are not silently added; missing selected activities require review. Expired competition dates must be corrected. Each retry creates a separate linked attempt. Use **Retry save** for an existing unsaved result to avoid generating again.
+
+Logs are server-managed and cannot be edited or deleted in the UI. Deleting an analysis does not delete its log. They store options and activity IDs, without prompts, provider response bodies, credentials or copied activity metrics. Generation success and result-save confirmation are separate. A running attempt without a final status after five minutes displays **Result unknown**, not a confirmed provider timeout. Earlier analyses are not backfilled.
+
+Deploy the updated `firestore.rules` and `firestore.indexes.json` using the existing Firebase setup instructions before using filtered log queries against the cloud database. No document migration is required. Logging must be available before a model request starts; later metadata-write failures do not discard a generated result.
+
+## Settings subpages
+
+The Settings menu opens Personalization (`/settings/personalization`), AI (`/settings/ai`) and Configuration (`/settings/configuration`). Navigation between them preserves unsaved personalization edits; AI preferences save automatically.

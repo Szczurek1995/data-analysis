@@ -17,6 +17,7 @@ import { parseAiSelection, validateAiSelection } from '../utils/ai-models';
 import { loadTrainingContext, parseTrainingRange } from '../utils/training-context';
 import { parsePlanResponse } from '#shared/utils/training';
 import type { DateRange } from '#shared/types/training';
+import { createAnalysisAttempt, parseAttemptRequest } from '../utils/analysis-attempts';
 
 type AnalysisActivity = {
   type: string | null;
@@ -215,40 +216,58 @@ export default defineEventHandler(async (event) => {
 
   const config = useRuntimeConfig();
   const ai = parseAiSelection(body.ai);
-  await validateAiSelection(ai, config, body.ai === undefined);
-
   const db = firebaseAdmin().db;
-  const trainingContext = contextRange ? await loadTrainingContext(db, uid, contextRange) : null;
-  const upcomingContext = planningWindow ? await loadTrainingContext(db, uid, planningWindow) : null;
+  const metadata = parseAttemptRequest(body.attempt, chosenActivities.activities.length);
+  if (metadata.retry && metadata.retry.daysAISuggestion !== (preferences.days === null)) throw createError({ statusCode: 400, statusMessage: 'Inconsistent AI day suggestion' });
+  const attempt = await createAnalysisAttempt(db, uid, metadata, { requestedAi: ai, options: {
+    trainingProfile: preferences.trainingProfile, days: metadata.retry?.days ?? preferences.days ?? 3,
+    daysAISuggestion: preferences.days === null, distance: metadata.retry?.distance ?? preferences.distance ?? '',
+    customDistance: metadata.retry?.customDistance ?? '', date: preferences.date ? { ...preferences.date, calendar: { identifier: 'gregory' }, era: 'AD' } : null, description: preferences.description,
+    selectedDays: preferences.selectedDays, longRunDay: preferences.longRunDay, trainingGoal: preferences.trainingGoal ?? 'endurance', activitySelection: selection,
+  } });
   try {
-    await consumeAnalysisQuota(db, uid);
-  } catch (cause) {
-    const failure = cause as { statusCode?: number; data?: { retryAfterSeconds?: number } };
-    if (failure.statusCode === 429 && failure.data?.retryAfterSeconds) {
-      setHeader(event, 'Retry-After', failure.data.retryAfterSeconds);
+    await attempt.stage('availability');
+    await validateAiSelection(ai, config, body.ai === undefined);
+    await attempt.stage('context');
+    const trainingContext = contextRange ? await loadTrainingContext(db, uid, contextRange) : null;
+    const upcomingContext = planningWindow ? await loadTrainingContext(db, uid, planningWindow) : null;
+    const previousAnalysis = await loadPreviousAnalysis(db, uid);
+    await attempt.stage('limits');
+    try {
+      await consumeAnalysisQuota(db, uid);
+    } catch (cause) {
+      const failure = cause as { statusCode?: number; data?: { retryAfterSeconds?: number } };
+      if (failure.statusCode === 429 && failure.data?.retryAfterSeconds) {
+        setHeader(event, 'Retry-After', failure.data.retryAfterSeconds);
+      }
+      throw cause;
     }
+    const prompt = buildAnalysisPrompt({ preferences, activities: chosenActivities.activities, structuredPlan: Boolean(body.structuredPlan), planningWeek: planningWindow, trainingContext, upcomingContext, previousAnalysis });
+    await attempt.stage('generation');
+    const generated = await generateProviderAnalysis(ai, config, prompt);
+    const analysis = generated.text;
+    await attempt.stage('validation', generated.ai);
+    if (body.structuredPlan) {
+      let result: ReturnType<typeof parsePlanResponse>;
+      try {
+        const allowedSports = plannedSports(preferences.trainingProfile);
+        result = parsePlanResponse(analysis, body.trainingProfile !== undefined ? allowedSports : undefined);
+        if (result.proposedWorkouts.some(row => !allowedSports.includes(sportId(row.sport ?? 'Run')))) throw new Error('Plan contains a sport outside the training profile.');
+        if (result.proposedWorkouts.length > 14) throw new Error('Too many proposed workouts.');
+      } catch { throw createError({ statusCode: 502, statusMessage: 'AI returned an invalid training plan. Please try again.', data: { code: 'ai_invalid_plan' } }); }
+      if (result.proposedWorkouts.some(row => row.date < planningWindow!.start || row.date > planningWindow!.end)) {
+        throw createError({ statusCode: 502, statusMessage: `AI returned workouts outside the planning period (${planningWindow!.start} to ${planningWindow!.end}). ${preferences.trainingGoal === 'race' ? 'Race preparation must end on the competition date. ' : ''}Please generate a new analysis.`, data: { code: 'ai_invalid_plan_dates' } });
+      }
+      if (preferences.trainingGoal === 'race' && hasWorkoutTableAfter(result.analysis, planningWindow!.end)) {
+        throw createError({ statusCode: 502, statusMessage: `AI returned a training table after the preparation period ending on ${planningWindow!.end}. Please generate a new analysis.`, data: { code: 'ai_invalid_plan_dates' } });
+      }
+      await attempt.finish(generated.ai);
+      return { ...result, ai: generated.ai, attemptId: attempt.id };
+    }
+    await attempt.finish(generated.ai);
+    return { analysis, ai: generated.ai, attemptId: attempt.id };
+  } catch (cause) {
+    await attempt.finish(undefined, cause);
     throw cause;
   }
-  const previousAnalysis = await loadPreviousAnalysis(db, uid);
-
-  const prompt = buildAnalysisPrompt({ preferences, activities: chosenActivities.activities, structuredPlan: Boolean(body.structuredPlan), planningWeek: planningWindow, trainingContext, upcomingContext, previousAnalysis });
-  const generated = await generateProviderAnalysis(ai, config, prompt);
-  const analysis = generated.text;
-  if (body.structuredPlan) {
-    let result: ReturnType<typeof parsePlanResponse>;
-    try {
-      const allowedSports = plannedSports(preferences.trainingProfile);
-      result = parsePlanResponse(analysis, body.trainingProfile !== undefined ? allowedSports : undefined);
-      if (result.proposedWorkouts.some(row => !allowedSports.includes(sportId(row.sport ?? 'Run')))) throw new Error('Plan contains a sport outside the training profile.');
-      if (result.proposedWorkouts.length > 14) throw new Error('Too many proposed workouts.');
-    } catch { throw createError({ statusCode: 502, statusMessage: 'AI returned an invalid training plan. Please try again.' }); }
-    if (result.proposedWorkouts.some(row => row.date < planningWindow!.start || row.date > planningWindow!.end)) {
-      throw createError({ statusCode: 502, statusMessage: `AI returned workouts outside the planning period (${planningWindow!.start} to ${planningWindow!.end}). ${preferences.trainingGoal === 'race' ? 'Race preparation must end on the competition date. ' : ''}Please generate a new analysis.`, data: { code: 'ai_invalid_plan_dates' } });
-    }
-    if (preferences.trainingGoal === 'race' && hasWorkoutTableAfter(result.analysis, planningWindow!.end)) {
-      throw createError({ statusCode: 502, statusMessage: `AI returned a training table after the preparation period ending on ${planningWindow!.end}. Please generate a new analysis.`, data: { code: 'ai_invalid_plan_dates' } });
-    }
-    return { ...result, ai: generated.ai };
-  }
-  return { analysis, ai: generated.ai };
 });

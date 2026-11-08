@@ -80,6 +80,37 @@ function mount(content?: () => ReturnType<typeof h>[]) {
   app.mount(host);
 }
 describe('Responsive navigation', () => {
+  it('shows all settings subpages and highlights their parent in expanded and compact menus', async () => {
+    route.path = route.fullPath = '/settings/ai'; mount(); await settle();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[aria-label="Main navigation"] [aria-label="Settings pages"] a')];
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/settings/personalization', '/settings/ai', '/settings/configuration']);
+    expect(links.find(link => link.getAttribute('aria-current') === 'page')?.textContent?.trim()).toBe('AI');
+    expect(document.querySelector('[aria-label="Main navigation"] a.settings-nav-active')?.getAttribute('href')).toBe('/settings');
+    expect(document.querySelector('[aria-label="Compact navigation"] [aria-label="Settings pages"] a[aria-label="AI"]')?.getAttribute('aria-current')).toBe('page');
+    route.path = route.fullPath = '/settings'; await settle();
+    expect(links.find(link => link.getAttribute('aria-current') === 'page')?.textContent?.trim()).toBe('Personalization');
+  });
+  it('shows analysis subpages in both menus and highlights the logs route and parent section', async () => {
+    route.path = route.fullPath = '/analysis/logs';
+    mount(); await settle();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[aria-label="Main navigation"] [aria-label="Analysis pages"] a')];
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/analysis', '/analysis/logs']);
+    expect(links.find(link => link.getAttribute('aria-current') === 'page')?.textContent?.trim()).toBe('Analysis logs');
+    expect(document.querySelector('[aria-label="Main navigation"] a.analysis-nav-active')?.getAttribute('href')).toBe('/analysis');
+    expect(document.querySelector('[aria-label="Compact navigation"] a[aria-label="Analysis logs"]')?.getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('[aria-label="Compact navigation"] a[aria-label="Analysis"]')?.classList.contains('rail-active')).toBe(true);
+    route.path = route.fullPath = '/analysis/logs/log-one'; await settle();
+    expect(document.querySelector('[aria-label="Main navigation"] [aria-label="Analysis pages"] a[href="/analysis/logs"]')?.getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('[aria-label="Compact navigation"] a[aria-label="Analysis logs"]')?.getAttribute('aria-current')).toBe('page');
+  });
+  it('opens analysis subpages from the phone menu and closes the overlay after selection', async () => {
+    viewport = 390; mount(); await settle();
+    button('Open menu').click(); await settle();
+    const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] [aria-label="Analysis pages"] a[href="/analysis/logs"]');
+    expect(link?.textContent?.trim()).toBe('Analysis logs');
+    link!.click(); await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
   it('keeps branding and copyright out of the mobile menu and places copyright in the page footer', async () => {
     viewport = 485; mount(); await settle();
     const footer = document.querySelector('footer')!;

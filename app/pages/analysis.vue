@@ -2,12 +2,14 @@
     <div class="container w-full max-w-none min-w-0 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="min-w-0">
-                <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">Analysis</h2>
-                <p class="my-0 mt-2 text-sm text-muted-foreground">Review your training progress and generate a proposal for next week. Approve workouts before adding them to the calendar.</p>
+                <h2 class="my-0 text-3xl font-extrabold tracking-tight md:text-4xl">{{ pageTitle }}</h2>
+                <p class="my-0 mt-2 text-sm text-muted-foreground">{{ isLogsPage ? 'Review analysis attempts, options and execution details.' : 'Review your training progress and generate a proposal for next week. Approve workouts before adding them to the calendar.' }}</p>
             </div>
             <AnalysisGenerateDialog
 v-model:open="dialogOpen" :form="form" :loading="loading"
                 :ai-message="aiMessage"
+                :retry-message="retrySource ? 'Restored from attempt ' + retrySource.id + '. The current model from Settings will be used. Planning context will be refreshed.' : ''"
+                :missing-activities="unconfirmedMissingCount"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
@@ -15,6 +17,7 @@ v-model:open="dialogOpen" :form="form" :loading="loading"
                 :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
                 :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && canAnalyzeActivities && aiReady"
                 @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
+                @confirm-missing="missingAcknowledged = true"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
             <ActivityListEditorDialog
@@ -23,6 +26,10 @@ v-model:open="editActivitiesOpen" :activities="candidateActivities"
                 @apply="applyActivityEdits" />
         </div>
 
+        <AnalysisLogDetail v-if="attemptId" :id="attemptId" :busy="loading || !!pendingAnalysis" @retry="restoreAttempt" @result="openLogResult" />
+        <AnalysisLogs v-else-if="isLogsPage" :busy="loading || !!pendingAnalysis" @retry="restoreAttempt" />
+        <div v-else class="min-w-0 space-y-5">
+        <section v-if="selectedLogResult && !analysis.some(row => row.id === selectedLogResult?.id)" class="activity-card min-w-0 p-4 sm:p-6" aria-label="Analysis opened from logs"><AnalysisContent :entry="selectedLogResult" /></section>
         <section v-if="pendingAnalysis" class="activity-card min-w-0 border-primary/50 p-4 sm:p-6" aria-labelledby="unsaved-analysis-title">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -77,6 +84,7 @@ class="mt-5 shrink-0" :disabled="!element.id" :aria-label="'Select analysis from
             <Button v-if="data.analysesHasMore.value || data.analysesError.value" variant="outline" :disabled="data.analysesLoading.value" @click="loadMoreHistory">{{ data.analysesLoading.value ? 'Loading history…' : data.analysesError.value ? 'Retry loading history' : 'Load older analyses' }}</Button>
         </div>
         <AnalysisDeleteDialog v-model:open="deletionOpen" :ids="deletionIds" @deleted="onDeleted" />
+        </div>
     </div>
 </template>
 
@@ -114,18 +122,34 @@ import { useAiPreferences } from '~/composables/useAiPreferences';
 import { useAiModels } from '~/composables/useAiModels';
 import { nextAnalysisPlanningWeek } from '~/composables/useAnalyze';
 import { analysisPlanningWindow } from '#shared/utils/analysis-planning';
+import { analysisViewPaths, isAnalysisPath, isAnalysisLogsPath } from '#shared/utils/analysis-views';
+import AnalysisLogs from '~/components/analysis/AnalysisLogs.vue';
+import AnalysisLogDetail from '~/components/analysis/AnalysisLogDetail.vue';
+import type { AnalysisAttempt } from '#shared/types/analysis-attempt';
 
 const appStore = useAppStore();
 const data = useFirestoreData();
 const { analyze } = useAnalyze();
 const { toast } = useToast();
+const route = useRoute(), router = useRouter();
+const isLogsPage = computed(() => isAnalysisLogsPath(route.path));
+const attemptId = computed(() => typeof route.params.attemptId === 'string' ? route.params.attemptId : '');
+const pageTitle = computed(() => attemptId.value ? 'Analysis log' : isLogsPage.value ? 'Analysis logs' : 'Analysis');
+function showAnalyses() {
+    // A background completion must not navigate away from another section.
+    if (isAnalysisPath(router.currentRoute.value.path) && router.currentRoute.value.path !== analysisViewPaths.analyses) void router.push(analysisViewPaths.analyses);
+}
+const selectedLogResult = ref<AnalysisEntry | null>(null);
+function openLogResult(entry: AnalysisEntry) { selectedLogResult.value = entry; expandedAnalysisId.value = entry.id; showAnalyses(); }
 
 const newAnalysis = defineModel<string>('newAnalysis', { default: '' });
 
 definePageMeta({
-    layout: 'default'
+    layout: 'default',
+    key: 'analysis',
+    scrollToTop: (_to, from) => from.meta.key !== 'analysis',
 })
-useSeoMeta({ title: 'Analysis' });
+useSeoMeta({ title: () => pageTitle.value });
 const loading = data.analysisBusy;
 const analysis = data.analyses;
 const pendingAnalysis = data.pendingAnalysis;
@@ -144,6 +168,28 @@ const criteriaChangeOpen = ref(false);
 const excludedActivityIds = ref<number[]>([]);
 const draftExcludedActivityIds = ref<number[]>([]);
 const acceptedSelection = ref<ActivitySelection | null>(null);
+const retrySource = ref<AnalysisAttempt | null>(null);
+const pinnedActivityIds = ref<number[] | null>(null);
+const missingAcknowledged = ref(false);
+watch(() => retrySource.value?.selectedActivityIds.filter(id => !appStore.activities.some(row => row.id === id)).join(',') ?? '', () => { missingAcknowledged.value = false; });
+const unconfirmedMissingCount = computed(() => missingAcknowledged.value || !pinnedActivityIds.value ? 0 : (retrySource.value?.selectedActivityIds.filter(id => !appStore.activities.some(row => row.id === id)).length ?? 0));
+watch(data.uid, () => { retrySource.value = null; pinnedActivityIds.value = null; missingAcknowledged.value = false; selectedLogResult.value = null; dialogOpen.value = false; });
+
+async function restoreAttempt(attempt: AnalysisAttempt) {
+    if (loading.value || pendingAnalysis.value || !data.ready.value || !attempt.retryAvailable) return;
+    const saved = plainData(attempt.options);
+    restoredPreferences = true;
+    retrySource.value = attempt; pinnedActivityIds.value = [...attempt.candidateActivityIds]; missingAcknowledged.value = false;
+    excludedActivityIds.value = attempt.candidateActivityIds.filter(id => !attempt.selectedActivityIds.includes(id));
+    acceptedSelection.value = saved.activitySelection;
+    Object.assign(form, saved, { date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+    restoreActivitySelection(saved.activitySelection);
+    await nextTick();
+    // Goal/profile watchers may normalize dependent fields; restore the validated snapshot afterwards.
+    form.date = saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null;
+    form.longRunDay = saved.longRunDay;
+    criteriaChangeOpen.value = false; dialogOpen.value = true;
+}
 
 const form = shallowReactive<AnalysisForm>({
     trainingProfile: { focus: 'general', primarySport: null, sports: [], event: null },
@@ -275,6 +321,10 @@ const activitySelection = computed<ActivitySelection | null>(() => {
 });
 
 const candidateActivities = computed<ActivityModel[]>(() => {
+    if (pinnedActivityIds.value) {
+        const available = new Map(appStore.activities.map(row => [row.id, row]));
+        return pinnedActivityIds.value.flatMap(id => available.has(id) ? [available.get(id)!] : []);
+    }
     const selection = activitySelection.value;
     if (!selection) return [];
     const activities = [...appStore.activities].sort((left, right) => Date.parse(right.start_date) - Date.parse(left.start_date));
@@ -297,7 +347,7 @@ const activitySelectionError = computed(() => {
     if (candidateActivities.value.length > 100) return "Narrow the date range to 100 activities or fewer.";
     return "";
 });
-const canAnalyzeActivities = computed(() => !activitySelectionError.value && !criteriaChangeOpen.value);
+const canAnalyzeActivities = computed(() => !activitySelectionError.value && !criteriaChangeOpen.value && !unconfirmedMissingCount.value);
 
 function openActivityEditor() {
     draftExcludedActivityIds.value = excludedActivityIds.value.filter((id) => candidateActivities.value.some((activity) => activity.id === id));
@@ -308,6 +358,7 @@ function openActivityEditor() {
 function applyActivityEdits() {
     excludedActivityIds.value = [...draftExcludedActivityIds.value];
     editActivitiesOpen.value = false;
+    missingAcknowledged.value = true;
 }
 
 function restoreSelection(selection: ActivitySelection) {
@@ -330,7 +381,7 @@ watch(activitySelection, (selection) => {
         criteriaChangeOpen.value = false;
         return;
     }
-    if (excludedActivityIds.value.length === 0) {
+    if (excludedActivityIds.value.length === 0 && !pinnedActivityIds.value) {
         acceptedSelection.value = selection;
         return;
     }
@@ -338,6 +389,7 @@ watch(activitySelection, (selection) => {
 }, { immediate: true });
 
 function overwriteActivityEdits() {
+    pinnedActivityIds.value = null; missingAcknowledged.value = true;
     excludedActivityIds.value = [];
     acceptedSelection.value = activitySelection.value;
     criteriaChangeOpen.value = false;
@@ -399,6 +451,7 @@ function deleteSelected() {
 }
 
 function onDeleted(ids: string[], calendarCount: number) {
+    if (selectedLogResult.value?.id && ids.includes(selectedLogResult.value.id)) selectedLogResult.value = null;
     selectedIds.value = selectedIds.value.filter((id) => !ids.includes(id));
     if (expandedAnalysisId.value && ids.includes(expandedAnalysisId.value)) expandedAnalysisId.value = undefined;
     toast({ title: 'Analyses deleted', description: calendarCount ? `Also deleted ${calendarCount} linked calendar workouts. Strava activities were kept.` : 'Calendar workouts were kept.', variant: 'success' });
@@ -415,6 +468,7 @@ async function retrySave() {
         data.clearPendingAnalysis();
         expandedAnalysisId.value = entry.id;
         dialogOpen.value = false;
+        showAnalyses();
         toast({ title: "Analysis saved", variant: "success" });
     } catch {
         if (operation.isCurrent()) toast({ title: "Save failed", description: "The analysis is still available. Please retry saving it.", variant: "error" });
@@ -430,6 +484,7 @@ const runAnalyze = async () => {
     const request = plainData({
         form, ai: selectedAi, selection: activitySelection.value, activities: selectedActivities.value,
         distance: effectiveDistance.value,
+        attempt: { id: crypto.randomUUID(), ...(retrySource.value ? { sourceAttemptId: retrySource.value.id } : {}), retry: { candidateActivityIds: candidateActivities.value.map(row => row.id), selectedActivityIds: selectedActivities.value.map(row => row.id), days: form.days, daysAISuggestion: form.daysAISuggestion, distance: form.distance, customDistance: form.customDistance } },
     });
     newAnalysis.value = '';
     try {
@@ -447,7 +502,7 @@ const runAnalyze = async () => {
         const res = await analyze(
             request.activities, request.selection, snapshot.description, snapshot.date,
             snapshot.daysAISuggestion ? undefined : trainingDays,
-            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile, request.ai,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile, request.ai, request.attempt,
         );
         if (!operation.isCurrent()) return;
         if (res.error) {
@@ -456,7 +511,7 @@ const runAnalyze = async () => {
             toast({
                 title: "Analysis failed", description: (error.statusCode === 429 || error.status === 429) && !providerCode?.startsWith('ai_')
                     ? `Rate limit exceeded. Try again in ${error.data?.data?.retryAfterSeconds ?? error.data?.retryAfterSeconds ?? 60} seconds.`
-                    : error.statusMessage || error.message || 'Unknown error', variant: "error"
+                    : error.data?.statusMessage || error.statusMessage || error.message || 'Unknown error', variant: "error"
             });
             return;
         }
@@ -467,7 +522,8 @@ const runAnalyze = async () => {
         }
         newAnalysis.value = text;
         const entry = {
-            id: crypto.randomUUID(), date: new Date().toISOString(), analysis: text,
+            id: res.data?.attemptId ?? request.attempt.id, date: new Date().toISOString(), analysis: text,
+            ...(res.data?.attemptId ? { attemptId: res.data.attemptId } : {}),
             ...(res.data?.ai ? { ai: res.data.ai } : {}),
             description: snapshot.description, targetDate: snapshot.date ?? undefined,
             days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
@@ -482,6 +538,8 @@ const runAnalyze = async () => {
         expandedAnalysisId.value = entry.id;
         toast({ title: "Analysis complete", description: "Your training plan has been generated successfully.", variant: "success" });
         dialogOpen.value = false;
+        retrySource.value = null; pinnedActivityIds.value = null;
+        showAnalyses();
     } catch {
         if (operation.isCurrent() && pendingAnalysis.value) dialogOpen.value = false;
         if (operation.isCurrent()) toast({

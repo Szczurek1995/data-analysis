@@ -6,6 +6,7 @@ import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { consumeAnalysisQuota } from "../../server/utils/analysis-quota";
+import { createAnalysisAttempt } from '../../server/utils/analysis-attempts';
 const { initializeTestEnvironment, assertFails, assertSucceeds } = createRequire(import.meta.url)("@firebase/rules-unit-testing") as typeof import("@firebase/rules-unit-testing");
 
 let env: RulesTestEnvironment;
@@ -21,6 +22,21 @@ beforeEach(async () => { await env.clearFirestore(); });
 afterAll(async () => { await env?.cleanup(); await deleteApp(app); });
 
 describe("Firestore ownership", () => {
+  it('allows only owners to read server-created logs and forbids all client mutations', async () => {
+    const path = 'users/strava:42/analysisAttempts/server-log';
+    await getFirestore(app).doc(path).set({ id: 'server-log', status: 'failed' });
+    const owner = env.authenticatedContext('strava:42').firestore();
+    await assertSucceeds(owner.doc(path).get());
+    await assertFails(owner.doc(path).set({ id: 'server-log' }));
+    await assertFails(owner.doc(path).update({ status: 'generated' }));
+    await assertFails(owner.doc(path).delete());
+    for (const other of [env.unauthenticatedContext().firestore(), env.authenticatedContext('strava:99').firestore()]) {
+      await assertFails(other.doc(path).get()); await assertFails(other.doc(path).delete());
+    }
+    await assertSucceeds(owner.doc('users/strava:42/analyses/result').set({ id: 'result', analysis: 'Result', date: '2026-11-08' }));
+    await assertSucceeds(owner.doc('users/strava:42/analyses/result').delete());
+    expect((await owner.doc(path).get()).exists).toBe(true);
+  });
   it('allows incremental plan approvals while preserving earlier approvals and completed legacy plans', async () => {
     const db = env.authenticatedContext('strava:42').firestore();
     const path = 'users/strava:42/trainingPlans/partial';
@@ -163,6 +179,23 @@ describe("Firestore ownership", () => {
 });
 
 describe("Server quotas and Firebase identity", () => {
+  it('persists server attempt stages, failures and retry roots with atomic duplicate protection', async () => {
+    const db = getFirestore(app);
+    const input = { requestedAi: { provider: 'gemini', model: 'gemini-2.5-flash' } as const, options: { days: 3, daysAISuggestion: false, distance: '', customDistance: '', date: null, description: '', selectedDays: [], longRunDay: null, trainingGoal: 'endurance' as const, activitySelection: { mode: 'latest' as const, limit: 1 } } };
+    const first = await createAnalysisAttempt(db, 'strava:42', { id: 'first' }, input);
+    await first.stage('generation'); await first.finish(undefined, { data: { code: 'ai_timeout' } });
+    const original = (await db.doc('users/strava:42/analysisAttempts/first').get()).data();
+    expect(original).toMatchObject({ status: 'failed', error: { code: 'ai_timeout' }, stages: [{ name: 'generation', durationMs: expect.any(Number) }] });
+    const retries = await Promise.allSettled(Array.from({ length: 3 }, () => createAnalysisAttempt(db, 'strava:42', { id: 'retry', sourceAttemptId: 'first' }, input)));
+    expect(retries.filter(value => value.status === 'fulfilled')).toHaveLength(1);
+    expect(retries.filter(value => value.status === 'rejected').every(value => value.reason.statusCode === 409)).toBe(true);
+    const second = retries.find(value => value.status === 'fulfilled')!;
+    if (second.status !== 'fulfilled') throw new Error('Missing admitted retry');
+    await second.value.stage('validation', { provider: 'openai', model: 'actual-model' }); await second.value.finish({ provider: 'openai', model: 'actual-model' });
+    expect((await db.doc('users/strava:42/analysisAttempts/retry').get()).data()).toMatchObject({ rootAttemptId: 'first', sourceAttemptId: 'first', status: 'generated', actualAi: { provider: 'openai' } });
+    expect((await db.doc('users/strava:42/analysisAttempts/first').get()).data()).toEqual(original);
+    await expect(createAnalysisAttempt(db, 'strava:99', { id: 'foreign', sourceAttemptId: 'first' }, input)).rejects.toMatchObject({ statusCode: 404 });
+  });
   it("atomically admits only five concurrent requests, persists the limit and resets after ten minutes", async () => {
     const db = getFirestore(app);
     const now = Date.now();
