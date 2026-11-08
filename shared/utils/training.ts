@@ -11,6 +11,10 @@ export function validDay(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 export function validId(value: unknown): value is string { return typeof value === 'string' && /^[\w-]{1,100}$/.test(value); }
+/** Stable positions in the original proposal array; never renumber after a rejection. */
+export function proposalIds(value: unknown): number[] {
+  return Array.isArray(value) ? [...new Set(value.filter((id): id is number => Number.isSafeInteger(id) && id >= 0 && id < 100))] : [];
+}
 function text(value: unknown, maximum: number, required = false): string {
   if (typeof value !== 'string' || value.length > maximum || (required && !value.trim())) throw new Error('Invalid training text.');
   return value.trim();

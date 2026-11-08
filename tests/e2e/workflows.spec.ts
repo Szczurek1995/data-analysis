@@ -54,15 +54,17 @@ test('recovers an unsaved draft across reloads and clears it only after confirme
   await page.goto('/analysis');
   await expect(page.getByRole('button', { name: 'Generate analysis', exact: true })).toBeVisible();
   const key = 'strava_pending_analysis:' + account.uid;
-  const draft = { id: 'recovered', date: new Date().toISOString(), analysis: '<h3>Odzyskany plan</h3><p>Spokojny bieg.</p>' };
+  const draft = { id: 'recovered', date: new Date().toISOString(), analysis: '<h3>Odzyskany plan</h3><p>Spokojny bieg.</p>', ai: { provider: 'openai', model: 'gpt-6-luna' } };
   await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key, draft });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Unsaved analysis' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Odzyskany plan' })).toBeVisible();
+  await expect(page.getByText('gpt-6-luna', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Retry save', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Unsaved analysis' })).toHaveCount(0);
   await expect.poll(async () => (await account.db.doc(`users/${account.uid}/analyses/recovered`).get()).data()?.analysis).toBe(draft.analysis);
+  expect((await account.db.doc(`users/${account.uid}/analyses/recovered`).get()).data()?.ai).toEqual(draft.ai);
   expect(await page.evaluate(key => sessionStorage.getItem(key), key)).toBeNull();
 });
 

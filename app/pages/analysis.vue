@@ -7,12 +7,13 @@
             </div>
             <AnalysisGenerateDialog
 v-model:open="dialogOpen" :form="form" :loading="loading"
+                :ai-message="aiMessage"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
                 :profile-error="profileError" :event-date-error="eventDateError"
                 :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
-                :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && canAnalyzeActivities"
+                :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && canAnalyzeActivities && aiReady"
                 @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
                 @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
@@ -108,6 +109,11 @@ import { plainData } from "~/utils/serialization";
 import { toLocalBoundary, toLocalDate } from '~/utils/activities/activity-dates';
 import { sportDefinition } from '#shared/utils/sports';
 import { legacyTrainingProfile, validateTrainingProfile } from '#shared/utils/training-profile';
+import { AI_PROVIDER_LABELS } from '#shared/types/ai';
+import { useAiPreferences } from '~/composables/useAiPreferences';
+import { useAiModels } from '~/composables/useAiModels';
+import { nextAnalysisPlanningWeek } from '~/composables/useAnalyze';
+import { analysisPlanningWindow } from '#shared/utils/analysis-planning';
 
 const appStore = useAppStore();
 const data = useFirestoreData();
@@ -155,6 +161,19 @@ const form = shallowReactive<AnalysisForm>({
     activityRangeStart: "",
     activityRangeEnd: "",
 });
+
+const aiPreferences = useAiPreferences();
+const aiModels = useAiModels(() => aiPreferences.state.value);
+const aiReady = computed(() => !!aiModels.selection.value && !aiPreferences.saving.value && !aiPreferences.dirty.value && !aiPreferences.error.value);
+const aiMessage = computed(() => {
+    if (aiPreferences.error.value) return 'Your AI settings could not be saved. Open Settings to retry.';
+    if (aiPreferences.saving.value || aiPreferences.dirty.value) return 'Saving AI settings…';
+    if (aiModels.loading.value) return 'Checking AI model…';
+    if (aiModels.error.value) return 'Could not check the AI model. Open Settings to retry.';
+    const selected = aiModels.selection.value;
+    return selected ? `${AI_PROVIDER_LABELS[selected.provider]} · ${selected.model}` : 'Choose an available AI provider and model in Settings.';
+});
+watch(dialogOpen, open => { if (open) void aiModels.load(); });
 
 let restoredPreferences = false;
 watch([data.ready, data.preferences, analysis], () => {
@@ -218,6 +237,8 @@ const eventDateError = computed(() => {
     if (form.trainingGoal !== 'race') return '';
     if (!form.date) return 'Choose a competition date for race preparation, or select another training goal.';
     if (form.date.toString() < today(getLocalTimeZone()).toString()) return 'This competition date has passed. Choose today or a later date, or select another training goal.';
+    try { analysisPlanningWindow(nextAnalysisPlanningWeek(), form.trainingGoal, form.date); }
+    catch (cause) { return cause instanceof Error ? cause.message : 'Choose a valid competition date.'; }
     return '';
 });
 const effectiveDistance = computed(() => {
@@ -401,12 +422,13 @@ async function retrySave() {
 }
 
 const runAnalyze = async () => {
-    if (!data.ready.value || pendingAnalysis.value || profileError.value || eventDateError.value || !canAnalyzeActivities.value || !activitySelection.value) return;
+    const selectedAi = aiModels.selection.value;
+    if (!data.ready.value || pendingAnalysis.value || profileError.value || eventDateError.value || !canAnalyzeActivities.value || !activitySelection.value || !selectedAi || !aiReady.value) return;
     const operation = data.beginAnalysis();
     if (!operation) return;
     // Capture the exact request before the first await; form edits cannot change its history.
     const request = plainData({
-        form, selection: activitySelection.value, activities: selectedActivities.value,
+        form, ai: selectedAi, selection: activitySelection.value, activities: selectedActivities.value,
         distance: effectiveDistance.value,
     });
     newAnalysis.value = '';
@@ -425,13 +447,14 @@ const runAnalyze = async () => {
         const res = await analyze(
             request.activities, request.selection, snapshot.description, snapshot.date,
             snapshot.daysAISuggestion ? undefined : trainingDays,
-            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile, request.ai,
         );
         if (!operation.isCurrent()) return;
         if (res.error) {
             const error = res.error;
+            const providerCode = error.data?.code ?? error.data?.data?.code;
             toast({
-                title: "Analysis failed", description: error.statusCode === 429 || error.status === 429
+                title: "Analysis failed", description: (error.statusCode === 429 || error.status === 429) && !providerCode?.startsWith('ai_')
                     ? `Rate limit exceeded. Try again in ${error.data?.data?.retryAfterSeconds ?? error.data?.retryAfterSeconds ?? 60} seconds.`
                     : error.statusMessage || error.message || 'Unknown error', variant: "error"
             });
@@ -445,6 +468,7 @@ const runAnalyze = async () => {
         newAnalysis.value = text;
         const entry = {
             id: crypto.randomUUID(), date: new Date().toISOString(), analysis: text,
+            ...(res.data?.ai ? { ai: res.data.ai } : {}),
             description: snapshot.description, targetDate: snapshot.date ?? undefined,
             days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay || undefined,

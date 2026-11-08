@@ -2,18 +2,18 @@
 
 [Polski](README.md) · [English](README.en.md)
 
-A local app for downloading and analyzing Strava activities, built with Nuxt 4 and TypeScript. Firestore stores the data, and Google Gemini generates training plans.
+A local app for downloading and analyzing Strava activities, built with Nuxt 4 and TypeScript. Firestore stores the data, and the selected Gemini or OpenAI model generates training plans.
 
-The interface, messages, and calendar are in English. Gemini analyses and training plans remain in Polish. README documentation is available in both languages; the detailed Firebase setup guide is in English.
+The interface, messages, and calendar are in English. AI analyses and training plans remain in Polish. README documentation is available in both languages; the detailed Firebase setup guide is in English.
 
 ## Overview
 
-The app also supports running period comparisons, recurring weekly/monthly goals, pace and heart-rate trends, editable planned runs in the calendar, and manually confirmed Strava matches. Gemini uses saved plans, execution, notes and perceived effort to propose the next calendar week; review and approve the proposal before adding workouts. Existing HTML analyses remain supported. Deploy the updated Firestore rules before using the new training collections in the cloud; see [FIREBASE.md](FIREBASE.md).
+The app also supports running period comparisons, recurring weekly/monthly goals, pace and heart-rate trends, editable planned runs in the calendar, and manually confirmed Strava matches. The selected AI model uses saved plans, execution, notes and perceived effort to propose the next calendar week; review and approve the proposal before adding workouts. For Race preparation, the planning period ends on competition day; the prompt uses an ISO competition date and returned workout/table dates are validated. Older post-race proposals must be edited or rejected before adding them to the calendar. Existing HTML analyses remain supported. Deploy the updated Firestore rules before using the new training collections in the cloud; see [FIREBASE.md](FIREBASE.md).
 
 The Period comparison block in Charts and Custom includes daily A/B series for training time, sessions, and distance for distance-capable sports. Days align from each period's start, tooltips show actual dates, and shorter series end without extra zeroes. View data provides daily values; View activities opens the existing activity table with A/B tabs. Unequal period lengths are identified without normalizing totals. Comparison settings remain local to the current view and are not saved in presets.
 
 - **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript.
-- **Integrations:** Strava API (OAuth), Google Gemini, Firebase Authentication, and Firestore.
+- **Integrations:** Strava API (OAuth), Gemini / OpenAI API, Firebase Authentication, and Firestore.
 - **Runtime:** local only, with the server listening on `127.0.0.1`; Firestore stores data in the cloud.
 - **Data:** the browser can directly access only its own account's data. `localStorage` is used to import legacy history.
 
@@ -21,7 +21,7 @@ The Period comparison block in Charts and Custom includes daily A/B series for t
 
 - Node.js >= 24.12 and npm.
 - A Strava account and a registered app (Client ID + Client Secret).
-- A Google Gemini API key to generate analyses.
+- A Gemini or OpenAI API key to generate analyses.
 - A Firebase project with Authentication and Firestore, or local emulators.
 - Java 21+ to run Firebase emulators.
 
@@ -56,7 +56,8 @@ For a production build on the same computer, run `npm run build`, then `npm star
 The complete template is in [.env.example](.env.example).
 
 - `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` — private Strava credentials.
-- `GEMINI_API_KEY` — private Gemini key.
+- `OPENAI_API_KEY` — private OpenAI API key; optional when using only Gemini.
+- `GEMINI_API_KEY` — private Gemini key; optional when using only OpenAI.
 - `NUXT_PUBLIC_APP_URL=http://localhost:3000` — app and OAuth callback URL.
 - `NITRO_HOST=127.0.0.1`, `NITRO_PORT=3000` — local server address.
 - `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` — public Firebase Web configuration.
@@ -79,7 +80,17 @@ Never commit `.env` or the service account key, or send them to the browser.
 - `npm run emulators` — Authentication and Firestore emulators.
 - `npm run test:emulators` — integration tests with emulators.
 
-The app requires a Nuxt server for OAuth and Gemini analysis; a static build alone cannot replace that server.
+The app requires a Nuxt server for OAuth and AI analysis; a static build alone cannot replace that server.
+
+## AI provider and model selection
+
+In **Settings → AI**, choose **AI provider** (Gemini or OpenAI) and **Model**. **Generate analysis** uses the saved setting and includes a link to change it. The list comes from the provider catalog using the server API key and includes supported text models. Catalogs are cached in server memory for five minutes; refreshing the list may reuse that cache. A listed model does not guarantee remaining API credits or generation quota.
+
+The account remembers the last provider and each provider's selected model. `gemini-2.5-flash` remains the initial default when available. First-time OpenAI selection and unavailable saved models require an explicit model choice. New analyses show provider and model metadata returned by the backend; historical entries need no migration.
+
+Set at least one of `GEMINI_API_KEY` and `OPENAI_API_KEY` in your local `.env` and restart the server. Keys stay on the server and are never stored in Firestore or browser storage. OpenAI API billing is separate from ChatGPT Plus. Generation errors do not trigger retries or provider fallback. **Retry save** persists an existing result without regenerating it.
+
+This feature does not add Strava MCP or change data retention. Strava's restrictions on AI use require a separate solution before using real Strava data; integration tests use mocks and synthetic data.
 
 ## Features
 
@@ -96,7 +107,7 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 - One saved filter list and shortcuts shared by Table, Charts and Custom. Presets store sport and period, with optional table columns and page size or chart layout; existing presets migrate automatically.
 - Calendar view and weekly distance summaries.
 - Synchronization of every page of new activities and refresh of a selected number of older records without duplicates.
-- Polish Gemini analyses and training plans, with HTML sanitization.
+- Polish AI analyses and training plans, with HTML sanitization.
 - Persistent Firestore activity and analysis history, plus retryable imports of legacy `localStorage` history.
 - Unsaved analyses are recovered after navigation or reload in the same tab using an account-scoped `sessionStorage` copy. The copy is removed after a confirmed save or logout; closing the tab ends that browser session.
 
@@ -109,7 +120,7 @@ The app requires a Nuxt server for OAuth and Gemini analysis; a static build alo
 - `app/types/` — frontend types, such as the analysis form.
 - `app/services/` — services in `firebase/` (sessions, synchronization, writes and migration), `analysis/` (analysis history and deletion) and `training/` (training data).
 - `shared/` — types and logic used by both frontend and backend; import domain types directly from `#shared/types/domain`.
-- `server/api/` — Strava, Firebase, and Gemini endpoints.
+- `server/api/` — Strava, Firebase, and AI endpoints.
 - `server/utils/` — authentication, pagination, and analysis quota.
 - `tests/` — tests grouped by layer: `components/`, `composables/`, `services/`, `utils/`, `server/`, `firebase/` and `e2e/`; larger groups are organized by domain.
 - `public/` — public assets.

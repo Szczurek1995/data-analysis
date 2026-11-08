@@ -13,7 +13,7 @@
     <ClientOnly>
       <div v-if="entry.analysis" lang="pl" class="analysis-reader min-w-0 border-t border-border pt-5" v-html="preparedHtml" />
     </ClientOnly>
-    <PlanReview v-if="entry.proposedWorkouts?.length && entry.id" :key="entry.id" :proposals="entry.proposedWorkouts" :source-id="entry.id" />
+    <PlanReview v-if="entry.proposedWorkouts?.length && entry.id" :key="entry.id" :proposals="entry.proposedWorkouts" :rejected-proposal-ids="entry.rejectedProposalIds" :source-id="entry.id" />
   </div>
 </template>
 <script setup lang="ts">

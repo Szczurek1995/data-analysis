@@ -2,14 +2,14 @@
 
 [Polski](README.md) · [English](README.en.md)
 
-Lokalna aplikacja do pobierania i analizowania aktywności ze Strava, oparta na Nuxt 4 i TypeScript. Dane są przechowywane w Firestore, a plany treningowe generuje Google Gemini.
+Lokalna aplikacja do pobierania i analizowania aktywności ze Strava, oparta na Nuxt 4 i TypeScript. Dane są przechowywane w Firestore, a plany treningowe generuje wybrany model Gemini lub OpenAI.
 
-Interfejs, komunikaty i kalendarz są po angielsku. Analizy i plany treningowe Gemini pozostają po polsku. Dokumentacja README jest dostępna w dwóch wersjach językowych; szczegółowa instrukcja Firebase jest po angielsku.
+Interfejs, komunikaty i kalendarz są po angielsku. Analizy i plany treningowe AI pozostają po polsku. Dokumentacja README jest dostępna w dwóch wersjach językowych; szczegółowa instrukcja Firebase jest po angielsku.
 
 ## Najważniejsze informacje
 
 - **Stack:** Nuxt 4, Vue 3, Pinia, Tailwind CSS, TypeScript.
-- **Integracje:** Strava API (OAuth), Google Gemini, Firebase Authentication i Firestore.
+- **Integracje:** Strava API (OAuth), Gemini / OpenAI API, Firebase Authentication i Firestore.
 - **Uruchomienie:** wyłącznie lokalnie, serwer nasłuchuje na `127.0.0.1`; Firestore przechowuje dane w chmurze.
 - **Dane:** przeglądarka ma bezpośredni dostęp wyłącznie do danych swojego konta. `localStorage` służy do importu dawnej historii.
 
@@ -17,7 +17,7 @@ Interfejs, komunikaty i kalendarz są po angielsku. Analizy i plany treningowe G
 
 - Node.js >= 24.12 i npm.
 - Konto Strava i zarejestrowana aplikacja (Client ID + Client Secret).
-- Klucz API Google Gemini do generowania analiz.
+- Co najmniej jeden klucz API: Google Gemini lub OpenAI, z dostępem i limitem na generowanie analiz.
 - Projekt Firebase z Authentication i Firestore albo lokalne emulatory.
 - Java 21+ do uruchamiania emulatorów Firebase.
 
@@ -52,7 +52,8 @@ Wersja produkcyjna na tym samym komputerze: `npm run build`, następnie `npm sta
 Pełny szablon znajduje się w [.env.example](.env.example).
 
 - `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` — prywatne poświadczenia Strava.
-- `GEMINI_API_KEY` — prywatny klucz Gemini.
+- `GEMINI_API_KEY` — prywatny klucz Gemini (opcjonalny, jeżeli korzystasz wyłącznie z OpenAI).
+- `OPENAI_API_KEY` — prywatny klucz OpenAI API (opcjonalny, jeżeli korzystasz wyłącznie z Gemini).
 - `NUXT_PUBLIC_APP_URL=http://localhost:3000` — adres aplikacji i callbacku OAuth.
 - `NITRO_HOST=127.0.0.1`, `NITRO_PORT=3000` — lokalny adres serwera.
 - `NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID` — publiczna konfiguracja Firebase Web.
@@ -77,7 +78,17 @@ Nie umieszczaj `.env` ani klucza konta serwisowego w repozytorium i nie wysyłaj
 
 Zasady budowania formularzy i wspólnych komponentów: [spójność interfejsu](docs/ui-components.md). ESLint blokuje lokalne wersje pól oraz nadpisywanie ich wyglądu i odstępu `gap-2`.
 
-Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna nie zastępuje tego serwera.
+Aplikacja wymaga serwera Nuxt do OAuth i analiz AI; sama wersja statyczna nie zastępuje tego serwera.
+
+## Wybór dostawcy AI i modelu
+
+W **Settings → AI** wybierz **AI provider** (Gemini lub OpenAI), a następnie **Model**. Okno **Generate analysis** korzysta z zapisanego ustawienia i zawiera link do jego zmiany. Lista pochodzi z katalogu dostawcy dla klucza skonfigurowanego na serwerze i jest ograniczona do obsługiwanych modeli tekstowych. Katalog jest przechowywany w pamięci serwera przez pięć minut; odświeżenie listy może korzystać z tego cache. Widoczność modelu nie potwierdza dostępnego budżetu ani limitu generowania.
+
+Ostatni dostawca i model każdego dostawcy są zapisywane w preferencjach konta. Domyślny model to `gemini-2.5-flash`, jeżeli jest dostępny. Po pierwszym przełączeniu na OpenAI lub usunięciu zapisanego modelu trzeba wybrać model. Każda nowa analiza pokazuje dostawcę i model zwrócony przez backend; starsze wpisy nie wymagają migracji.
+
+Klucze dodaj w lokalnym `.env` i uruchom ponownie serwer. Pozostają prywatne; aplikacja nie zapisuje ich w Firestore ani w przeglądarce. Wywołania OpenAI wymagają rozliczeń API, niezależnych od abonamentu ChatGPT Plus. Błąd dostawcy nie uruchamia innego modelu ani ponownego generowania. **Retry save** zapisuje już wygenerowany wynik.
+
+Wybór modeli nie wdraża Strava MCP ani zmian retencji. Ograniczenia wykorzystania danych Strava przez AI wymagają osobnego rozwiązania przed korzystaniem z rzeczywistych danych; testy tej integracji używają mocków i danych syntetycznych.
 
 ## Funkcjonalności
 
@@ -93,7 +104,7 @@ Aplikacja wymaga serwera Nuxt do OAuth i analizy Gemini; sama wersja statyczna n
 - Planowane biegi mają osobne etykiety, które można przeciągać na dziś lub przyszłe dni, także na wcześniejszą datę niż obecnie zaplanowana. Daty sprzed dzisiaj są zablokowane. Alt + lewo/prawo przesuwa o dzień, Alt + góra/dół o tydzień. Ukończone treningi mają zielone obramowanie i blokadę przesuwania; szczegóły nadal można otwierać.
 - Ręcznie zatwierdzane powiązania planu z aktywnościami Strava, sugestie z tego samego dnia i możliwość wybrania biegu z innej daty. Jeden bieg może realizować jeden trening; miniony trening bez przypisania wymaga sprawdzenia, zamiast automatycznie stawać się pominiętym.
 - Podsumowanie realizacji bieżącego tygodnia oraz wykresy tempa i tętna w Charts. Tempo wynika z łącznego czasu ruchu i dystansu prawidłowych biegów; tętno jest ważone czasem ruchu, z pominięciem braków.
-- Gemini analizuje biegi oraz zapisany plan, wykonanie, notatki i wysiłek z wybranego okresu, a następnie proponuje treningi na kolejny tydzień kalendarzowy. Propozycję można edytować i zatwierdzić przed dodaniem do kalendarza. Wcześniejsze analizy tekstowe pozostają dostępne.
+- Wybrany model AI analizuje biegi oraz zapisany plan, wykonanie, notatki i wysiłek z wybranego okresu, a następnie proponuje treningi na kolejny tydzień kalendarzowy. Dla celu Race preparation okres kończy się najpóźniej w dniu zawodów: data trafia do modelu w formacie ISO, a daty propozycji i tabeli są sprawdzane przed zwróceniem wyniku. Starsze propozycje po terminie zawodów wymagają poprawienia lub odrzucenia przed dodaniem do kalendarza. Propozycję można edytować i zatwierdzić przed dodaniem do kalendarza. Wcześniejsze analizy tekstowe pozostają dostępne.
 
 Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rules` zgodnie z [FIREBASE.md](FIREBASE.md). Nie jest potrzebna migracja istniejących danych. Szczegóły: [plan i realizacja treningów](docs/improvements/10-running-training.md).
 
@@ -106,7 +117,7 @@ Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rul
 - Jedna lista zapisanych filtrów i skrótów dla Table, Charts i Custom. Presety zapisują sport i okres, opcjonalnie także kolumny i rozmiar strony tabeli lub układ wykresów; starsze presety są przenoszone automatycznie.
 - Widok kalendarza i podsumowania tygodniowych dystansów.
 - Synchronizacja wszystkich stron nowych aktywności i odświeżanie wybranej liczby starszych rekordów bez duplikatów.
-- Polskie analizy i plany treningowe Gemini, z sanitizacją HTML.
+- Polskie analizy i plany treningowe AI, z sanitizacją HTML.
 - Usuwanie pojedynczych lub zaznaczonych analiz wymaga potwierdzenia z podglądem liczby powiązanych treningów. Opcjonalnie można usunąć również ich wpisy w kalendarzu, notatki i powiązania; aktywności Strava i treningi spoza zaznaczonych analiz pozostają zachowane.
 - Trwała historia aktywności i analiz w Firestore oraz ponawialny import dawnej historii `localStorage`.
 - Niezapisana analiza jest odzyskiwana po zmianie strony lub odświeżeniu w tej samej karcie dzięki kopii `sessionStorage` przypisanej do konta. Kopia znika po potwierdzonym zapisie lub wylogowaniu; zamknięcie karty kończy tę sesję przeglądarki.
@@ -120,7 +131,7 @@ Nowe kolekcje treningowe wymagają opublikowania zaktualizowanych `firestore.rul
 - `app/types/` — typy interfejsu, np. formularza analizy.
 - `app/services/` — usługi w `firebase/` (sesja, synchronizacja, zapis i migracja), `analysis/` (historia i usuwanie analiz) oraz `training/` (dane treningowe).
 - `shared/` — typy i logika używane przez frontend i backend; wspólne typy domenowe importuj bezpośrednio z `#shared/types/domain`.
-- `server/api/` — endpointy Strava, Firebase i Gemini.
+- `server/api/` — endpointy Strava, Firebase i AI.
 - `server/utils/` — uwierzytelnianie, stronicowanie i limit analiz.
 - `tests/` — testy według warstw: `components/`, `composables/`, `services/`, `utils/`, `server/`, `firebase/` i `e2e/`; większe grupy są podzielone domenowo.
 - `public/` — zasoby publiczne.

@@ -31,6 +31,51 @@ function setup() {
   return { service, documents, deliveries, uid, sdk, changeAccount: () => { ++generation; uid.value = 'strava:99'; service.start(); } };
 }
 describe('Training data transactions and lifecycle', () => {
+  it('blocks post-race workouts from an existing analysis but lets the user fix the date before approval', async () => {
+    const { service, documents } = setup();
+    const proposal = { ...workout(), date: '2026-11-15' };
+    documents.set('users/strava:42/analyses/race', { trainingGoal: 'race', targetDate: { year: 2026, month: 11, day: 11 }, proposedWorkouts: [proposal] });
+    await expect(service.publishPlan('race', 'Race plan', [proposal], [], { proposalIds: [0], complete: true })).rejects.toThrow('2026-11-11');
+    expect([...documents.keys()].filter(key => key.includes('/plannedWorkouts/'))).toHaveLength(0);
+    await service.publishPlan('race', 'Race plan', [{ ...proposal, date: '2026-11-10' }], [], { proposalIds: [0], complete: true });
+    expect([...documents.values()].filter(row => (row as PlannedWorkout).planId === 'race')).toHaveLength(1);
+  });
+  it('persists rejection without renumbering proposals or changing analysis and calendar data', async () => {
+    const { service, documents } = setup();
+    const proposals = [workout('a'), workout('b')];
+    const source = { id: 'reject', date: '2026-11-08', analysis: '<p>Original analysis</p>', proposedWorkouts: proposals, ai: { provider: 'openai', model: 'gpt-6-luna' } };
+    documents.set('users/strava:42/analyses/reject', source);
+    documents.set('users/strava:42/plannedWorkouts/keep', workout('keep'));
+    await service.rejectProposals('reject', [0]);
+    expect(documents.get('users/strava:42/analyses/reject')).toEqual({ ...source, rejectedProposalIds: [0] });
+    await service.rejectProposals('reject', [0, 1]);
+    expect(documents.get('users/strava:42/analyses/reject')).toEqual({ ...source, rejectedProposalIds: [0, 1] });
+    expect(documents.get('users/strava:42/plannedWorkouts/keep')).toEqual(workout('keep'));
+    expect([...documents.keys()].filter(key => key.includes('/trainingPlans/'))).toHaveLength(0);
+    await expect(service.publishPlan('reject', 'Plan', [proposals[0]!], [], { proposalIds: [0], complete: true })).rejects.toThrow('rejected');
+  });
+  it('preserves an individually approved workout when rejecting the remaining proposal', async () => {
+    const { service, documents, deliveries } = setup();
+    const proposals = [workout('a'), workout('b')];
+    documents.set('users/strava:42/analyses/partial-reject', { proposedWorkouts: proposals });
+    await service.publishPlan('partial-reject', 'Plan', [proposals[0]!], [], { proposalIds: [0], complete: false });
+    deliveries.forEach(send => send());
+    await expect(service.rejectProposals('partial-reject', [0, 1])).rejects.toThrow('already been added');
+    expect(documents.get('users/strava:42/analyses/partial-reject')).not.toHaveProperty('rejectedProposalIds');
+    await service.rejectProposals('partial-reject', [1]);
+    expect(documents.get('users/strava:42/analyses/partial-reject')).toMatchObject({ rejectedProposalIds: [1] });
+    expect([...documents.values()].filter(row => (row as PlannedWorkout).planId === 'partial-reject')).toHaveLength(1);
+  });
+  it('rejects invalid selections and missing analyses without writes', async () => {
+    const { service, documents, changeAccount } = setup();
+    documents.set('users/strava:42/analyses/source', { proposedWorkouts: [workout()] });
+    for (const ids of [[], [0, 0], [-1], [0.5], [1], [100]]) await expect(service.rejectProposals('source', ids)).rejects.toThrow();
+    await expect(service.rejectProposals('missing', [0])).rejects.toThrow('no longer saved');
+    const rejection = service.rejectProposals('source', [0]);
+    changeAccount();
+    await expect(rejection).rejects.toThrow('account');
+    expect(documents.get('users/strava:42/analyses/source')).not.toHaveProperty('rejectedProposalIds');
+  });
   it('confirms an existing operation after midnight while still rejecting a new copy into the past', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {

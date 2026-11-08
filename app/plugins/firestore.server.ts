@@ -3,11 +3,14 @@ import type { AnalysisOperation } from "~/utils/analysis/pending-analysis";
 import { createInterfacePreferencesController } from '~/utils/preferences/interface-preferences-controller';
 import type { InterfacePreferences, PreferencePatch } from '~/utils/preferences/interface-preferences';
 import type { AnalysisDeletionOptions, PlanApprovalSelection, PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
+import { createAiPreferencesController } from '~/utils/preferences/ai-preferences-controller';
 
 // SSR exposes only empty view state. The Web SDK and authentication run in the browser.
 export default defineNuxtPlugin(() => {
   const unavailable = async () => { throw new Error("Firestore writes are only available in the browser."); };
   const uid = ref<string | null>(null);
+  const ready = ref(false), preferences = ref<TrainingPreferences | null>(null);
+  const aiPreferences = createAiPreferencesController({ uid, remote: preferences, ready, save: unavailable });
   const interfacePreferences = ref<InterfacePreferences | null>(null);
   const interfaceLoaded = ref(false);
   const interfaceError = ref('');
@@ -20,15 +23,16 @@ export default defineNuxtPlugin(() => {
       saveWorkout: async (_value: PlannedWorkout, _remove?: boolean, _expected?: PlannedWorkout) => unavailable(),
       publishPlan: async (_sourceId: string, _title: string, _proposals: ProposedWorkout[], _replaceIds?: string[], _selection?: PlanApprovalSelection) => unavailable(),
       copyWorkouts: async (_operationId: string, _proposals: ProposedWorkout[]) => unavailable(),
+      rejectProposals: async (_sourceId: string, _ids: number[]) => unavailable(),
     },
     uid, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
     reloadInterfacePreferences: async () => {},
-    ready: ref(false),
+    ready, aiPreferences,
     error: ref(""),
     analyses: ref<AnalysisEntry[]>([]),
     analysesHasMore: ref(false), analysesLoading: ref(false), analysesError: ref(''), loadMoreAnalyses: async () => {},
     lastSync: ref<string | null>(null),
-    preferences: ref<TrainingPreferences | null>(null),
+    preferences,
     migrationAvailable: ref(false),
     pendingAnalysis: ref<AnalysisEntry | null>(null), analysisBusy: ref(false),
     rememberAnalysis: (_entry: AnalysisEntry) => { throw new Error("Drafts are only available in the browser."); },

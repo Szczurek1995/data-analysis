@@ -46,7 +46,7 @@ test('builds and saves a triathlon profile, analyzes every sport and publishes s
   expect((await account.db.collection('users/' + account.uid + '/analyses').get()).docs[0]!.data().trainingProfile).toMatchObject({ focus: 'triathlon', event: { distances: { Swim: 1500, Ride: 40000, Run: 10000 } } });
   const review = page.getByRole('region', { name: 'Review proposed training plan', exact: true });
   await review.getByRole('button', { name: 'Approve and add to calendar', exact: true }).click();
-  await expect(review.getByText('This proposal has been added to the calendar.', { exact: false })).toBeVisible();
+  await expect(review).toHaveCount(0);
   const saved = await account.db.collection('users/' + account.uid + '/plannedWorkouts').get();
   expect(saved.docs.map(row => row.data().sport).sort()).toEqual(['Ride', 'Run', 'Swim']);
   await page.reload();

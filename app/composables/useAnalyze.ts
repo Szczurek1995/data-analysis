@@ -11,6 +11,11 @@ import type {
 import { currentRange, localDay, shiftDay } from '~/utils/training/metrics';
 import { toLocalDate } from '~/utils/activities/activity-dates';
 
+export function nextAnalysisPlanningWeek(now = new Date()) {
+  const start = shiftDay(currentRange('week', now).start, 7);
+  return { start, end: shiftDay(start, 6) };
+}
+
 export function useAnalyze() {
   const analyze = async (
     activities: ActivityModel[],
@@ -24,6 +29,7 @@ export function useAnalyze() {
     trainingGoal?: TrainingGoal,
     structuredPlan = false,
     trainingProfile?: import('#shared/utils/training-profile').TrainingProfile,
+    ai?: import('#shared/types/ai').AiSelection,
   ): Promise<{ data: AnalyzeResponse | null; error: ApiError | null }> => {
     try {
       const selected = activities;
@@ -38,11 +44,11 @@ export function useAnalyze() {
       }));
       const dates = selected.map(row => toLocalDate(row.start_date)).filter(Boolean).sort();
       const contextRange = activitySelection.mode === 'range' ? { start: toLocalDate(activitySelection.startAt), end: toLocalDate(activitySelection.endAt) } : { start: dates[0] ?? localDay(new Date()), end: dates.at(-1) ?? localDay(new Date()) };
-      const nextMonday = shiftDay(currentRange('week').start, 7);
+      const planningWeek = nextAnalysisPlanningWeek();
       const data = await $fetch<AnalyzeResponse>("/api/analyze", {
         method: "POST",
-        body: { trainingProfile, activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
-          ...(structuredPlan ? { structuredPlan: true, trainingContextRange: contextRange, planningWeek: { start: nextMonday, end: shiftDay(nextMonday, 6) } } : {}) },
+        body: { ai, trainingProfile, activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
+          ...(structuredPlan ? { structuredPlan: true, trainingContextRange: contextRange, planningWeek } : {}) },
       });
       return { data, error: null };
     } catch (error) {

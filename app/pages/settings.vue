@@ -8,6 +8,9 @@
             <TabsContent v-show="activeTab === 'personalization'" value="personalization" force-mount class="focus-visible:outline-2 focus-visible:outline-ring">
                 <PersonalizationSettings />
             </TabsContent>
+            <TabsContent value="ai" class="focus-visible:outline-2 focus-visible:outline-ring">
+                <AiModelSettings />
+            </TabsContent>
             <TabsContent value="configuration" class="activity-card space-y-4 p-4 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring sm:p-6">
             <h3 class="text-xl font-semibold">Configuration</h3>
             <p>This app runs locally. Configure your credentials in the <code>.env</code> file in the project folder,
@@ -15,7 +18,7 @@
             <ul class="list-disc pl-5 space-y-2">
                 <li><code>STRAVA_CLIENT_ID</code> and <code>STRAVA_CLIENT_SECRET</code>: your Strava application
                     credentials.</li>
-                <li><code>GEMINI_API_KEY</code>: your Gemini API key for generating training plans.</li>
+                <li><code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code>: API keys for generating training plans. Choose your provider and model in the AI tab.</li>
                 <li><code>NUXT_PUBLIC_FIREBASE_*</code>: your Firebase configuration.</li>
                 <li><code>NUXT_FIREBASE_SERVICE_ACCOUNT_PATH</code>: the path to your private Firebase service account
                     file, stored outside this project. Not required with emulators.</li>
@@ -31,8 +34,10 @@
 import { ref } from 'vue';
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from 'reka-ui';
 import PersonalizationSettings from '~/components/preferences/PersonalizationSettings.vue';
-const activeTab = ref('personalization');
-const tabs = [{ value: 'personalization', label: 'Personalization' }, { value: 'configuration', label: 'Configuration' }];
+import AiModelSettings from '~/components/preferences/AiModelSettings.vue';
+const route = useRoute();
+const activeTab = ref(route.query.tab === 'ai' ? 'ai' : 'personalization');
+const tabs = [{ value: 'personalization', label: 'Personalization' }, { value: 'ai', label: 'AI' }, { value: 'configuration', label: 'Configuration' }];
 definePageMeta({ layout: 'default' });
 useSeoMeta({ title: 'Settings' });
 </script>

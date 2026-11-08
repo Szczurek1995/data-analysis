@@ -3,6 +3,7 @@ import { sportDefinition } from '#shared/utils/sports';
 import type { AnalysisEntry, CalendarDateValue } from '#shared/types/domain';
 import { TRAINING_GOALS, WEEKDAYS } from '#shared/types/domain';
 import { formatActivityDate, formatSportDistance } from '../formatting';
+import { AI_PROVIDER_LABELS, isAiProvider } from '#shared/types/ai';
 
 export function formatAnalysisCreatedAt(value: string): string {
   const date = new Date(value);
@@ -21,6 +22,10 @@ export function formatAnalysisDistance(value?: string): string {
 export function analysisParameters(entry: AnalysisEntry): { label: string; value: string }[] {
   const parameters: { label: string; value: string }[] = [];
   const add = (label: string, value?: string) => { if (value) parameters.push({ label, value }); };
+  if (entry.ai && isAiProvider(entry.ai.provider) && typeof entry.ai.model === 'string') {
+    add('AI provider', AI_PROVIDER_LABELS[entry.ai.provider]);
+    add('Model', entry.ai.model);
+  }
   add('Goal', TRAINING_GOALS.find(goal => goal.value === entry.trainingGoal)?.label);
   if (entry.trainingProfile) {
     const profile = entry.trainingProfile;

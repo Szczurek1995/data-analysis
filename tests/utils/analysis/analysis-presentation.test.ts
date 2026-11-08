@@ -4,6 +4,13 @@ import type { AnalysisEntry, CalendarDateValue } from '#shared/types/domain';
 beforeEach(() => vi.stubEnv('TZ', 'Europe/Warsaw'));
 afterEach(() => vi.unstubAllEnvs());
 describe('Analysis presentation', () => {
+  it('shows backend AI metadata without inventing a provider for historical entries', () => {
+    const legacy = { date: '2026-11-08', analysis: '<p>Plan</p>' };
+    expect(analysisParameters(legacy)).toEqual([]);
+    expect(analysisParameters({ ...legacy, ai: { provider: 'openai', model: 'gpt-6-luna' } })).toEqual([
+      { label: 'AI provider', value: 'OpenAI' }, { label: 'Model', value: 'gpt-6-luna' },
+    ]);
+  });
   it('shows triathlon targets in their discipline units from the saved profile', () => {
     const parameters = analysisParameters({ date: '2026-10-25', analysis: '', trainingProfile: { focus: 'triathlon', primarySport: null, sports: [], event: { name: 'My race', distances: { Swim: 1500, Ride: 40000, Run: 10000 } } } });
     expect(parameters).toEqual([

@@ -29,6 +29,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Analysis activity payload", () => {
+  it('sends the explicit AI selection and returns backend model metadata', async () => {
+    const ai = { provider: 'openai', model: 'gpt-6-luna' } as const;
+    fetch.mockResolvedValueOnce({ analysis: '<p>Plan</p>', ai: { ...ai, model: 'resolved-model' } });
+    const result = await useAnalyze().analyze([activity], { mode: 'latest', limit: 1 }, undefined, undefined, undefined, undefined, undefined, undefined, undefined, false, undefined, ai);
+    expect(fetch.mock.calls[0]?.[1].body.ai).toEqual(ai);
+    expect(result.data?.ai?.model).toBe('resolved-model');
+  });
   it('requests next week as a structured multisport plan without sending client notes or private activity data', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));

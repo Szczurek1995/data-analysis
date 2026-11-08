@@ -32,6 +32,10 @@ export const test = base.extend<{ account: { uid: string; db: Firestore } }>({
       // Real Firebase SDK + emulator; external OAuth and AI are deterministic boundary stubs.
       await page.route('**/api/firebase/token', route => route.fulfill({ json: { uid: account.uid, token } }));
       await page.route('**/api/strava/refresh', route => route.fulfill({ json: { isAuth: true } }));
+      await page.route('**/api/ai/models', route => route.fulfill({ json: { providers: [
+        { provider: 'gemini', status: 'ready', models: [{ id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' }, { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro' }] },
+        { provider: 'openai', status: 'ready', models: [{ id: 'gpt-6-luna', label: 'gpt-6-luna' }, { id: 'gpt-6.1-sol', label: 'gpt-6.1-sol' }] },
+      ] } }));
       await page.route('https://**/*', route => route.abort());
       await use(page);
     } finally { await deleteApp(app); }

@@ -19,6 +19,7 @@ let app: App | undefined;
 let container: HTMLDivElement;
 beforeEach(() => {
   container = document.createElement('div'); document.body.append(container);
+  vi.stubGlobal('useRoute', () => ({ query: {} }));
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(() => { app?.unmount(); app = undefined; document.body.innerHTML = ''; vi.unstubAllGlobals(); });

@@ -69,6 +69,8 @@ export const DISTANCE_PRESETS: { value: string; label: string }[] = [
 ];
 
 export interface AnalysisEntry {
+  rejectedProposalIds?: number[];
+  ai?: import('./ai').AiSelection;
   trainingProfile?: import('../utils/training-profile').TrainingProfile;
   proposedWorkouts?: import('./training').ProposedWorkout[];
   /** Stable key for list rendering and delete (backfilled on load if missing). */
@@ -92,6 +94,7 @@ export type ActivitySelection =
 
 /** Response from the /api/analyze endpoint */
 export interface AnalyzeResponse {
+  ai?: import('./ai').AiSelection;
   analysis: string;
   proposedWorkouts?: import('./training').ProposedWorkout[];
 }
@@ -105,8 +108,9 @@ export interface ApiError {
   data?: {
     requiresReAuth?: boolean;
     retryAfterSeconds?: number;
-    data?: { retryAfterSeconds?: number };
+    data?: { retryAfterSeconds?: number; code?: string };
     errors?: Array<{ field: string; message: string }>;
+    code?: string;
   };
 }
 
@@ -160,12 +164,14 @@ export const ColumnsHrLabels: Record<ColumnsHr, string> = {
 };
 
 export interface TrainingPreferences {
+  ai?: import('./ai').AiPreferences;
   trainingProfile?: import('../utils/training-profile').TrainingProfile;
   days: number; daysAISuggestion: boolean; distance: string; customDistance: string;
   date: CalendarDateValue | null; description: string; selectedDays: Weekday[];
   longRunDay: Weekday | null; trainingGoal: TrainingGoal; activitySelection?: ActivitySelection;
 }
 export interface AnalysisRequest {
+  ai?: unknown;
   trainingProfile?: unknown;
   structuredPlan?: unknown;
   trainingContextRange?: unknown;

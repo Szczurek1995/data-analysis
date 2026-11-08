@@ -1,8 +1,9 @@
 import { ref, type Ref } from 'vue';
 import type { Firestore, Unsubscribe } from 'firebase/firestore';
-import type { ActivityModel } from '#shared/types/domain';
+import type { ActivityModel, AnalysisEntry } from '#shared/types/domain';
+import { competitionDateIso } from '#shared/utils/analysis-planning';
 import type { PlanApprovalSelection, PlannedWorkout, ProposedWorkout, RecurringGoal, TrainingPlan } from '#shared/types/training';
-import { validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
+import { proposalIds, validId, validateGoal, validateProposedWorkout, validateWorkout } from '#shared/utils/training';
 import { matchesSport } from '#shared/utils/sports';
 import { acknowledged } from '../firebase/firestore-writes';
 import { localDay } from '~/utils/training/metrics';
@@ -103,11 +104,16 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       const planRef = reference('trainingPlans', sourceId);
       const source = await tx.get(reference('analyses', sourceId));
       if (!source.exists()) throw new Error('This analysis is no longer saved. Save it before adding its workouts.');
+      const sourceAnalysis = source.data() as Partial<AnalysisEntry>;
+      const competitionDate = sourceAnalysis.trainingGoal === 'race' ? competitionDateIso(sourceAnalysis.targetDate) : null;
+      if (competitionDate && rows.some(row => row.date > competitionDate)) throw new Error(`Race preparation ends on ${competitionDate}. Edit or reject workouts scheduled after this date.`);
       const savedPlan = await tx.get(planRef);
       const previous = savedPlan.exists() ? savedPlan.data() as TrainingPlan : null;
       if (previous && (!approval || previous.completed !== false)) throw new Error('This proposal has already been added to the calendar.');
       if (approval && (!Array.isArray(source.data().proposedWorkouts) || approval.proposalIds.some(id => id >= source.data().proposedWorkouts.length))) throw new Error('The source proposals changed. Reopen the analysis and review them again.');
       const approvedIds = previous?.approvedProposalIds ?? [];
+      const rejectedIds = proposalIds(source.data().rejectedProposalIds);
+      if ((!approval && rejectedIds.length) || approval?.proposalIds.some(id => rejectedIds.includes(id))) throw new Error('A selected proposal has been rejected. Reopen the analysis to review the remaining proposals.');
       if (approval?.proposalIds.some(id => approvedIds.includes(id))) throw new Error('A selected workout has already been added to the calendar. Reopen the analysis to review the remaining proposals.');
       const replacements = await Promise.all([...new Set(replaceIds)].map(async id => ({ id, ref: reference('plannedWorkouts', id), snapshot: await tx.get(reference('plannedWorkouts', id)) })));
       for (const item of replacements) {
@@ -118,10 +124,28 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       check();
       tx.set(planRef, {
         id: sourceId, title: previous?.title ?? title.trim(), createdAt: previous?.createdAt ?? new Date().toISOString(),
-        ...(approval ? { approvedProposalIds: [...approvedIds, ...approval.proposalIds], completed: approval.complete || approvedIds.length + approval.proposalIds.length === source.data().proposedWorkouts.length } : {}),
+        ...(approval ? { approvedProposalIds: [...approvedIds, ...approval.proposalIds], completed: approval.complete || new Set([...approvedIds, ...approval.proposalIds, ...rejectedIds]).size === source.data().proposedWorkouts.length } : {}),
       } satisfies TrainingPlan);
       replacements.forEach(item => tx.delete(item.ref));
       rows.forEach(row => tx.set(reference('plannedWorkouts', row.id), row));
+    })));
+  }
+  async function rejectProposals(sourceId: string, ids: number[]) {
+    if (!validId(sourceId) || !ids.length || proposalIds(ids).length !== ids.length) throw new Error('Review the proposals before rejecting them.');
+    const selected = [...ids];
+    const sdk = deps.sdk();
+    await write(async check => acknowledged(sdk.runTransaction(deps.db(), async tx => {
+      check();
+      const sourceRef = reference('analyses', sourceId);
+      const source = await tx.get(sourceRef);
+      if (!source.exists()) throw new Error('This analysis is no longer saved. Save it before rejecting its workouts.');
+      const saved = source.data();
+      if (!Array.isArray(saved.proposedWorkouts) || selected.some(id => id >= saved.proposedWorkouts.length)) throw new Error('The source proposals changed. Reopen the analysis and review them again.');
+      const plan = await tx.get(reference('trainingPlans', sourceId));
+      const approval = plan.exists() ? plan.data() as TrainingPlan : null;
+      if (approval && (approval.completed !== false || selected.some(id => approval.approvedProposalIds?.includes(id)))) throw new Error('A selected workout has already been added to the calendar. Reopen the analysis to review the remaining proposals.');
+      check();
+      tx.set(sourceRef, { ...saved, rejectedProposalIds: [...new Set([...proposalIds(saved.rejectedProposalIds), ...selected])].sort((a, b) => a - b) });
     })));
   }
   async function copyWorkouts(operationId: string, proposals: ProposedWorkout[]) {
@@ -141,5 +165,5 @@ export function createTrainingData(deps: { sdk(): Sdk; db(): Firestore; uid: Ref
       rows.forEach(row => tx.set(reference('plannedWorkouts', row.id), row));
     })));
   }
-  return { workouts, goals, plans, loaded, error, busy, start, stop, saveGoal, deleteGoal, saveWorkout, publishPlan, copyWorkouts };
+  return { workouts, goals, plans, loaded, error, busy, start, stop, saveGoal, deleteGoal, saveWorkout, publishPlan, rejectProposals, copyWorkouts };
 }

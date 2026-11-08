@@ -59,7 +59,11 @@ for (const [theme, width] of [['dark', 1402], ['light', 390]] as const) {
     await analysis.screenshot({ path: `test-results/form-consistency-analysis-${theme}.png` });
     await analysis.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.goto('/settings');
+    await expect(page.getByLabel('Default activity view', { exact: true })).toBeEnabled();
     expect(await appearance(page.getByLabel('Default activity view', { exact: true }))).toEqual(baseline);
+    await page.getByRole('tab', { name: 'AI', exact: true }).click();
+    await expect(page.getByLabel('Model', { exact: true })).toBeEnabled();
+    for (const name of ['AI provider', 'Model']) expect(await appearance(page.getByLabel(name, { exact: true }))).toEqual(baseline);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

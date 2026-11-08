@@ -20,8 +20,8 @@ describe("Application language", () => {
       expect(source(path)).not.toContain("pl-PL");
     }
   });
-  it("keeps Gemini output Polish and marks its rendered content with the correct language", () => {
-    expect(source("server/api/analyze.post.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
+  it("keeps both providers' output Polish and marks its rendered content with the correct language", () => {
+    expect(source("server/utils/analysis-prompt.ts")).toContain("Odpowiadaj wyłącznie po polsku.");
     expect(source("app/components/analysis/AnalysisContent.vue")).toContain('lang="pl"');
     expect(source("app/utils/analysis/analysis-html.ts")).toContain("sanitizeHtml(html)");
   });

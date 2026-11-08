@@ -16,6 +16,8 @@ import { createAnalysisHistory } from '../analysis/analysis-history';
 import { createTrainingData } from '../training/training-data';
 import { deleteAnalysisSelection } from '../analysis/analysis-deletion';
 import type { AnalysisDeletionOptions } from '#shared/types/training';
+import { createAiPreferencesController } from '~/utils/preferences/ai-preferences-controller';
+import type { AiPreferences } from '#shared/types/ai';
 
 export function createFirestoreData() {
   const store = useAppStore();
@@ -239,14 +241,20 @@ export function createFirestoreData() {
     return saved;
   }
   const interfaceController = createInterfacePreferencesController({ uid, remote: interfacePreferences, loaded: interfaceLoaded, loadError: interfaceError, save: saveInterfacePreferences });
+  const aiPreferences = createAiPreferencesController({ uid, remote: preferences, ready, save: async (ai: AiPreferences) => {
+    await acknowledged(firestore.setDoc(userDoc('settings', 'training'), plainData({ ai }), { mergeFields: ['ai'] }));
+  } });
   return { provide: { interfacePreferences: interfaceController, firestoreData: {
-    training,
+    training, aiPreferences,
     uid, ready, error, analyses, lastSync,
     analysesHasMore: history.hasMore, analysesLoading: history.loading, analysesError: history.error, loadMoreAnalyses: history.loadMore, preferences, migrationAvailable, interfacePreferences, interfaceLoaded, interfaceError, saveInterfacePreferences,
     reloadInterfacePreferences: async () => { await reloadInterface?.(); },
     pendingAnalysis: pending.entry, analysisBusy: pending.busy,
     rememberAnalysis: pending.remember, clearPendingAnalysis: pending.clear, beginAnalysis: pending.begin,
     initialize, disconnect, saveActivities, saveAnalysis, deleteAnalyses, importLegacy,
-    savePreferences: (value: TrainingPreferences) => acknowledged(firestore.setDoc(userDoc("settings", "training"), plainData(value))),
+    savePreferences: (value: TrainingPreferences) => {
+      const fields = plainData(value);
+      return acknowledged(firestore.setDoc(userDoc('settings', 'training'), fields, { mergeFields: Object.keys(fields) }));
+    },
   } } };
 }

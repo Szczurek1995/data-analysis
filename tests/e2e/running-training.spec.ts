@@ -132,7 +132,7 @@ test('reviews and edits an AI proposal before publishing it exactly once', async
   await review.getByLabel('Planned distance (km, optional)', { exact: true }).fill('7');
   await page.screenshot({ path: 'test-results/running-plan-review.png', fullPage: true });
   await review.getByRole('button', { name: 'Approve and add to calendar', exact: true }).click();
-  await expect(review.getByText('This proposal has been added to the calendar.', { exact: false })).toBeVisible();
+  await expect(review).toHaveCount(0);
   const workouts = await account.db.collection(`users/${account.uid}/plannedWorkouts`).get();
   expect(workouts.size).toBe(1);
   expect(workouts.docs[0]!.data()).toMatchObject({ date: '2026-11-03', distance: 7000, planId: 'proposal' });
@@ -170,7 +170,7 @@ test('approves individual proposals, restores the remainder after reload and edi
   await page.setViewportSize({ width: 1438, height: 1252 });
   await page.screenshot({ path: 'test-results/plan-review-actions-desktop.png', fullPage: true });
   await review.getByRole('button', { name: 'Approve and add to calendar', exact: true }).click();
-  await expect(review.getByText('This proposal has been added to the calendar.', { exact: false })).toBeVisible();
+  await expect(review).toHaveCount(0);
   const workouts = await account.db.collection(`users/${account.uid}/plannedWorkouts`).get();
   expect(workouts.size).toBe(2);
   expect(workouts.docs.map(row => row.data().distance).sort()).toEqual([4000, 5000]);

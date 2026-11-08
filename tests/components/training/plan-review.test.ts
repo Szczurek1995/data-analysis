@@ -9,7 +9,11 @@ vi.mock('../../../app/components/training/WorkoutFields.vue', () => ({ default: 
 
 let app: App | undefined;
 const publishPlan = vi.fn(async () => {});
+const rejectProposals = vi.fn(async () => {});
+const pendingAnalysis = ref<import('#shared/types/domain').AnalysisEntry | null>(null);
+const rememberAnalysis = vi.fn((entry: import('#shared/types/domain').AnalysisEntry) => { pendingAnalysis.value = entry; });
 const busy = ref(false);
+const loaded = ref(true);
 const plans = ref<TrainingPlan[]>([]);
 const proposals = [
   { date: '2026-11-09', kind: 'Easy run', description: '', distance: 5000, seconds: null },
@@ -19,10 +23,10 @@ const approveLabel = 'Approve and add to calendar';
 const rejectLabel = 'Reject all proposed workouts';
 
 beforeEach(async () => {
-  publishPlan.mockReset(); busy.value = false; plans.value = [];
+  publishPlan.mockReset(); rejectProposals.mockReset(); rememberAnalysis.mockClear(); pendingAnalysis.value = null; busy.value = false; loaded.value = true; plans.value = [];
   vi.stubGlobal('useFirestoreData', () => ({
-    uid: ref('account'), ready: ref(true),
-    training: { workouts: ref([]), plans, loaded: ref(true), error: ref(''), busy, publishPlan },
+    uid: ref('account'), ready: ref(true), analysisBusy: ref(false), pendingAnalysis, rememberAnalysis,
+    training: { workouts: ref([]), plans, loaded, error: ref(''), busy, publishPlan, rejectProposals },
   }));
   const host = document.createElement('div'); document.body.append(host);
   app = createApp(PlanReview, { proposals, sourceId: 'analysis' }); app.mount(host);
@@ -38,7 +42,7 @@ it('removes a collapsed proposal and publishes only the remaining workout withou
   details[1]!.open = true;
   const remove = button('Remove proposed workout: 2026-11-09 · Easy run');
   expect(remove.closest('details')).toBeNull();
-  remove.click(); await nextTick();
+  remove.click(); await nextTick(); await nextTick();
   expect(document.querySelectorAll('details')).toHaveLength(1);
   expect(document.querySelector('details')).toBe(details[1]);
   expect(document.querySelector('details')!.open).toBe(true);
@@ -47,14 +51,30 @@ it('removes a collapsed proposal and publishes only the remaining workout withou
   expect(proposals).toHaveLength(2);
 });
 
-it('rejects every proposal without writing workouts and disables approval of an empty list', async () => {
-  button(rejectLabel).click(); await nextTick();
+it('rejects every proposal without writing workouts and hides the empty review', async () => {
+  button(rejectLabel).click(); await nextTick(); await nextTick();
   expect(document.querySelectorAll('details')).toHaveLength(0);
-  expect(document.body.textContent).toContain('No proposed workouts selected.');
-  expect(button(approveLabel).disabled).toBe(true);
-  expect(button(rejectLabel).disabled).toBe(true);
+  expect(document.querySelector('[aria-label="Review proposed training plan"]')).toBeNull();
   expect(publishPlan).not.toHaveBeenCalled();
+  expect(rejectProposals).toHaveBeenCalledWith('analysis', [0, 1]);
   expect(proposals).toHaveLength(2);
+});
+
+it('keeps proposals available and shows an error when rejection is not confirmed', async () => {
+  rejectProposals.mockRejectedValueOnce(new Error('Could not save rejection.'));
+  button(rejectLabel).click(); await nextTick(); await nextTick();
+  expect(document.querySelectorAll('details')).toHaveLength(2);
+  expect(document.body.textContent).toContain('Could not save rejection.');
+  expect(button(rejectLabel).disabled).toBe(false);
+});
+
+it('stores rejections in an unsaved analysis draft for recovery and later saving', async () => {
+  pendingAnalysis.value = { id: 'analysis', date: '2026-11-08', analysis: '<p>Plan</p>', proposedWorkouts: proposals };
+  loaded.value = false; await nextTick();
+  button(rejectLabel).click(); await nextTick(); await nextTick();
+  expect(rememberAnalysis).toHaveBeenCalledWith(expect.objectContaining({ rejectedProposalIds: [0, 1] }));
+  expect(rejectProposals).not.toHaveBeenCalled();
+  expect(document.querySelectorAll('details')).toHaveLength(0);
 });
 
 it('prevents removing proposals while the plan is being saved', async () => {
@@ -75,7 +95,7 @@ it('approves one collapsed workout immediately, then approves only the remaining
   button(approveLabel).click(); await nextTick(); await nextTick();
   expect(publishPlan).toHaveBeenLastCalledWith('analysis', expect.any(String), [expect.objectContaining(proposals[1]!)], [], { proposalIds: [1], complete: true });
   expect(document.querySelectorAll('details')).toHaveLength(0);
-  expect(document.body.textContent).toContain('This proposal has been added to the calendar.');
+  expect(document.querySelector('[aria-label="Review proposed training plan"]')).toBeNull();
 });
 
 it('restores partial approvals from saved plan metadata and retains the remaining original proposal ID', async () => {

@@ -13,6 +13,7 @@
             </DialogHeader>
             </template>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                <p class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ aiMessage }} <NuxtLink to="/settings?tab=ai" class="text-primary underline underline-offset-4">AI settings</NuxtLink></p>
                 <p class="text-sm text-muted-foreground sm:col-span-2">All selected sports inform your proposal for next week, together with your saved plan, completed activities, notes and effort. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
@@ -68,7 +69,7 @@
                 </FormField>
                 <TrainingProfileFields v-if="form.trainingProfile" :model-value="form.trainingProfile" :race="form.trainingGoal === 'race'" :disabled="loading" @update:model-value="form.trainingProfile = $event" />
                 <p v-if="profileError" role="alert" class="text-sm text-destructive">{{ profileError }}</p>
-                <FormField v-if="form.trainingGoal === 'race'" id="date" v-slot="{ controlAttrs }" label="Competition date" description="Date of your planned competition, separate from the dates of activities being analyzed." :error="eventDateError">
+                <FormField v-if="form.trainingGoal === 'race'" id="date" v-slot="{ controlAttrs }" label="Competition date" description="Race preparation ends on this date. Next week's proposal never extends beyond race day." :error="eventDateError">
                     <DatePicker v-bind="controlAttrs" :model-value="form.date" :disabled="loading" :default-placeholder="defaultPlaceholder" :min-value="defaultPlaceholder" @update:model-value="form.date = $event" />
                 </FormField>
                 </fieldset>
@@ -141,6 +142,7 @@ import { WEEKDAYS, TRAINING_GOALS, type Weekday } from '#shared/types/domain';
 import type { AnalysisForm } from '~/types/analysis';
 
 const props = defineProps<{
+    aiMessage: string;
     form: AnalysisForm;
     loading: boolean;
     hasActivities: boolean;
