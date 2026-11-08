@@ -9,6 +9,7 @@ import { formatDuration, formatSportDistance } from '~/utils/formatting';
 import ActivityMetricChart from '../charts/ActivityMetricChart.vue';
 import ActivityTypesChart from '../charts/ActivityTypesChart.vue';
 import ChartSummaries from '../charts/ChartSummaries.vue';
+import DistanceSummaryValue from '../charts/DistanceSummaryValue.vue';
 import ActivitiesTable from '../activities/ActivitiesTable.vue';
 import DashboardBlockControls from './DashboardBlockControls.vue';
 import TrainingGoals from '../training/TrainingGoals.vue';
@@ -27,9 +28,9 @@ const now = ref(new Date());
 watch(() => props.active, active => { if (active) now.value = new Date(); });
 const scope = computed(() => props.block.sport ?? props.filters.type);
 const scopedActivities = computed(() => props.activities.filter(row => matchesSport(row, scope.value)));
-const distances = computed(() => [...new Set(rows.value.map(row => sportDefinition(row).id))]
-  .map(sport => ({ sport, value: rows.value.filter(row => matchesSport(row, sport)).reduce<number | null>((sum, row) => typeof row.distance === 'number' && Number.isFinite(row.distance) && row.distance >= 0 ? (sum ?? 0) + row.distance : sum, null) }))
-  .filter(item => item.value !== null && item.value > 0));
+const sportDistances = computed(() => [...new Set(rows.value.map(row => sportDefinition(row).id))]
+  .map(sport => ({ sport, value: rows.value.filter(row => matchesSport(row, sport)).reduce<number | null>((sum, row) => typeof row.distance === 'number' && Number.isFinite(row.distance) && row.distance >= 0 ? (sum ?? 0) + row.distance : sum, null) })));
+const distances = computed(() => sportDistances.value.filter(item => item.value !== null && item.value > 0));
 const filters = computed(() => props.filters);
 const rows = computed(() => props.dataset?.rows ?? filterDashboardActivities(props.activities, filters.value, now.value));
 const data = computed(() => props.dataset?.data ?? buildActivityChartData(props.activities, filters.value.period, filters.value.type, now.value, filters.value.range));
@@ -38,7 +39,7 @@ watch(() => distances.value.map(item => item.sport), sports => {
   if (!sports.includes(distanceSport.value)) distanceSport.value = sports[0] ?? '';
 }, { immediate: true });
 const sportData = computed(() => buildActivityChartData(rows.value.filter(row => matchesSport(row, distanceSport.value)), filters.value.period, 'all', now.value, filters.value.range));
-const title = computed(() => props.block.title || BLOCK_LABELS[props.block.kind]);
+const title = computed(() => props.block.title || (props.block.kind === 'distance' && filters.value.type === 'all' && sportDistances.value.length > 1 ? 'Distance by sport' : BLOCK_LABELS[props.block.kind]));
 const summary = computed(() => [{ label: title.value,
   value: props.block.kind === 'count' ? String(data.value.summary.count) : props.block.kind === 'distance' ? formatSportDistance(data.value.summary.distance, filters.value.type) : formatDuration(data.value.summary.seconds),
   icon: props.block.kind === 'count' ? 'radix-icons:list-bullet' : props.block.kind === 'distance' ? 'radix-icons:arrow-top-right' : 'radix-icons:clock',
@@ -46,7 +47,7 @@ const summary = computed(() => [{ label: title.value,
 </script>
 <template>
   <div class="min-w-0 space-y-2 rounded-xl" :data-dashboard-block="block.id">
-    <ChartSummaries v-if="['count', 'distance', 'time'].includes(block.kind)" :items="summary" :compact="block.compact"><template #actions><DashboardBlockControls :block-id="block.id" :title="title" :width="block.width" :summary-width="summaryBlockWidth(block)" :compact="block.compact" /></template><template #value="{ item }"><template v-if="block.kind === 'distance' && filters.type === 'all'"><span v-for="distance in distances" :key="distance.sport" class="block text-base">{{ sportDefinition(distance.sport).label }} · {{ formatSportDistance(distance.value, distance.sport) }}</span><span v-if="!distances.length">—</span></template><template v-else>{{ item.value }}</template></template></ChartSummaries>
+    <ChartSummaries v-if="['count', 'distance', 'time'].includes(block.kind)" :items="summary" :compact="block.compact"><template #actions><DashboardBlockControls :block-id="block.id" :title="title" :width="block.width" :summary-width="summaryBlockWidth(block)" :compact="block.compact" /></template><template #value="{ item }"><DistanceSummaryValue v-if="block.kind === 'distance'" :distances="sportDistances" :sport="filters.type" :value="item.value" /><template v-else>{{ item.value }}</template></template></ChartSummaries>
     <section v-else-if="block.kind === 'distanceChart' && filters.type === 'all'" class="activity-card space-y-4 p-4 sm:p-6">
       <DashboardBlockHeader :title="title" />
       <p v-if="!distances.length" class="text-sm text-muted-foreground">No distance data in this period.</p>

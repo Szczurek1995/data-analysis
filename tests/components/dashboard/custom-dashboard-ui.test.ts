@@ -476,7 +476,7 @@ describe('Independent dashboard instances', () => {
     activities.value = activities.value.filter(row => ['WeightTraining', 'Yoga'].includes(row.type)); await settle();
     expect(first().querySelectorAll('[role="tab"]')).toHaveLength(0);
     expect(first().textContent).toContain('No distance data in this period.');
-    expect(blockElement(blocks[2]!.id).textContent).toContain('—');
+    expect(blockElement(blocks[2]!.id).textContent).toContain('2 sports');
   });
   it('updates all summaries and ignores a legacy per-block override', async () => {
     preferences();
