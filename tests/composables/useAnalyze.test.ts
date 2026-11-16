@@ -29,6 +29,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Analysis activity payload", () => {
+  it('passes cancellation to the request and does not retry an aborted fetch', async () => {
+    const controller = new AbortController();
+    fetch.mockImplementationOnce((_url: string, options: { signal: AbortSignal }) => new Promise((_, reject) => {
+      options.signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')), { once: true });
+    }));
+    const result = useAnalyze().analyze([activity], { mode: 'latest', limit: 1 }, undefined, undefined, undefined, undefined, undefined, undefined, undefined, false, undefined, undefined, undefined, controller.signal);
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({ signal: controller.signal, retry: 0 });
+    controller.abort();
+    expect((await result).error).toMatchObject({ name: 'AbortError' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it('sends the explicit AI selection and returns backend model metadata', async () => {
     const ai = { provider: 'openai', model: 'gpt-6-luna' } as const;
     fetch.mockResolvedValueOnce({ analysis: '<p>Plan</p>', ai: { ...ai, model: 'resolved-model' } });

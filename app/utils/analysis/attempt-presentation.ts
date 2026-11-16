@@ -6,6 +6,7 @@ import { sportDefinition } from '#shared/utils/sports';
 export const attemptStageLabels = { availability: 'Checking availability', context: 'Preparing context', limits: 'Checking application limits', generation: 'Generating analysis', validation: 'Validating response' };
 export function attemptStatusLabel(attempt: AnalysisAttempt, now = Date.now()) {
   if (attempt.status === 'running') return now - Date.parse(attempt.createdAt) >= ANALYSIS_ATTEMPT_STALE_MS ? 'Result unknown' : 'In progress';
+  if (attempt.status === 'cancelled') return 'Cancelled';
   return attempt.status === 'generated' ? 'Generated' : 'Failed';
 }
 export function attemptCanRetry(attempt: AnalysisAttempt, now = Date.now()) {
@@ -13,7 +14,7 @@ export function attemptCanRetry(attempt: AnalysisAttempt, now = Date.now()) {
 }
 export function attemptDuration(value: number | null) { return value === null ? '—' : `${(value / 1000).toFixed(1)} s`; }
 const optionLabels: Record<string, string> = {
-  trainingProfile: 'Training profile', days: 'Days per week', daysAISuggestion: 'AI day suggestion', distance: 'Distance selection', customDistance: 'Custom distance', date: 'Competition date', description: 'Instructions', selectedDays: 'Training days', longRunDay: 'Long run day', trainingGoal: 'Training goal', activitySelection: 'Activity selection',
+  trainingProfile: 'Training profile', days: 'Days per week', daysAISuggestion: 'AI day suggestion', distance: 'Distance selection', customDistance: 'Custom distance', date: 'Competition date', description: 'Instructions', selectedDays: 'Available training days', longRunDay: 'Long run day', trainingGoal: 'Training goal', activitySelection: 'Activity selection',
 };
 export function optionText(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';

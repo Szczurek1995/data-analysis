@@ -4,6 +4,11 @@ import { attemptCanRetry, attemptDuration, attemptOptionRows, attemptStatusLabel
 
 const entry = { createdAt: '2026-11-08T10:00:00Z', status: 'running', retryAvailable: true, options: { description: 'Easy', selectedDays: ['monday', 'friday'] }, requestedAi: { provider: 'gemini', model: 'one' }, selectedActivityIds: [1, 2] } as AnalysisAttempt;
 describe('attempt presentation', () => {
+  it('labels cancelled attempts and allows retry without waiting for the stale threshold', () => {
+    const cancelled = { ...entry, status: 'cancelled' } as AnalysisAttempt;
+    expect(attemptStatusLabel(cancelled)).toBe('Cancelled');
+    expect(attemptCanRetry(cancelled, Date.parse(entry.createdAt))).toBe(true);
+  });
   it('does not mislabel an interrupted request as a provider timeout', () => {
     expect(attemptStatusLabel(entry, Date.parse('2026-11-08T10:04:59Z'))).toBe('In progress');
     expect(attemptCanRetry(entry, Date.parse('2026-11-08T10:04:59Z'))).toBe(false);

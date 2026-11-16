@@ -36,7 +36,7 @@ export function analysisParameters(entry: AnalysisEntry): { label: string; value
   } else add('Target distance', formatAnalysisDistance(entry.targetDistance));
   add('Competition date', formatAnalysisTargetDate(entry.targetDate));
   if (entry.days && Number.isFinite(entry.days)) add('Days per week', String(entry.days));
-  add('Training days', entry.selectedDays?.map(day => WEEKDAYS.find(item => item.value === day)?.short).filter(Boolean).join(', '));
+  add('Available training days', entry.selectedDays?.map(day => WEEKDAYS.find(item => item.value === day)?.short).filter(Boolean).join(', '));
   add('Long run day', WEEKDAYS.find(day => day.value === entry.longRunDay)?.label);
   if (entry.activitySelection?.mode === 'latest') add('Activities analyzed', 'Latest ' + entry.activitySelection.limit);
   if (entry.activitySelection?.mode === 'range') {

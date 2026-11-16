@@ -182,30 +182,123 @@ test('requires review for missing activities, preserves the log on cancellation 
   await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled();
 });
 
-test('saves a completed background attempt without changing the page opened during generation', async ({ page, account }) => {
-  test.setTimeout(120_000); await mockLogsApi(page, account);
+for (const outcome of ['success', 'failure'] as const) {
+  test(`blocks every dialog dismissal during generation and unlocks after ${outcome}`, async ({ page, account }) => {
+    test.setTimeout(120_000); await mockLogsApi(page, account);
+    await account.db.doc(`users/${account.uid}/activities/1`).set(activity());
+    await account.db.doc(`users/${account.uid}/settings/training`).set(attempt('template').options);
+    let release!: () => void;
+    const pause = new Promise<void>(resolve => { release = resolve; });
+    let id = '';
+    await page.route('**/api/analyze', async route => {
+      const body = route.request().postDataJSON(); id = body.attempt.id;
+      await pause;
+      if (outcome === 'failure') {
+        await route.fulfill({ status: 504, json: { statusCode: 504, statusMessage: 'AI service timed out. Please try again.', data: { code: 'ai_timeout' } } });
+        return;
+      }
+      const log = attempt(id, { status: 'generated', error: null, actualAi: body.ai });
+      await account.db.doc(`users/${account.uid}/analysisAttempts/${id}`).set(log);
+      await route.fulfill({ json: { attemptId: id, analysis: '<p>Background result</p>', ai: body.ai, proposedWorkouts: [] } });
+    });
+    await page.goto('/analysis');
+    const trigger = page.getByRole('button', { name: 'Generate analysis', exact: true });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Generate analysis', exact: true });
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+    // All dismissal methods still work before generation starts.
+    for (const dismiss of [
+      () => close.click(),
+      () => cancel.click(),
+      () => page.keyboard.press('Escape'),
+      () => page.mouse.click(1, 1),
+    ]) {
+      await dismiss();
+      await expect(dialog).toBeHidden();
+      await trigger.click();
+    }
+    try {
+      await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeEnabled();
+      await dialog.getByRole('button', { name: 'Generate', exact: true }).click();
+      await expect.poll(() => id).not.toBe('');
+      await expect(close).toBeDisabled();
+      await expect(cancel).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'Stop generation', exact: true })).toBeEnabled();
+      await expect(dialog.getByRole('button', { name: /Generating analysis…/ })).toBeDisabled();
+      await close.evaluate((button: HTMLButtonElement) => button.click());
+      await cancel.evaluate((button: HTMLButtonElement) => button.click());
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
+      await page.mouse.click(1, 1);
+      await expect(dialog).toBeVisible();
+      // The settings link must not provide a way to leave the modal while busy.
+      await expect(dialog.getByRole('link', { name: 'AI settings', exact: true })).toHaveCount(0);
+      await dialog.getByText('AI settings', { exact: true }).click();
+      await expect(page).toHaveURL(/\/analysis$/);
+    } finally { release(); }
+    if (outcome === 'success') {
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText('Your training plan has been generated successfully.', { exact: true })).toBeVisible();
+      expect((await account.db.doc(`users/${account.uid}/analyses/${id}`).get()).data()?.attemptId).toBe(id);
+      await trigger.click();
+    } else {
+      await expect(page.getByText('AI service timed out. Please try again.', { exact: true })).toBeVisible();
+      await expect(dialog).toBeVisible();
+    }
+    await expect(close).toBeEnabled();
+    await expect(cancel).toBeEnabled();
+    await expect(dialog.getByRole('link', { name: 'AI settings', exact: true })).toBeVisible();
+    await close.click();
+    await expect(dialog).toBeHidden();
+  });
+}
+
+test('cancels generation, keeps the form and ignores a late result while a new request runs', async ({ page, account }) => {
+  test.setTimeout(120_000);
+  await mockLogsApi(page, account);
   await account.db.doc(`users/${account.uid}/activities/1`).set(activity());
   await account.db.doc(`users/${account.uid}/settings/training`).set(attempt('template').options);
-  let release!: () => void;
-  const pause = new Promise<void>(resolve => { release = resolve; });
-  let id = '';
+  const releases: (() => void)[] = [];
+  const ids: string[] = [];
   await page.route('**/api/analyze', async route => {
-    const body = route.request().postDataJSON(); id = body.attempt.id;
-    await pause;
-    const log = attempt(id, { status: 'generated', error: null, actualAi: body.ai });
-    await account.db.doc(`users/${account.uid}/analysisAttempts/${id}`).set(log);
-    await route.fulfill({ json: { attemptId: id, analysis: '<p>Background result</p>', ai: body.ai, proposedWorkouts: [] } });
+    const body = route.request().postDataJSON();
+    const index = ids.length; ids.push(body.attempt.id);
+    await new Promise<void>(resolve => { releases.push(resolve); });
+    await route.fulfill({ json: { attemptId: body.attempt.id, analysis: index === 0 ? '<p>Cancelled stale result</p>' : '<p>Fresh result</p>', ai: body.ai, proposedWorkouts: [] } });
   });
   await page.goto('/analysis');
   await page.getByRole('button', { name: 'Generate analysis', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Generate analysis', exact: true });
-  await expect(dialog.getByRole('button', { name: 'Generate', exact: true })).toBeEnabled();
-  await dialog.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect.poll(() => id).not.toBe('');
-  await dialog.getByRole('link', { name: 'AI settings', exact: true }).click();
-  await expect(page).toHaveURL(/\/settings\/ai$/);
-  release();
-  await expect(page.getByText('Your training plan has been generated successfully.', { exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/\/settings\/ai$/);
-  expect((await account.db.doc(`users/${account.uid}/analyses/${id}`).get()).data()?.attemptId).toBe(id);
+  const stop = dialog.getByRole('button', { name: 'Stop generation', exact: true });
+  const generate = dialog.getByRole('button', { name: 'Generate', exact: true });
+  const instructions = dialog.getByLabel('Instructions for your plan', { exact: true });
+  await expect(stop).toHaveCount(0);
+  try {
+    await expect(generate).toBeEnabled();
+    await generate.click();
+    await expect.poll(() => ids.length).toBe(1);
+    const aborted = page.waitForEvent('requestfailed', request => request.url().endsWith('/api/analyze'));
+    await stop.click();
+    await aborted;
+    await expect(dialog).toBeVisible();
+    await expect(page.getByText('Analysis cancelled', { exact: true })).toBeVisible();
+    await expect(stop).toHaveCount(0);
+    await expect(generate).toBeEnabled();
+    await expect(instructions).toHaveValue('Original request');
+    await instructions.fill('A fresh request after cancellation');
+    await generate.click();
+    await expect.poll(() => ids.length).toBe(2);
+    releases[0]!();
+    await expect(dialog).toBeVisible();
+    await expect(stop).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: /Generating analysis…/ })).toBeDisabled();
+    releases[1]!();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Fresh result', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cancelled stale result', { exact: true })).toHaveCount(0);
+    expect((await account.db.doc(`users/${account.uid}/analyses/${ids[0]}`).get()).exists).toBe(false);
+    expect((await account.db.doc(`users/${account.uid}/analyses/${ids[1]}`).get()).data()?.description).toBe('A fresh request after cancellation');
+    await expect(page.getByText('Analysis failed', { exact: true })).toHaveCount(0);
+  } finally { releases.forEach(release => release()); }
 });

@@ -31,11 +31,13 @@ export async function attemptIO<T>(work: Promise<T>): Promise<T> {
 }
 
 const messages: Record<string, string> = {
+  analysis_cancelled: 'The analysis was cancelled.',
   ai_timeout: 'The model timed out.', ai_refusal: 'The model declined this analysis.',
   ai_billing: 'Provider billing or credits are unavailable.', ai_access_denied: 'Provider access was denied.',
   ai_rate_limit: 'The provider rate limit was reached.', ai_model_unavailable: 'The selected model is unavailable.',
   ai_invalid_plan_dates: 'The plan contains dates outside the allowed planning period.',
   ai_invalid_plan: 'The model returned an invalid training plan.', ai_empty_response: 'The model returned an empty response.',
+  ai_invalid_schedule: 'The plan does not match the available days or requested number of training days.',
   ai_incomplete: 'The model returned an incomplete response.', ai_provider_error: 'The provider request failed.',
   app_rate_limit: 'The application analysis limit was reached.', ai_availability: 'The selected provider or model could not be used.',
   analysis_context_error: 'Analysis context could not be prepared.', analysis_error: 'The analysis could not be completed.',
@@ -99,6 +101,7 @@ export async function createAnalysisAttempt(db: Firestore, uid: string, metadata
       terminal = true; finishStage();
       entry.status = actualAi ? 'generated' : 'failed'; entry.actualAi = actualAi ?? entry.actualAi;
       entry.error = actualAi ? null : safeAttemptError(cause, stage);
+      if (entry.error?.code === 'analysis_cancelled') entry.status = 'cancelled';
       entry.finishedAt = new Date().toISOString(); entry.durationMs = Math.round(performance.now() - started);
       await persist();
     },

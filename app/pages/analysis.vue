@@ -7,19 +7,20 @@
             </div>
             <AnalysisGenerateDialog
 v-model:open="dialogOpen" :form="form" :loading="loading"
+                :can-cancel="!!activeGeneration"
                 :ai-message="aiMessage"
                 :retry-message="retrySource ? 'Restored from attempt ' + retrySource.id + '. The current model from Settings will be used. Planning context will be refreshed.' : ''"
                 :missing-activities="unconfirmedMissingCount"
                 :has-activities="appStore.activities.length > 0" :has-history="analysis.length > 0"
                 :selected-count="selectedActivities.length"
                 :can-edit-activities="!!activitySelection && !criteriaChangeOpen && candidateActivities.length > 0 && candidateActivities.length <= 100"
-                :profile-error="profileError" :event-date-error="eventDateError"
+                :profile-error="profileError" :event-date-error="eventDateError" :schedule-error="scheduleError"
                 :activity-selection-error="activitySelectionError" :criteria-change-open="criteriaChangeOpen"
-                :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && canAnalyzeActivities && aiReady"
+                :can-generate="data.ready.value && !pendingAnalysis && !profileError && !eventDateError && !scheduleError && canAnalyzeActivities && aiReady"
                 @update:form="Object.assign(form, $event)" @toggle-day="toggleDay"
                 @confirm-missing="missingAcknowledged = true"
                 @edit-activities="openActivityEditor" @keep-criteria="keepCurrentCriteria"
-                @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" />
+                @overwrite-criteria="overwriteActivityEdits" @generate="runAnalyze" @cancel="cancelGeneration" />
             <ActivityListEditorDialog
 v-model:open="editActivitiesOpen" :activities="candidateActivities"
                 :excluded-ids="draftExcludedActivityIds" @update:excluded-ids="draftExcludedActivityIds = $event"
@@ -102,7 +103,7 @@ import { Icon } from '@iconify/vue'
 import { Button } from '@/components/ui/button'
 import type { ActivityModel, ActivitySelection, Weekday, AnalysisEntry } from "#shared/types/domain";
 
-import { DISTANCE_PRESETS } from "#shared/types/domain";
+import { DISTANCE_PRESETS, WEEKDAY_VALUES } from "#shared/types/domain";
 import AnalysisContent from '~/components/analysis/AnalysisContent.vue';
 import AnalysisGenerateDialog from '~/components/analysis/AnalysisGenerateDialog.vue';
 import AnalysisDeleteDialog from '~/components/analysis/AnalysisDeleteDialog.vue';
@@ -121,7 +122,7 @@ import { AI_PROVIDER_LABELS } from '#shared/types/ai';
 import { useAiPreferences } from '~/composables/useAiPreferences';
 import { useAiModels } from '~/composables/useAiModels';
 import { nextAnalysisPlanningWeek } from '~/composables/useAnalyze';
-import { analysisPlanningWindow } from '#shared/utils/analysis-planning';
+import { analysisPlanningWindow, analysisScheduleError } from '#shared/utils/analysis-planning';
 import { analysisViewPaths, isAnalysisPath, isAnalysisLogsPath } from '#shared/utils/analysis-views';
 import AnalysisLogs from '~/components/analysis/AnalysisLogs.vue';
 import AnalysisLogDetail from '~/components/analysis/AnalysisLogDetail.vue';
@@ -151,6 +152,13 @@ definePageMeta({
 })
 useSeoMeta({ title: () => pageTitle.value });
 const loading = data.analysisBusy;
+const activeGeneration = shallowRef<AbortController | null>(null);
+function cancelGeneration() {
+    if (!activeGeneration.value) return;
+    activeGeneration.value.abort();
+    activeGeneration.value = null;
+    toast({ title: 'Analysis cancelled', description: 'Your options have been kept. You can generate again.' });
+}
 const analysis = data.analyses;
 const pendingAnalysis = data.pendingAnalysis;
 const expandedAnalysisId = ref<string | undefined>();
@@ -182,7 +190,7 @@ async function restoreAttempt(attempt: AnalysisAttempt) {
     retrySource.value = attempt; pinnedActivityIds.value = [...attempt.candidateActivityIds]; missingAcknowledged.value = false;
     excludedActivityIds.value = attempt.candidateActivityIds.filter(id => !attempt.selectedActivityIds.includes(id));
     acceptedSelection.value = saved.activitySelection;
-    Object.assign(form, saved, { date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+    Object.assign(form, saved, { selectedDays: saved.selectedDays.length ? saved.selectedDays : [...WEEKDAY_VALUES], date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
     restoreActivitySelection(saved.activitySelection);
     await nextTick();
     // Goal/profile watchers may normalize dependent fields; restore the validated snapshot afterwards.
@@ -199,7 +207,7 @@ const form = shallowReactive<AnalysisForm>({
     customDistance: "",
     date: null,
     description: "",
-    selectedDays: [],
+    selectedDays: [...WEEKDAY_VALUES],
     longRunDay: null,
     trainingGoal: "general_fitness",
     activitySelectionMode: "latest",
@@ -227,7 +235,7 @@ watch([data.ready, data.preferences, analysis], () => {
     restoredPreferences = true;
     if (data.preferences.value) {
         const saved = data.preferences.value;
-        Object.assign(form, saved, { trainingProfile: saved.trainingProfile ?? legacyTrainingProfile(saved.distance === 'custom' ? saved.customDistance : saved.distance), date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
+        Object.assign(form, saved, { selectedDays: saved.selectedDays?.length ? saved.selectedDays : [...WEEKDAY_VALUES], trainingProfile: saved.trainingProfile ?? legacyTrainingProfile(saved.distance === 'custom' ? saved.customDistance : saved.distance), date: saved.date ? new CalendarDate(saved.date.year, saved.date.month, saved.date.day) : null });
         if (!saved.trainingProfile && saved.trainingGoal && saved.trainingGoal !== 'race') form.trainingProfile!.event = null;
         if (!saved.trainingGoal && saved.date && form.trainingProfile?.event) form.trainingGoal = 'race';
         restoreActivitySelection(saved.activitySelection);
@@ -257,7 +265,7 @@ watch([data.ready, data.preferences, analysis], () => {
     }
     if (targetDate) form.date = new CalendarDate(targetDate.year, targetDate.month, targetDate.day);
     if (description) form.description = description;
-    if (firstAnalysis.selectedDays) form.selectedDays = firstAnalysis.selectedDays;
+    if (firstAnalysis.selectedDays?.length) form.selectedDays = firstAnalysis.selectedDays;
     if (firstAnalysis.longRunDay) form.longRunDay = firstAnalysis.longRunDay;
     if (firstAnalysis.trainingGoal) form.trainingGoal = firstAnalysis.trainingGoal;
     else if (firstAnalysis.targetDate && firstAnalysis.targetDistance) form.trainingGoal = 'race';
@@ -279,6 +287,7 @@ const profileError = computed(() => {
         return '';
     } catch (cause) { return cause instanceof Error ? cause.message : 'Choose your training profile.'; }
 });
+const scheduleError = computed(() => analysisScheduleError(form.daysAISuggestion ? null : Number(form.days), form.selectedDays));
 const eventDateError = computed(() => {
     if (form.trainingGoal !== 'race') return '';
     if (!form.date) return 'Choose a competition date for race preparation, or select another training goal.';
@@ -477,9 +486,13 @@ async function retrySave() {
 
 const runAnalyze = async () => {
     const selectedAi = aiModels.selection.value;
-    if (!data.ready.value || pendingAnalysis.value || profileError.value || eventDateError.value || !canAnalyzeActivities.value || !activitySelection.value || !selectedAi || !aiReady.value) return;
+    if (!data.ready.value || pendingAnalysis.value || profileError.value || eventDateError.value || scheduleError.value || !canAnalyzeActivities.value || !activitySelection.value || !selectedAi || !aiReady.value) return;
     const operation = data.beginAnalysis();
     if (!operation) return;
+    const controller = new AbortController();
+    activeGeneration.value = controller;
+    controller.signal.addEventListener('abort', operation.finish, { once: true });
+    const isCurrent = () => operation.isCurrent() && !controller.signal.aborted;
     // Capture the exact request before the first await; form edits cannot change its history.
     const request = plainData({
         form, ai: selectedAi, selection: activitySelection.value, activities: selectedActivities.value,
@@ -496,15 +509,15 @@ const runAnalyze = async () => {
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay,
             trainingProfile: snapshot.trainingProfile, trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
         });
-        if (!operation.isCurrent()) return;
+        if (!isCurrent()) return;
         const selectedDays = snapshot.selectedDays.length > 0 ? snapshot.selectedDays : undefined;
-        const trainingDays = selectedDays?.length ?? snapshot.days;
         const res = await analyze(
             request.activities, request.selection, snapshot.description, snapshot.date,
-            snapshot.daysAISuggestion ? undefined : trainingDays,
-            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile, request.ai, request.attempt,
+            snapshot.daysAISuggestion ? undefined : snapshot.days,
+            request.distance, selectedDays, snapshot.longRunDay || undefined, snapshot.trainingGoal, true, snapshot.trainingProfile, request.ai, request.attempt, controller.signal,
         );
-        if (!operation.isCurrent()) return;
+        if (!isCurrent()) return;
+        activeGeneration.value = null;
         if (res.error) {
             const error = res.error;
             const providerCode = error.data?.code ?? error.data?.data?.code;
@@ -526,14 +539,14 @@ const runAnalyze = async () => {
             ...(res.data?.attemptId ? { attemptId: res.data.attemptId } : {}),
             ...(res.data?.ai ? { ai: res.data.ai } : {}),
             description: snapshot.description, targetDate: snapshot.date ?? undefined,
-            days: snapshot.daysAISuggestion ? undefined : trainingDays, targetDistance: request.distance,
+            days: snapshot.daysAISuggestion ? undefined : snapshot.days, targetDistance: request.distance,
             selectedDays: snapshot.selectedDays, longRunDay: snapshot.longRunDay || undefined,
             trainingProfile: snapshot.trainingProfile, trainingGoal: snapshot.trainingGoal, activitySelection: request.selection,
             ...(res.data?.proposedWorkouts ? { proposedWorkouts: res.data.proposedWorkouts } : {}),
         };
         data.rememberAnalysis(entry);
         await data.saveAnalysis(entry);
-        if (!operation.isCurrent()) return;
+        if (!isCurrent()) return;
         data.clearPendingAnalysis();
         expandedAnalysisId.value = entry.id;
         toast({ title: "Analysis complete", description: "Your training plan has been generated successfully.", variant: "success" });
@@ -541,13 +554,18 @@ const runAnalyze = async () => {
         retrySource.value = null; pinnedActivityIds.value = null;
         showAnalyses();
     } catch {
-        if (operation.isCurrent() && pendingAnalysis.value) dialogOpen.value = false;
-        if (operation.isCurrent()) toast({
+        if (!isCurrent()) return;
+        if (pendingAnalysis.value) dialogOpen.value = false;
+        toast({
             title: "Save failed", description: pendingAnalysis.value
                 ? "The analysis was generated. Use the Retry save button."
                 : "Could not save preferences to Firestore. Please try again.", variant: "error"
         });
-    } finally { operation.finish(); }
+    } finally {
+        controller.signal.removeEventListener('abort', operation.finish);
+        if (activeGeneration.value === controller) activeGeneration.value = null;
+        operation.finish();
+    }
 }
 
 </script>

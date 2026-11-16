@@ -52,6 +52,22 @@ export function formatDistance(distance: unknown): string {
   return value === "-" ? value : `${value}\u00A0km`;
 }
 
+const trainingNumber = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3, useGrouping: false });
+
+/** Readable targets in an analysis, independent of the sport's input unit. */
+export function formatTrainingDistance(meters: unknown): string {
+  if (!nonNegative(meters)) return '-';
+  return meters < 1000 ? `${trainingNumber.format(meters)}\u00A0m` : `${trainingNumber.format(meters / 1000)}\u00A0km`;
+}
+
+export function formatTrainingDuration(seconds: unknown): string {
+  if (!nonNegative(seconds)) return '-';
+  const totalMinutes = Math.round(seconds / 60 * 100) / 100;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = Math.round((totalMinutes % 60) * 100) / 100;
+  return hours ? `${hours}h${minutes ? ` ${trainingNumber.format(minutes)}min` : ''}` : `${trainingNumber.format(minutes)}min`;
+}
+
 /** Show deviations only when they are nonzero at the displayed precision. */
 export function formatPlannedDifference(actual: unknown, planned: unknown, metric: 'distance' | 'seconds', sport = 'Run'): string {
   if (!nonNegative(actual) || !nonNegative(planned)) return '';

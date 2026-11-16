@@ -1,11 +1,11 @@
 <template>
-    <Dialog v-model:open="dialogOpen">
+    <Dialog :open="dialogOpen" @update:open="onOpenChange">
         <ResponsivePageActions v-if="hasActivities">
         <DialogTrigger as-child>
             <Button class="w-9 px-0 sm:w-auto sm:px-4" type="button" aria-label="Generate analysis" title="Generate analysis"><Icon icon="radix-icons:magic-wand" aria-hidden="true" /><span class="hidden sm:inline">Generate analysis</span></Button>
         </DialogTrigger>
         </ResponsivePageActions>
-        <DialogContent size="lg">
+        <DialogContent size="lg" :dismissible="!loading">
             <template #header>
             <DialogHeader>
                 <DialogTitle>Generate analysis</DialogTitle>
@@ -15,7 +15,7 @@
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <p v-if="retryMessage" class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ retryMessage }}</p>
                 <div v-if="missingActivities" class="space-y-2 sm:col-span-2" role="alert"><p class="text-sm text-destructive">{{ missingActivities }} previously selected activities are unavailable. Review the remaining activity list before generating.</p><Button type="button" variant="outline" :disabled="loading" @click="emit('confirm-missing')">I reviewed the remaining activities</Button></div>
-                <p class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ aiMessage }} <NuxtLink to="/settings/ai" class="text-primary underline underline-offset-4">AI settings</NuxtLink></p>
+                <p class="text-sm text-muted-foreground sm:col-span-2" role="status">{{ aiMessage }} <span v-if="loading" aria-disabled="true">AI settings</span><NuxtLink v-else to="/settings/ai" class="text-primary underline underline-offset-4">AI settings</NuxtLink></p>
                 <p class="text-sm text-muted-foreground sm:col-span-2">All selected sports inform your proposal for next week, together with your saved plan, completed activities, notes and effort. Review and approve the proposed workouts in the analysis before adding them to your calendar.</p>
                 <fieldset class="min-w-0 rounded-xl border border-border p-4 sm:col-span-2">
                     <legend class="px-2 text-sm font-bold text-primary">Activities</legend>
@@ -82,8 +82,8 @@
                         v-bind="controlAttrs" v-model="form.days" type="number" name="days" default-value="1" :max="7" :min="1"
                         :disabled="form.daysAISuggestion || loading" />
                 </FormField>
-                <CheckboxField id="daysAISuggestion" v-model="form.daysAISuggestion" :disabled="loading" label="Days a week - AI Suggestion" description="AI will adjust the number of days based on your activities." />
-                <FormField label="Training days" group description="Select which days you want to train">
+                <CheckboxField id="daysAISuggestion" v-model="form.daysAISuggestion" :disabled="loading" label="Days a week - AI Suggestion" description="AI chooses how many of your available days to use, based on your activities and recovery." />
+                <FormField label="Available training days" group :description="form.daysAISuggestion ? 'Select at least one day when you can train. AI chooses how many of these days to use and spaces them for recovery.' : 'Select days when you can train. Choose at least the number in Days a week; AI selects that many days from this pool and spaces them for recovery.'" :error="scheduleError">
                     <div class="flex flex-wrap gap-2">
                         <Button
                             v-for="day in WEEKDAYS" :key="day.value"
@@ -117,8 +117,9 @@
             </div>
             <template #footer>
                 <DialogClose as-child><Button type="button" variant="outline" :disabled="loading">Cancel</Button></DialogClose>
-                <Button type="button" :disabled="loading || !canGenerate" @click="emit('generate')"><Spinner v-if="loading" /><Icon v-else icon="radix-icons:magic-wand" aria-hidden="true" />{{ loading ? 'Generating analysis…' : 'Generate' }}</Button>
-                <span v-if="loading" class="sr-only" role="status">Generating analysis…</span>
+                <Button v-if="loading && canCancel" type="button" variant="destructive" @click="emit('cancel')"><Icon icon="radix-icons:stop" aria-hidden="true" />Stop generation</Button>
+                <Button type="button" :disabled="loading || !canGenerate" @click="emit('generate')"><Spinner v-if="loading" /><Icon v-else icon="radix-icons:magic-wand" aria-hidden="true" />{{ loading ? (canCancel ? 'Generating analysis…' : 'Saving analysis…') : 'Generate' }}</Button>
+                <span v-if="loading" class="sr-only" role="status">{{ canCancel ? 'Generating analysis…' : 'Saving analysis…' }}</span>
             </template>
         </DialogContent>
     </Dialog>
@@ -149,6 +150,7 @@ const props = defineProps<{
     aiMessage: string;
     form: AnalysisForm;
     loading: boolean;
+    canCancel: boolean;
     hasActivities: boolean;
     hasHistory: boolean;
     selectedCount: number;
@@ -156,10 +158,15 @@ const props = defineProps<{
     activitySelectionError: string;
     profileError: string;
     eventDateError: string;
+    scheduleError: string;
     criteriaChangeOpen: boolean;
     canGenerate: boolean;
 }>();
 const dialogOpen = defineModel<boolean>('open', { required: true });
+function onOpenChange(open: boolean) {
+    if (!open && props.loading) return;
+    dialogOpen.value = open;
+}
 const emit = defineEmits<{
     'confirm-missing': [];
     'update:form': [patch: Partial<AnalysisForm>];
@@ -168,6 +175,7 @@ const emit = defineEmits<{
     'keep-criteria': [];
     'overwrite-criteria': [];
     generate: [];
+    cancel: [];
 }>();
 // Emit field patches; the page remains the sole owner of reactive form state.
 const form = computed(() => new Proxy(props.form, {

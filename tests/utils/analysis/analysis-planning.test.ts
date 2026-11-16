@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { analysisPlanningWindow, competitionDateIso } from '#shared/utils/analysis-planning';
+import { analysisPlanningWindow, analysisScheduleError, availableAnalysisDates, competitionDateIso } from '#shared/utils/analysis-planning';
 import { hasWorkoutTableAfter } from '../../../server/utils/analysis-plan-validation';
 
 const week = { start: '2026-11-09', end: '2026-11-15' };
+
+describe('training day availability', () => {
+  it('requires at least the requested number of distinct available weekdays', () => {
+    expect(analysisScheduleError(3, ['monday', 'wednesday', 'friday', 'saturday', 'sunday'])).toBe('');
+    expect(analysisScheduleError(3, ['monday', 'wednesday', 'friday'])).toBe('');
+    expect(analysisScheduleError(3, ['monday', 'wednesday'])).toBe('Select at least 3 available training days.');
+    expect(analysisScheduleError(3, [])).toBe('Select at least 3 available training days.');
+    expect(analysisScheduleError(3, ['monday', 'monday', 'friday'])).not.toBe('');
+  });
+  it('keeps AI day suggestions separate from the disabled manual day count', () => {
+    expect(analysisScheduleError(null, ['monday'])).toBe('');
+    expect(analysisScheduleError(null, [])).toBe('Select at least 1 available training day.');
+    expect(analysisScheduleError(0, ['monday'])).not.toBe('');
+    expect(analysisScheduleError(3.5, ['monday'])).not.toBe('');
+  });
+  it('maps availability to actual dates and preserves a fixed race date', () => {
+    expect(availableAnalysisDates(week, ['monday', 'wednesday', 'friday'])).toEqual(['2026-11-09', '2026-11-11', '2026-11-13']);
+    expect(availableAnalysisDates({ start: week.start, end: '2026-11-11' }, ['monday', 'friday'], '2026-11-11')).toEqual(['2026-11-09', '2026-11-11']);
+  });
+});
 describe('race preparation calendar boundary', () => {
   it.each([9, 11, 15])('ends on race day November %s, inclusively', day => {
     expect(analysisPlanningWindow(week, 'race', { year: 2026, month: 11, day })).toEqual({ start: week.start, end: `2026-11-${String(day).padStart(2, '0')}` });

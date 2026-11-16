@@ -1,6 +1,6 @@
 import { legacyTrainingProfile, plannedSports, validateTrainingProfile, type TrainingProfile } from '#shared/utils/training-profile';
-import { analysisPlanningWindow } from '#shared/utils/analysis-planning';
-import { hasWorkoutTableAfter } from '../utils/analysis-plan-validation';
+import { analysisPlanningWindow, analysisScheduleError, competitionDateIso } from '#shared/utils/analysis-planning';
+import { hasWorkoutTableAfter, validateAnalysisSchedule } from '../utils/analysis-plan-validation';
 import { sportId, activitySeconds } from '#shared/utils/sports';
 import { validateArray, validateString, validateNumber, validateDateObject, collectErrors, type ValidationError } from "../utils/validation";
 import { requireStravaUser } from "../utils/strava-user";
@@ -18,6 +18,7 @@ import { loadTrainingContext, parseTrainingRange } from '../utils/training-conte
 import { parsePlanResponse } from '#shared/utils/training';
 import type { DateRange } from '#shared/types/training';
 import { createAnalysisAttempt, parseAttemptRequest } from '../utils/analysis-attempts';
+import { analysisRequestCancellation } from '../utils/analysis-cancellation';
 
 type AnalysisActivity = {
   type: string | null;
@@ -148,9 +149,8 @@ function parsePreferences(body: AnalysisRequest): { preferences: AnalysisPrefere
   }
 
   const days = body.days === undefined || body.days === null ? null : Number(body.days);
-  if (days !== null && selectedDays.length > 0 && days !== selectedDays.length) {
-    errors.push({ field: "days", message: "Must match the number of selectedDays" });
-  }
+  const scheduleError = analysisScheduleError(days, selectedDays);
+  if (scheduleError) errors.push({ field: 'selectedDays', message: scheduleError });
 
   if (errors.length > 0) return { preferences: null, errors };
   const date = body.date && typeof body.date === 'object' ? body.date as NonNullable<AnalysisPreferences['date']> : null;
@@ -225,14 +225,20 @@ export default defineEventHandler(async (event) => {
     customDistance: metadata.retry?.customDistance ?? '', date: preferences.date ? { ...preferences.date, calendar: { identifier: 'gregory' }, era: 'AD' } : null, description: preferences.description,
     selectedDays: preferences.selectedDays, longRunDay: preferences.longRunDay, trainingGoal: preferences.trainingGoal ?? 'endurance', activitySelection: selection,
   } });
+  const cancellation = analysisRequestCancellation(event);
+  const checkCancellation = () => cancellation.signal.throwIfAborted();
   try {
+    checkCancellation();
     await attempt.stage('availability');
     await validateAiSelection(ai, config, body.ai === undefined);
+    checkCancellation();
     await attempt.stage('context');
     const trainingContext = contextRange ? await loadTrainingContext(db, uid, contextRange) : null;
     const upcomingContext = planningWindow ? await loadTrainingContext(db, uid, planningWindow) : null;
     const previousAnalysis = await loadPreviousAnalysis(db, uid);
+    checkCancellation();
     await attempt.stage('limits');
+    checkCancellation();
     try {
       await consumeAnalysisQuota(db, uid);
     } catch (cause) {
@@ -244,9 +250,11 @@ export default defineEventHandler(async (event) => {
     }
     const prompt = buildAnalysisPrompt({ preferences, activities: chosenActivities.activities, structuredPlan: Boolean(body.structuredPlan), planningWeek: planningWindow, trainingContext, upcomingContext, previousAnalysis });
     await attempt.stage('generation');
-    const generated = await generateProviderAnalysis(ai, config, prompt);
+    checkCancellation();
+    const generated = await generateProviderAnalysis(ai, config, prompt, cancellation.signal);
     const analysis = generated.text;
     await attempt.stage('validation', generated.ai);
+    checkCancellation();
     if (body.structuredPlan) {
       let result: ReturnType<typeof parsePlanResponse>;
       try {
@@ -261,13 +269,17 @@ export default defineEventHandler(async (event) => {
       if (preferences.trainingGoal === 'race' && hasWorkoutTableAfter(result.analysis, planningWindow!.end)) {
         throw createError({ statusCode: 502, statusMessage: `AI returned a training table after the preparation period ending on ${planningWindow!.end}. Please generate a new analysis.`, data: { code: 'ai_invalid_plan_dates' } });
       }
+      validateAnalysisSchedule(result, planningWindow!, planningWeek!, preferences.days, preferences.selectedDays, preferences.trainingGoal === 'race' ? competitionDateIso(preferences.date) : null);
       await attempt.finish(generated.ai);
       return { ...result, ai: generated.ai, attemptId: attempt.id };
     }
     await attempt.finish(generated.ai);
     return { analysis, ai: generated.ai, attemptId: attempt.id };
   } catch (cause) {
-    await attempt.finish(undefined, cause);
-    throw cause;
+    const failure = cancellation.signal.aborted ? cancellation.signal.reason : cause;
+    await attempt.finish(undefined, failure);
+    throw failure;
+  } finally {
+    cancellation.dispose();
   }
 });

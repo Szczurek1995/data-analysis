@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EventEmitter } from 'node:events';
+import { WEEKDAY_VALUES } from '#shared/types/domain';
 
 const mocks = vi.hoisted(() => ({
   body: {} as unknown,
@@ -52,7 +54,7 @@ const activity = {
 };
 
 function validRequest(overrides: Record<string, unknown> = {}) {
-  return { activities: [activity], activitySelection: { mode: "latest", limit: 1 }, description: "Easy week", days: 3, distance: "10km", ...overrides };
+  return { activities: [activity], activitySelection: { mode: "latest", limit: 1 }, description: "Easy week", days: 3, selectedDays: [...WEEKDAY_VALUES], distance: "10km", ...overrides };
 }
 
 beforeEach(() => {
@@ -85,6 +87,25 @@ async function handler() {
 }
 
 describe("Analysis endpoint", () => {
+  it('aborts provider generation and records cancellation when the caller disconnects', async () => {
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, destroyed: false });
+    mocks.generate.mockImplementationOnce(() => new Promise(() => {}));
+    const result = (await handler())({ node: { res } } as never);
+    const assertion = expect(result).rejects.toMatchObject({ data: { code: 'analysis_cancelled' } });
+    await vi.waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(1));
+    res.emit('close');
+    await assertion;
+    expect(mocks.generate.mock.calls[0]?.[1].signal.aborted).toBe(true);
+    expect(mocks.finish).toHaveBeenCalledWith(undefined, expect.objectContaining({ data: { code: 'analysis_cancelled' } }));
+    expect(res.listenerCount('close')).toBe(0);
+  });
+  it('skips quota and provider calls when the connection closed before preparation completed', async () => {
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, destroyed: true });
+    await expect((await handler())({ node: { res } } as never)).rejects.toMatchObject({ data: { code: 'analysis_cancelled' } });
+    expect(mocks.quota).not.toHaveBeenCalled();
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(res.listenerCount('close')).toBe(0);
+  });
   it('does not consume quota or call AI if durable log creation fails', async () => {
     mocks.attempt.mockRejectedValueOnce({ statusCode: 503 });
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 503 });
@@ -110,7 +131,7 @@ describe("Analysis endpoint", () => {
   it('honors the November 11 race date in the prompt, context and accepted plan despite all seven selected days and an old plan', async () => {
     mocks.body = raceRequest();
     mocks.historyGet.mockResolvedValue({ docs: [{ data: () => ({ date: '2026-11-01', analysis: '<p>Old pre-race run on 2026-11-15</p>' }) }] });
-    const workouts = [raceWorkout('2026-11-09'), { ...raceWorkout('2026-11-11'), kind: 'Zawody 10 km', distance: 10000 }];
+    const workouts = [raceWorkout('2026-11-09'), raceWorkout('2026-11-10'), { ...raceWorkout('2026-11-11'), kind: 'Zawody 10 km', distance: 10000 }];
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Start 2026-11-11</p>', workouts }) } });
     await expect((await handler())({} as never)).resolves.toMatchObject({ proposedWorkouts: workouts });
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', { start: '2026-11-09', end: '2026-11-11' });
@@ -140,7 +161,7 @@ describe("Analysis endpoint", () => {
     expect(mocks.generate).not.toHaveBeenCalled();
   });
   it.each([9, 18])('accepts the shortened first day or the full week for a later race on November %s', async day => {
-    mocks.body = raceRequest(day);
+    mocks.body = { ...raceRequest(day), days: 1 };
     const end = day === 9 ? '2026-11-09' : '2026-11-15';
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Plan</p>', workouts: [raceWorkout(end)] }) } });
     await expect((await handler())({} as never)).resolves.toMatchObject({ proposedWorkouts: [raceWorkout(end)] });
@@ -171,7 +192,7 @@ describe("Analysis endpoint", () => {
   it('plans a leading sport and supporting sports using mixed history', async () => {
     const trainingProfile = { focus: 'sport', primarySport: 'Ride', sports: ['Swim'], event: null };
     const workouts = ['Ride', 'Swim'].map(sport => ({ sport, date: '2026-10-27', kind: 'Trening', description: '', distance: null, seconds: 1800 }));
-    mocks.body = validRequest({ trainingProfile, trainingGoal: 'general_fitness', structuredPlan: true, activities: [activity, { ...activity, sport_type: 'Soccer', distance: null, moving_time: null }, { ...activity, sport_type: 'Swim', distance: 25 }], activitySelection: { mode: 'latest', limit: 3 }, planningWeek: { start: '2026-10-26', end: '2026-11-01' }, trainingContextRange: { start: '2026-10-01', end: '2026-10-24' } });
+    mocks.body = validRequest({ days: 1, trainingProfile, trainingGoal: 'general_fitness', structuredPlan: true, activities: [activity, { ...activity, sport_type: 'Soccer', distance: null, moving_time: null }, { ...activity, sport_type: 'Swim', distance: 25 }], activitySelection: { mode: 'latest', limit: 3 }, planningWeek: { start: '2026-10-26', end: '2026-11-01' }, trainingContextRange: { start: '2026-10-01', end: '2026-10-24' } });
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Plan</p>', workouts }) } });
     await expect((await handler())({} as never)).resolves.toMatchObject({ proposedWorkouts: workouts });
     expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Soccer');
@@ -190,14 +211,17 @@ describe("Analysis endpoint", () => {
   it('returns a validated structured proposal with account-scoped execution context', async () => {
     const planningWeek = { start: '2026-10-26', end: '2026-11-01' };
     const trainingContextRange = { start: '2026-10-01', end: '2026-10-24' };
-    mocks.body = validRequest({ structuredPlan: true, planningWeek, trainingContextRange });
+    mocks.body = validRequest({ days: 1, structuredPlan: true, planningWeek, trainingContextRange });
     mocks.trainingContext.mockResolvedValue({ range: trainingContextRange, workouts: [{ notes: 'Tired after hills', effort: 8, activityId: 1 }], completedActivities: [{ distance: 5000 }] });
-    const proposal = { sport: 'Run', date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: null };
+    const proposal = { sport: 'Run', date: '2026-10-27', kind: 'Bieg spokojny', description: 'Spokojnie', distance: 5000, seconds: 4200 };
     mocks.generate.mockResolvedValue({ response: { text: () => JSON.stringify({ analysis: '<p>Podsumowanie</p>', workouts: [proposal] }) } });
     await expect((await handler())({} as never)).resolves.toEqual({ attemptId: 'attempt-test', analysis: '<p>Podsumowanie</p>', proposedWorkouts: [proposal], ai: { provider: 'gemini', model: 'gemini-2.5-flash' } });
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', trainingContextRange);
     expect(mocks.trainingContext).toHaveBeenCalledWith(db, 'strava:42', planningWeek);
     expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Tired after hills');
+    expect(mocks.model.mock.calls[0]?.[0].systemInstruction).toContain('1h 10min zamiast 70 min');
+    expect(mocks.model.mock.calls[0]?.[0].systemInstruction).toContain('także pływania');
+    expect(JSON.stringify(mocks.generate.mock.calls)).toContain('Wyłącznie w tablicy workouts zapisuj distance w metrach i seconds w sekundach');
   });
   it.each(['<p>HTML instead of JSON</p>', JSON.stringify({ analysis: 'Plan', workouts: [{ date: '2026-10-24', kind: 'Run', description: '' }] }), JSON.stringify({ analysis: 'Plan', workouts: [{ date: '2026-10-27', kind: 'Run', description: '', distance: -1 }] })])('rejects malformed or out-of-week AI proposals: %s', async raw => {
     mocks.body = validRequest({ structuredPlan: true, planningWeek: { start: '2026-10-26', end: '2026-11-01' }, trainingContextRange: { start: '2026-10-01', end: '2026-10-24' } });
@@ -238,9 +262,35 @@ describe("Analysis endpoint", () => {
     expect(mocks.quota).not.toHaveBeenCalled();
   });
 
-  it("rejects a day count that disagrees with selected training days", async () => {
+  it("rejects fewer available days than the requested training count before quota or AI work", async () => {
     mocks.body = validRequest({ days: 3, selectedDays: ["monday", "wednesday"] });
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.quota).not.toHaveBeenCalled();
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
+  it('keeps three requested training days independent of five available days', async () => {
+    const selectedDays = ['monday', 'wednesday', 'friday', 'saturday', 'sunday'];
+    mocks.body = validRequest({ days: 3, selectedDays });
+    await (await handler())({} as never);
+    const prompt = mocks.generate.mock.calls[0]?.[0].contents[0].parts[0].text;
+    expect(prompt).toContain('"days":3');
+    expect(prompt).toContain('"selectedDays":' + JSON.stringify(selectedDays));
+    expect(mocks.model.mock.calls[0]?.[0].systemInstruction).toContain('Zaplanuj dokładnie 3 różnych dni');
+    expect(mocks.model.mock.calls[0]?.[0].systemInstruction).toContain('regenerację');
+  });
+
+  it.each([{ selectedDays: [] }, { selectedDays: undefined }])('requires explicit availability rather than interpreting %j as the day count', async ({ selectedDays }) => {
+    mocks.body = validRequest({ days: 3, selectedDays });
+    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.quota).not.toHaveBeenCalled();
+  });
+
+  it('lets AI choose a day count within the availability when suggestions are enabled', async () => {
+    mocks.body = validRequest({ days: undefined, selectedDays: ['monday', 'friday'] });
+    await (await handler())({} as never);
+    expect(mocks.model.mock.calls[0]?.[0].systemInstruction).toContain('Tryb sugestii AI');
+    expect(mocks.generate.mock.calls[0]?.[0].contents[0].parts[0].text).toContain('"days":null');
   });
 
 

@@ -20,14 +20,14 @@ const planSchema = {
   properties: { analysis: { type: 'string' }, workouts: { type: 'array', items: workoutSchema, maxItems: 14 } },
 };
 
-export async function generateProviderAnalysis(selection: AiSelection, keys: AiKeys, prompt: AnalysisPrompt): Promise<{ text: string; ai: AiSelection }> {
+export async function generateProviderAnalysis(selection: AiSelection, keys: AiKeys, prompt: AnalysisPrompt, signal?: AbortSignal): Promise<{ text: string; ai: AiSelection }> {
   try {
     if (selection.provider === 'gemini') {
       const model = new GoogleGenerativeAI(aiKey(keys, 'gemini')).getGenerativeModel({
         model: selection.model, systemInstruction: prompt.systemInstruction,
         ...(prompt.structuredPlan ? { generationConfig: { responseMimeType: 'application/json' } } : {}),
       });
-      const response = await generateAnalysisResponse(model, { contents: prompt.messages.map(text => ({ role: 'user', parts: [{ text }] })) });
+      const response = await generateAnalysisResponse(model, { contents: prompt.messages.map(text => ({ role: 'user', parts: [{ text }] })) }, undefined, signal);
       return { text: response.text, ai: { ...selection, model: response.modelVersion ?? selection.model } };
     }
     return await boundedAnalysis(async signal => {
@@ -50,10 +50,10 @@ export async function generateProviderAnalysis(selection: AiSelection, keys: AiK
       const text = content.filter(item => item.type === 'output_text').map(item => item.text ?? '').join('\n').trim();
       if (!text) throw createError({ statusCode: 502, statusMessage: 'AI service returned an empty response. Please try again.', data: { code: 'ai_empty_response' } });
       return { text, ai: { provider: 'openai', model: result.model ?? selection.model } };
-    });
+    }, undefined, signal);
   } catch (error) {
     const failure = error as { statusCode?: number; data?: { code?: string }; response?: unknown };
-    if (!failure.response && (failure.statusCode === 504 || failure.data?.code?.startsWith('ai_'))) throw error;
+    if (!failure.response && (failure.statusCode === 504 || failure.data?.code === 'analysis_cancelled' || failure.data?.code?.startsWith('ai_'))) throw error;
     // The Google SDK uses local H3 errors only for empty/invalid responses.
     if (!failure.response && failure.statusCode === 502) throw error;
     throw aiProviderError(selection.provider, error);

@@ -31,6 +31,7 @@ export function useAnalyze() {
     trainingProfile?: import('#shared/utils/training-profile').TrainingProfile,
     ai?: import('#shared/types/ai').AiSelection,
     attempt?: import('#shared/types/analysis-attempt').AnalysisAttemptRequest,
+    signal?: AbortSignal,
   ): Promise<{ data: AnalyzeResponse | null; error: ApiError | null }> => {
     try {
       const selected = activities;
@@ -49,6 +50,7 @@ export function useAnalyze() {
       const data = await $fetch<AnalyzeResponse>("/api/analyze", {
         method: "POST",
         retry: 0,
+        signal,
         body: { ai, attempt, trainingProfile, activities: analysisActivities, activitySelection, description, date, days, distance, selectedDays, longRunDay, trainingGoal,
           ...(structuredPlan ? { structuredPlan: true, trainingContextRange: contextRange, planningWeek } : {}) },
       });

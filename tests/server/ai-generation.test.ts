@@ -15,6 +15,25 @@ beforeEach(() => { vi.clearAllMocks(); mocks.fetch.mockResolvedValue(response())
 afterEach(() => vi.useRealTimers());
 
 describe('AI generation adapters', () => {
+  it.each(['gemini', 'openai'] as const)('cancels %s generation without waiting for a provider that ignores abort', async provider => {
+    const call = provider === 'gemini' ? mocks.generate : mocks.fetch;
+    let release!: (value: unknown) => void;
+    call.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    const controller = new AbortController();
+    const result = generateProviderAnalysis({ provider, model: provider === 'gemini' ? 'gemini-2.5-flash' : selection.model }, keys, prompt, controller.signal);
+    const assertion = expect(result).rejects.toMatchObject({ statusCode: 499, data: { code: 'analysis_cancelled' } });
+    await vi.waitFor(() => expect(call).toHaveBeenCalledTimes(1));
+    controller.abort();
+    await assertion;
+    expect(call.mock.calls[0]?.[1].signal.aborted).toBe(true);
+    release(provider === 'gemini' ? { response: { text: () => 'Late result' } } : response());
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+  it('does not start a provider call for a request already cancelled', async () => {
+    const controller = new AbortController(); controller.abort();
+    await expect(generateProviderAnalysis(selection, keys, prompt, controller.signal)).rejects.toMatchObject({ data: { code: 'analysis_cancelled' } });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
   it('records a resolved Gemini model version when supplied by the provider', async () => {
     mocks.generate.mockResolvedValueOnce({ response: { text: () => 'Plan', modelVersion: 'gemini-2.5-flash-001' } });
     expect(await generateProviderAnalysis({ provider: 'gemini', model: 'gemini-2.5-flash' }, keys, prompt)).toEqual({ text: 'Plan', ai: { provider: 'gemini', model: 'gemini-2.5-flash-001' } });

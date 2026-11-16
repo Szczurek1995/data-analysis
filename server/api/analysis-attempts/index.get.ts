@@ -14,7 +14,7 @@ export default defineEventHandler(async event => {
   const collection = firebaseAdmin().db.collection(`users/${uid}/analysisAttempts`);
   let query: Query = collection;
   if (filters.status) {
-    if (!['running', 'generated', 'failed'].includes(String(filters.status))) throw createError({ statusCode: 400, statusMessage: 'Invalid attempt status' });
+    if (!['running', 'generated', 'failed', 'cancelled'].includes(String(filters.status))) throw createError({ statusCode: 400, statusMessage: 'Invalid attempt status' });
     query = query.where('status', '==', filters.status);
   }
   if (filters.provider) {

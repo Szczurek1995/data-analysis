@@ -83,6 +83,7 @@ export interface AnalysisEntry {
   targetDistance?: string;
   quantity?: number;
   days?: number;
+  /** Available weekdays; the requested number of training days is stored separately in days. */
   selectedDays?: Weekday[];
   longRunDay?: Weekday;
   trainingGoal?: TrainingGoal;

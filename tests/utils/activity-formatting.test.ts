@@ -1,8 +1,18 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { calculatePace, formatActivityTime, formatActivityDate, formatDistance, formatMetric, formatHeartrate } from '../../app/utils/formatting';
+import { calculatePace, formatActivityTime, formatActivityDate, formatDistance, formatMetric, formatHeartrate, formatTrainingDistance, formatTrainingDuration } from '../../app/utils/formatting';
 beforeEach(() => vi.stubEnv('TZ', 'Europe/Warsaw'));
 afterEach(() => vi.unstubAllEnvs());
 describe('Activity metric formatting', () => {
+  it.each([[400, '400\u00A0m'], [999, '999\u00A0m'], [1000, '1\u00A0km'], [1500, '1,5\u00A0km'], [12345, '12,345\u00A0km'], [0, '0\u00A0m']])('formats analysis distance %s by magnitude', (meters, expected) => {
+    expect(formatTrainingDistance(meters)).toBe(expected);
+  });
+  it.each([[2700, '45min'], [3600, '1h'], [4200, '1h 10min'], [9000, '2h 30min'], [30, '0,5min'], [90000, '25h'], [0, '0min']])('formats analysis duration %s in hours and minutes', (seconds, expected) => {
+    expect(formatTrainingDuration(seconds)).toBe(expected);
+  });
+  it.each([undefined, null, -1, Number.NaN, Infinity])('rejects invalid analysis targets %s', value => {
+    expect(formatTrainingDistance(value)).toBe('-');
+    expect(formatTrainingDuration(value)).toBe('-');
+  });
   it('keeps hours above 24 and prefers positive moving time', () => {
     expect(formatActivityTime({ moving_time: 90061, elapsed_time: 100000 })).toBe('25:01:01');
     expect(formatActivityTime({ moving_time: 1 })).toBe('00:00:01');

@@ -5,7 +5,7 @@ export const ANALYSIS_ATTEMPT_PAGE_SIZE = 20;
 export const ANALYSIS_ATTEMPT_STALE_MS = 300_000;
 export const ATTEMPT_STAGES = ['availability', 'context', 'limits', 'generation', 'validation'] as const;
 export type AttemptStage = typeof ATTEMPT_STAGES[number];
-export type AttemptStatus = 'running' | 'generated' | 'failed';
+export type AttemptStatus = 'running' | 'generated' | 'failed' | 'cancelled';
 
 export interface AnalysisRetryMetadata {
   candidateActivityIds: number[];

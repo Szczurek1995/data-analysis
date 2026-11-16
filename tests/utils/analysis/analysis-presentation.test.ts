@@ -42,7 +42,7 @@ describe('Analysis presentation', () => {
     const entry: AnalysisEntry = { date: '2026-10-12', analysis: '<p>Plan</p>', days: 3, selectedDays: ['monday','wednesday','sunday'], longRunDay: 'sunday', trainingGoal: 'race', targetDistance: '10km', activitySelection: { mode: 'latest', limit: 30 } };
     expect(analysisParameters(entry)).toEqual([
       { label: 'Goal', value: 'Race preparation' }, { label: 'Target distance', value: '10\u00A0km' },
-      { label: 'Days per week', value: '3' }, { label: 'Training days', value: 'Mon, Wed, Sun' },
+      { label: 'Days per week', value: '3' }, { label: 'Available training days', value: 'Mon, Wed, Sun' },
       { label: 'Long run day', value: 'Sunday' }, { label: 'Activities analyzed', value: 'Latest 30' },
     ]);
   });

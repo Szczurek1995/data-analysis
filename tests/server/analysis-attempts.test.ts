@@ -41,6 +41,17 @@ describe('analysis attempt metadata', () => {
 
 describe('durable analysis lifecycle', () => {
   beforeEach(() => vi.useRealTimers());
+  it('records cancellation separately from provider failures and ignores later completions', async () => {
+    const { db, docs } = database();
+    const lifecycle = await createAnalysisAttempt(db, 'owner', { id: 'cancelled', retry }, input);
+    await lifecycle.stage('generation');
+    await lifecycle.finish(undefined, { data: { code: 'analysis_cancelled' } });
+    const path = 'users/owner/analysisAttempts/cancelled';
+    expect(docs.get(path)).toMatchObject({ status: 'cancelled', error: { code: 'analysis_cancelled' }, finishedAt: expect.any(String) });
+    const cancelled = structuredClone(docs.get(path));
+    await lifecycle.finish(input.requestedAi);
+    expect(docs.get(path)).toEqual(cancelled);
+  });
   it('creates before generation, records durations, actual model, stages and an immutable terminal status', async () => {
     const { db, docs } = database();
     const lifecycle = await createAnalysisAttempt(db, 'owner', { id: 'one', retry }, input);
