@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router';
 import { activityReturnTo, activityViewFromPath, activityViewPaths, isActivityPath } from '../../../shared/utils/activity-views';
 
@@ -7,11 +7,16 @@ let pages: Array<{ name?: string; path: string; file?: string }>;
 beforeAll(async () => {
   vi.stubGlobal('defineNuxtConfig', (config: unknown) => config);
   const config = (await import('../../../nuxt.config')).default;
-  pages = [{ name: 'index', path: '/', file: '/app/pages/index.vue' }, { name: 'analysis', path: '/analysis', file: '/app/pages/analysis.vue' }];
+  pages = [
+    { name: 'index', path: '/', file: '/app/pages/index.vue' },
+    { name: 'analysis', path: '/analysis', file: '/app/pages/analysis.vue' },
+    { name: 'settings', path: '/settings', file: '/app/pages/settings.vue' },
+  ];
   const extend = config.hooks?.['pages:extend'];
   if (typeof extend !== 'function') throw new Error('Missing page registration hook');
   await extend(pages);
 });
+afterAll(() => vi.unstubAllGlobals());
 
 describe('Activity view routes', () => {
   it('registers independent routes reusing the activity page source', () => {

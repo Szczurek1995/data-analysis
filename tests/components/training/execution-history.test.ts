@@ -4,14 +4,19 @@ import { createApp, defineComponent, h, nextTick, reactive, ref, type App } from
 import type { ActivityModel } from '#shared/types/domain';
 import type { PlannedWorkout } from '#shared/types/training';
 import TrainingExecutionHistory from '../../../app/components/training/TrainingExecutionHistory.vue';
-import { localDay, shiftDay } from '../../../app/utils/training/metrics';
+import { currentRange, localDay, shiftDay } from '../../../app/utils/training/metrics';
 
 vi.mock('vue-chartjs', () => ({ Bar: defineComponent({ props: ['data'], setup: props => () => h('div', { 'data-history-chart': JSON.stringify(props.data) }) }) }));
+vi.mock('@vueuse/core', async importOriginal => ({ ...await importOriginal<typeof import('@vueuse/core')>(), useNow: () => ref(now) }));
 vi.mock('../../../app/components/charts/ChartDataDetails.vue', () => ({ default: defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }) }));
 vi.mock('../../../app/components/training/WorkoutEditor.vue', () => ({ default: defineComponent({ props: ['open', 'workout'], setup: props => () => props.open ? h('p', { 'data-editing-workout': (props.workout as PlannedWorkout)?.id }, 'Existing workout editor') : null }) }));
 let app: App | undefined;
-const today = localDay(new Date());
+// Monday leaves an empty current week ahead of the workouts from Sunday.
+const now = new Date('2026-11-16T12:00:00');
+const today = localDay(now);
 const date = shiftDay(today, -1);
+const workoutWeek = currentRange('week', new Date(date + 'T12:00:00'));
+const viewWorkoutsLabel = `View workouts for ${workoutWeek.start} to ${workoutWeek.end}`;
 const workouts = ref<PlannedWorkout[]>([]), loaded = ref(true), error = ref(''), uid = ref('account');
 const start = vi.fn();
 const activities = ref<ActivityModel[]>([]);
@@ -39,7 +44,8 @@ describe('Training plan history UI', () => {
     expect(document.body.textContent).toContain('1/2 completed · 50.0% completed');
     expect(document.body.textContent).toContain('12.00');
     expect(document.body.textContent).toContain('00:25:00 actual');
-    button('View workouts').click(); await settle();
+    expect(button(`View workouts for ${today} to ${today}`).disabled).toBe(true);
+    button(viewWorkoutsLabel).click(); await settle();
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain('Earlier activity');
     expect(dialog.textContent).toContain('Skipped');
@@ -57,7 +63,7 @@ describe('Training plan history UI', () => {
     expect(document.body.textContent).toContain('0/2 completed');
     state.sport = 'Ride'; await settle();
     expect(document.body.textContent).toContain('0/1 completed');
-    button('View workouts').click(); await settle();
+    button(viewWorkoutsLabel).click(); await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Cycling');
     uid.value = 'another-account'; await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
